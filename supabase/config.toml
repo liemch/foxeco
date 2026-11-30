@@ -1,0 +1,8 @@
+project_id = "foxeco-hub"
+
+[api]
+schemas = ["public", "graphql_public"]
+
+[auth]
+site_url = "http://localhost:3000"
+enable_signup = false
