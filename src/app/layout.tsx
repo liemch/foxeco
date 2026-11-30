@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Brand, Header } from "@/components/nav";
+import { Brand, Header, PendingNavigation } from "@/components/nav";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,7 +15,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <main id="main">{children}</main>
     <footer className="site-footer"><div className="shell footer-inner">
       <Brand /><span>Sân chơi FoxEco tại ISC</span>
-      <nav aria-label="Liên kết cuối trang"><Link href="/huong-dan">Hướng dẫn FoxPro</Link><Link href="/admin">Quản trị BTC</Link></nav>
+      <nav aria-label="Liên kết cuối trang">
+        <Link href="/huong-dan">Hướng dẫn FoxPro<PendingNavigation /></Link>
+        <Link href="/admin">Quản trị BTC<PendingNavigation /></Link>
+      </nav>
     </div></footer>
   </body></html>;
 }

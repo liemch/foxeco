@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CalendarDays, ClipboardList, LayoutDashboard, LockKeyhole, LogOut, Settings2, Trophy } from "lucide-react";
 import { adminAction, authAction, logout } from "@/app/actions";
 import { ActionForm, Submit } from "@/components/action-form";
+import { PendingNavigation } from "@/components/nav";
 import { CategoryBadge, Empty, Gold, PageHeading } from "@/components/ui";
 import { getAdmin } from "@/lib/auth";
 import { asLocalInput, currentWeek, dateAfter, formatDate, isDemo, statusLabels, validWeek, weekLabel } from "@/lib/config";
@@ -140,7 +141,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     <PageHeading title="Quản trị FoxEco" description={isDemo() ? "Môi trường dữ liệu mẫu" : "Dành cho ban tổ chức"} action={
       <form action={logout}><button className="button outline" type="submit"><LogOut size={17} /> Đăng xuất</button></form>} />
     <nav className="admin-tabs" aria-label="Điều hướng quản trị">
-      {tabs.map(([id, label, Icon]) => <Link href={`/admin?tab=${id}`} key={id} aria-current={id === tab ? "page" : undefined}><Icon size={17} /> {label}</Link>)}
+      {tabs.map(([id, label, Icon]) => <Link href={`/admin?tab=${id}`} key={id} aria-current={id === tab ? "page" : undefined}><Icon size={17} /> {label}<PendingNavigation /></Link>)}
     </nav>
 
     {tab === "tong-quan" && <Dashboard />}

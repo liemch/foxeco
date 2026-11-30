@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, PawPrint, PenLine, X } from "lucide-react";
 
@@ -9,10 +9,16 @@ const links = [
   ["/", "Trang chủ"], ["/minigame", "Minigame"], ["/khoanh-khac", "Khoảnh khắc"], ["/top-tuan", "Top tuần"],
 ] as const;
 
+export function PendingNavigation() {
+  const { pending } = useLinkStatus();
+  return pending ? <span hidden className="nav-pending" /> : null;
+}
+
 export function Brand() {
   return <Link href="/" className="brand" aria-label="FoxEco Hub, trang chủ">
     <span className="brand-mark"><PawPrint aria-hidden="true" size={21} strokeWidth={2.5} /></span>
     <span>FoxEco <span className="brand-accent">Hub</span></span>
+    <PendingNavigation />
   </Link>;
 }
 
@@ -27,10 +33,10 @@ export function Header() {
     <nav id="main-nav" aria-label="Điều hướng chính" className={open ? "nav open" : "nav"}>
       {links.map(([href, label]) => {
         const active = href === "/" ? path === href : path.startsWith(href);
-        return <Link href={href} key={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}>{label}</Link>;
+        return <Link href={href} key={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}>{label}<PendingNavigation /></Link>;
       })}
-      <Link href="/khoanh-khac/moi" className="button primary mobile-cta" onClick={() => setOpen(false)}><PenLine size={17} /> Gửi bài dự thi</Link>
+      <Link href="/khoanh-khac/moi" className="button primary mobile-cta" onClick={() => setOpen(false)}><PenLine size={17} /> Gửi bài dự thi<PendingNavigation /></Link>
     </nav>
-    <Link href="/khoanh-khac/moi" className="button primary header-cta"><PenLine size={17} /> Gửi bài dự thi</Link>
+    <Link href="/khoanh-khac/moi" className="button primary header-cta"><PenLine size={17} /> Gửi bài dự thi<PendingNavigation /></Link>
   </div></header>;
 }
