@@ -40,8 +40,18 @@ export function database(): Database {
         run(async (sql, params) => (await tx.query(sql, params)).rows as never)),
     };
   }
-  const connectionString = process.env.DATABASE_URL;
+  let connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is required.");
+  const databaseUrl = URL.parse(connectionString);
+  if (databaseUrl) {
+    const { host, sslmode, sslrootcert } = Object.fromEntries(databaseUrl.searchParams);
+    const hostname = (host || databaseUrl.hostname).toLowerCase();
+    if (hostname.endsWith(".pooler.supabase.com") && sslmode === "verify-full" && !sslrootcert) {
+      // Supavisor uses Supabase's private CA, which is absent from Node's default trust store.
+      databaseUrl.searchParams.set("sslrootcert", join(process.cwd(), "supabase", "certs", "prod-ca-2021.crt"));
+      connectionString = databaseUrl.href;
+    }
+  }
   const pool = new Pool({ connectionString, max: 3, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 5_000 });
   pool.on("error", error => console.error("FoxEco database pool:", (error as NodeJS.ErrnoException).code ?? error.name));
   return processState.foxecoDb = {

@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@electric-sql/pglite", "pg", "sharp"],
+  outputFileTracingIncludes: { "/**": ["./supabase/certs/prod-ca-2021.crt"] },
   experimental: { cpus: 2, workerThreads: true, useTypeScriptCli: false },
   async headers() {
     return [{
