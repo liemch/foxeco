@@ -16,13 +16,14 @@ registerHooks({
   },
 });
 
-process.env.FOX_LOCAL_DEMO = "1";
-delete process.env.VERCEL;
+process.env.NODE_ENV = "development";
+for (const name of ["FOX_LOCAL_DEMO", "VERCEL", "DATABASE_URL", "NEXT_PUBLIC_SUPABASE_URL",
+  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY"]) delete process.env[name];
 process.env.FOX_DEMO_DB_PATH = "memory://";
 const storage = await mkdtemp(join(tmpdir(), "foxeco-media-"));
 process.env.FOX_DEMO_MEDIA_PATH = storage;
 
-const { campaignId, currentWeek, dateAfter, demoAdminId, validWeek } = await import("../src/lib/config.ts");
+const { campaignId, currentWeek, dateAfter, demoAdminId, isDemo, validWeek } = await import("../src/lib/config.ts");
 const { database } = await import("../src/lib/db.ts");
 const { getFeed, getResults, getRounds, getAnalytics, recordEvent } = await import("../src/lib/content.ts");
 const { deleteRound, moderate, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
@@ -62,6 +63,28 @@ async function fetchPhoto(url) {
   const parsed = new URL(url, "https://test.example");
   return await openMedia(parsed.pathname.split("/").at(-1), parsed.searchParams.get("scope"), parsed.searchParams.get("proof"));
 }
+
+test("Local development chooses the demo only without hosted configuration", () => {
+  assert.equal(isDemo(), true);
+  try {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://project.example.test";
+    assert.equal(isDemo(), false);
+    process.env.FOX_LOCAL_DEMO = "1";
+    assert.equal(isDemo(), true);
+    process.env.VERCEL = "1";
+    assert.equal(isDemo(), false);
+    delete process.env.VERCEL;
+    delete process.env.FOX_LOCAL_DEMO;
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    process.env.NODE_ENV = "production";
+    assert.equal(isDemo(), false);
+  } finally {
+    process.env.NODE_ENV = "development";
+    delete process.env.VERCEL;
+    delete process.env.FOX_LOCAL_DEMO;
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  }
+});
 
 test("Quy tắc đầu tuần theo giờ Việt Nam", () => {
   assert.equal(currentWeek(new Date("2026-11-29T16:59:59.999Z")), "2026-11-23");

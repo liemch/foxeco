@@ -4,15 +4,14 @@ Website minigame FoxEco tại ISC. Người tham gia gửi bài dự thi bằng 
 
 ## Chạy thử trên máy
 
-Yêu cầu Node.js 22.15 trở lên. Bản local chạy với PostgreSQL nhúng PGlite, ảnh lưu trong `.local/` và có sẵn bốn đợt cùng bài giả.
+Yêu cầu Node.js 22.15 trở lên. Khi chưa cấu hình Supabase, `npm run dev` tự dùng PostgreSQL nhúng PGlite, lưu ảnh trong `.local/` và có sẵn bốn đợt cùng bài giả.
 
 ```bash
 npm ci
-cp .env.example .env.local
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Mở [http://localhost:3000](http://localhost:3000). Điền một mật khẩu thử vào `FOX_DEMO_ADMIN_PASSWORD` trong `.env.local` nếu cần vào `/admin`. Email thử là `btc@example.test`. Dữ liệu local lưu qua lần chạy. Đổi `FOX_DEMO_DB_PATH` sang một thư mục mới nếu muốn tạo bộ dữ liệu mẫu khác.
+Mở [http://localhost:3000](http://localhost:3000). Để thử `/admin`, tạo `.env.local` từ `.env.example`, điền một mật khẩu thử vào `FOX_DEMO_ADMIN_PASSWORD` rồi khởi động lại. Email thử là `btc@example.test`. Dữ liệu local lưu qua lần chạy. Đổi `FOX_DEMO_DB_PATH` sang một thư mục mới nếu muốn tạo bộ dữ liệu mẫu khác.
 
 ```bash
 npm run check

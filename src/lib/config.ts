@@ -6,7 +6,14 @@ export const categories = { "gui-hang": "Gửi Hàng", "di-chung-xe": "Đi Chung
 export type Category = keyof typeof categories;
 
 export function isDemo() {
-  return process.env.FOX_LOCAL_DEMO === "1" && !process.env.VERCEL;
+  if (process.env.VERCEL) return false;
+  if (process.env.FOX_LOCAL_DEMO) return process.env.FOX_LOCAL_DEMO === "1";
+  return process.env.NODE_ENV === "development" && ![
+    process.env.DATABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    process.env.SUPABASE_SECRET_KEY,
+  ].some(value => value?.trim());
 }
 
 export function webUrl(value: string | undefined) {
