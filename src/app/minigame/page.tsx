@@ -12,9 +12,9 @@ export default async function Minigame() {
   const featured = rounds.find(round => roundStatus(round) === "open") ?? rounds.find(round => roundStatus(round) === "upcoming") ?? rounds.at(-1);
   const others = rounds.filter(round => round.id !== featured?.id);
   return <div className="shell page">
-    <PageHeading title={campaign?.status === "draft" ? "Lịch minigame" : campaign?.title || "Lịch minigame"}
+    <PageHeading icon={CalendarDays} title={campaign?.status === "draft" ? "Lịch minigame" : campaign?.title || "Lịch minigame"}
       description={campaign?.status !== "draft" ? campaign?.summary : "Theo dõi lịch và thể lệ từng đợt."} />
-    {featured ? <><RecordView round={featured.id} /><RoundDetails round={featured} /></> : <Empty icon={CalendarDays}>BTC chưa công bố lịch minigame.</Empty>}
+    {featured ? <><RecordView round={featured.id} /><RoundDetails round={featured} featured /></> : <Empty icon={CalendarDays}>BTC chưa công bố lịch minigame.</Empty>}
     {others.length > 0 && <section className="page-section"><h2>Các đợt khác</h2><div className="round-grid">{others.map(round => <RoundDetails round={round} key={round.id} />)}</div></section>}
     <section className="page-section" id="ket-qua"><h2>Kết quả minigame</h2>
       {results.length === 0 ? <Empty icon={Trophy}>BTC chưa công bố kết quả.</Empty> : <div className="results-grid">

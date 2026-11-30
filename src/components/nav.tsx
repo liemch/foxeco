@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Leaf, Menu, PenLine, X } from "lucide-react";
+import { Menu, PawPrint, PenLine, X } from "lucide-react";
 
 const links = [
   ["/", "Trang chủ"], ["/minigame", "Minigame"], ["/khoanh-khac", "Khoảnh khắc"], ["/top-tuan", "Top tuần"],
@@ -11,7 +11,7 @@ const links = [
 
 export function Brand() {
   return <Link href="/" className="brand" aria-label="FoxEco Hub, trang chủ">
-    <span className="brand-mark"><Leaf aria-hidden="true" size={20} strokeWidth={2.4} /></span>
+    <span className="brand-mark"><PawPrint aria-hidden="true" size={21} strokeWidth={2.5} /></span>
     <span>FoxEco <span className="brand-accent">Hub</span></span>
   </Link>;
 }

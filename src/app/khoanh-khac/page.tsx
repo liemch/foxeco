@@ -26,7 +26,7 @@ export default async function Moments({ searchParams }: PageProps<"/khoanh-khac"
   }
 
   return <div className="shell page">
-    <PageHeading title="Khoảnh khắc FoxEco" description="Đọc và thả tim cho những câu chuyện đã được BTC duyệt." action={<PrimaryEntry />} />
+    <PageHeading icon={Camera} tone="violet" title="Khoảnh khắc FoxEco" description="Đọc và thả tim cho những câu chuyện đã được BTC duyệt." action={<PrimaryEntry />} />
     <form action="/khoanh-khac" className="filter-bar">
       <label>Đợt thi<select name="round" defaultValue={round ?? ""}>
         <option value="">Tất cả đợt</option>{rounds.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -36,7 +36,7 @@ export default async function Moments({ searchParams }: PageProps<"/khoanh-khac"
       </select></label>
       <button type="submit" className="button outline"><Filter size={16} /> Áp dụng</button>
     </form>
-    {posts.length ? <div className="feed-grid">{posts.map(post => <article className="surface post-card" key={post.id} id={post.id}>
+    {posts.length ? <div className="feed-grid">{posts.map(post => <article className="surface post-card" key={post.id} id={post.id} data-category={post.category}>
       <div className="post-top">
         <div className="avatar" aria-hidden="true">{Array.from(post.author_name)[0]?.toLocaleUpperCase("vi")}</div>
         <div><h2>{post.author_name}</h2><span className="muted">{formatDate(post.approved_at)} · {post.round_name}</span></div>

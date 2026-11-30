@@ -16,7 +16,7 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
   const [{ entries, finalized }, saved] = await Promise.all([getRank(week), rankWeeks()]);
   const weeks = [...new Set([week, ...saved])].sort().reverse();
   return <div className="shell page narrow">
-    <PageHeading title="Top 10 khoảnh khắc" description="Bảng xếp hạng ghi nhận tương tác theo tuần. BTC xét giải Gold theo thể lệ từng giải."
+    <PageHeading icon={Trophy} tone="sun" title="Top 10 khoảnh khắc" description="Bảng xếp hạng ghi nhận tương tác theo tuần. BTC xét giải Gold theo thể lệ từng giải."
       action={<Link href="/khoanh-khac" className="button outline">Xem bảng tin</Link>} />
     <section className="surface rank-head">
       <form action="/top-tuan" className="filter-bar">
@@ -28,7 +28,7 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
       <div><span className={`status ${finalized ? "approved" : "pending"}`}>{finalized ? "Đã chốt" : week === current ? "Tạm tính" : "Chờ BTC chốt"}</span>
         {finalized && <p className="muted">{formatDate(finalized, true)}</p>}</div>
     </section>
-    {entries.length ? <ol className="rank-list">{entries.map(entry => <li className="surface rank-row" key={entry.id}>
+    {entries.length ? <ol className="rank-list">{entries.map(entry => <li className="surface rank-row" key={entry.id} data-rank={entry.rank}>
       <span className={`rank-number rank-${entry.rank}`} aria-label={`Hạng ${entry.rank}`}>{entry.rank}</span>
       <div className="rank-copy">
         <h2>{entry.author_name || "Bài đã ẩn"}</h2>
