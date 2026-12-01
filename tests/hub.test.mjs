@@ -209,9 +209,11 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
     id: seededRound, pilot_week: 1, name: "Tuần 1", budget: 1000,
     start: asLocalInput(round.starts_at), end: asLocalInput(round.ends_at),
     goal: "", announcement: "Kahoot", survey: "https://forms.office.com/r/demo",
+    awards: "Giải Top tuần 1\nCơ cấu giải do BTC công bố",
     survey_results: "Người nhận mẫu · 100 Gold", published: "on",
   });
   await saveRound(weekForm, demoAdminId);
+  assert.equal((await getRounds())[0].awards, "Giải Top tuần 1\nCơ cấu giải do BTC công bố");
   assert.equal((await getRounds())[0].survey_results, "");
   assert.equal((await getRounds(true))[0].survey_results, "Người nhận mẫu · 100 Gold");
   const duplicate = form(Object.fromEntries(weekForm));

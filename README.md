@@ -56,7 +56,7 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
 
 ## Quy trình BTC
 
-- Trong **Chiến dịch và lịch**, nhập thể lệ chung và link nhóm trung tâm một lần. Đặt lịch, ngân sách, link Forms nhận phản hồi và minigame phụ cho từng tuần. Kahoot mặc định hiện ở tuần 1. Tuần 2 và 3 hiện trạng thái chờ công bố hoạt động. Lịch cũ có thể xem lại trong quản trị.
+- Trong **Chiến dịch và lịch**, nhập thể lệ chung và link nhóm trung tâm một lần. Đặt lịch, ngân sách, chi tiết giải Top, link Forms nhận phản hồi và minigame phụ cho từng tuần. Chi tiết giải Top hiện trên thẻ tuần tương ứng khi công bố hoặc lưu thay đổi của tuần đã công bố. Kahoot mặc định hiện ở tuần 1. Tuần 2 và 3 hiện trạng thái chờ công bố hoạt động. Lịch cũ có thể xem lại trong quản trị.
 - Trong **Top tuần**, bấm **Đồng bộ Top tuần** sau khi cập nhật cột `published`. Mốc `week_start` dùng ngày thứ Hai của tuần lịch chứa ngày bắt đầu tuần thi. Để gỡ Top của một tuần, chọn tuần và bấm **Gỡ Top tuần này**. Tuần đã gỡ có thể đồng bộ lại qua **Công bố lại tuần này**.
 - BTC trao **Top tuần** và **Khảo sát nhận Gold** sau mỗi tuần. Nhập tên hiển thị và số Gold khảo sát đã đối soát vào tuần tương ứng trong **Chiến dịch và lịch**. Website hiển thị kết quả bên dưới bảng **Top tuần** khi tuần đã kết thúc. Microsoft Forms quản lý quyền trả lời. BTC giữ nội dung phản hồi trong Forms.
 - Trong **Công bố giải**, soạn một bài Khoảnh khắc cho cả chiến dịch. Nhập giải Gold, đối soát người nhận và chọn đưa giải vào bài. Website cho phép công bố một bài chung tại `/khoanh-khac` sau khi cả ba tuần kết thúc. BTC trao Gold qua quy trình chiến dịch.

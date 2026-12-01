@@ -70,6 +70,7 @@ export async function saveRound(form: FormData, actor: string) {
   const name = cleanString(form, "name", 100, 1);
   const goal = cleanString(form, "goal", 1000);
   const rules = form.has("rules") ? cleanString(form, "rules", 4000) : null;
+  const awards = form.has("awards") ? cleanString(form, "awards", 1500) : null;
   const announcement = cleanString(form, "announcement", 500);
   const survey = cleanString(form, "survey", 2048);
   const surveyResults = form.has("survey_results") ? cleanString(form, "survey_results", 2000) : null;
@@ -109,15 +110,15 @@ export async function saveRound(form: FormData, actor: string) {
         "select coalesce(sum(gold_amount),0)::text total from foxeco.round_results where round_id=$1", [id]);
       if (Number(allocated.total) > budget) throw new UserError("Ngân sách thấp hơn tổng Gold đã nhập cho đợt.");
     }
-    const params = [campaignId,name,goal,rules,announcement,url,startsAt.toISOString(),endsAt.toISOString(),budget,publish,pilotWeek,surveyResults];
+    const params = [campaignId,name,goal,rules,announcement,url,startsAt.toISOString(),endsAt.toISOString(),budget,publish,pilotWeek,surveyResults,awards];
     const [row] = id ? await query<{ id: string }>(`
       update foxeco.rounds set name=$2,goal=$3,rules=coalesce($4,rules),announcement=$5,survey_url=$6,
-        starts_at=$7,ends_at=$8,gold_budget=$9,pilot_week=$11,survey_results=coalesce($12,survey_results),
+        starts_at=$7,ends_at=$8,gold_budget=$9,pilot_week=$11,survey_results=coalesce($12,survey_results),awards=coalesce($13,awards),
         published_at=(case when $10::boolean then coalesce(published_at,clock_timestamp()) end)
-      where id=$13 and campaign_id=$1 returning id`, [...params,id])
+      where id=$14 and campaign_id=$1 returning id`, [...params,id])
       : await query<{ id: string }>(`
-        insert into foxeco.rounds (campaign_id,name,goal,rules,announcement,survey_url,starts_at,ends_at,gold_budget,published_at,pilot_week,survey_results)
-        values ($1,$2,$3,coalesce($4,''),$5,$6,$7,$8,$9,case when $10::boolean then clock_timestamp() end,$11,coalesce($12,''))
+        insert into foxeco.rounds (campaign_id,name,goal,rules,announcement,survey_url,starts_at,ends_at,gold_budget,published_at,pilot_week,survey_results,awards)
+        values ($1,$2,$3,coalesce($4,''),$5,$6,$7,$8,$9,case when $10::boolean then clock_timestamp() end,$11,coalesce($12,''),coalesce($13,''))
         returning id`, params);
     if (!row) throw new UserError("Không tìm thấy đợt thi.");
     await audit(query, actor, row.id, id ? "round_updated" : "round_created");

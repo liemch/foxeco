@@ -33,6 +33,7 @@ export default async function Minigame() {
         {pilotWeeks.map(week => {
           const round = rounds.find(item => item.pilot_week === week);
           const activity = round?.announcement || (week === 1 ? "Kahoot · Cùng nhau hiểu về FoxEco" : "");
+          const topUrl = round && `/top-tuan?week=${currentWeek(new Date(round.starts_at))}`;
           return <article id={round?.id ?? `tuan-${week}`} key={week} className="surface round-detail pilot-week">
             <div className="round-top">
               {round ? <RoundBadge round={round} /> : <span className="status">Chờ công bố lịch</span>}
@@ -42,13 +43,22 @@ export default async function Minigame() {
             {round ? <RoundDate round={round} /> : <p className="muted">BTC sẽ cập nhật ngày bắt đầu và kết thúc.</p>}
             {round?.goal && <p className="multiline">{round.goal}</p>}
             <div className="week-item">
+              <Trophy size={19} aria-hidden="true" />
+              <div>
+                <h4>Giải Top tuần</h4>
+                <p>Trao giải sau khi tuần này kết thúc.</p>
+                {round?.awards ? <p className="multiline">{round.awards}</p> : <p className="muted">BTC sẽ cập nhật cơ cấu giải.</p>}
+                {topUrl && <Link href={topUrl} className="text-link">Xem Top tuần {week}<ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>}
+              </div>
+            </div>
+            <div className="week-item">
               <ClipboardList size={19} aria-hidden="true" />
               <div>
                 <h4>Khảo sát nhận Gold</h4>
                 <p>Góp ý chân thật về trải nghiệm của bạn để có cơ hội nhận Gold trong tuần.</p>
                 {round?.survey_url ? <a href={`/khao-sat/${round.id}`} target="_blank" rel="noopener noreferrer" className="button outline">Mở khảo sát tuần {week}</a>
                   : <p className="muted">Chờ công bố biểu mẫu.</p>}
-                {round?.survey_results && <Link href={`/top-tuan?week=${currentWeek(new Date(round.starts_at))}#survey-results`} className="text-link">
+                {topUrl && round?.survey_results && <Link href={`${topUrl}#survey-results`} className="text-link">
                   Xem kết quả khảo sát<PendingNavigation />
                 </Link>}
               </div>

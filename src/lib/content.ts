@@ -9,7 +9,7 @@ export type Campaign = {
 export type Round = {
   id: string; name: string; goal: string; rules: string; announcement: string;
   survey_url: string | null; starts_at: Date; ends_at: Date; gold_budget: number; published_at: Date | null;
-  pilot_week: PilotWeek | null; survey_results: string;
+  pilot_week: PilotWeek | null; awards: string; survey_results: string;
 };
 export type Result = {
   id: string; round_id: string; display_name: string; award_label: string;
@@ -29,7 +29,7 @@ const publicPilotWeek = published + " and r.pilot_week is not null";
 
 export async function getRounds(admin = false, query: Query = database().query) {
   return query<Round>(`
-    select r.id, r.name, r.goal, r.rules, r.announcement, r.survey_url, r.starts_at, r.ends_at, r.gold_budget, r.published_at, r.pilot_week,
+    select r.id, r.name, r.goal, r.rules, r.announcement, r.survey_url, r.starts_at, r.ends_at, r.gold_budget, r.published_at, r.pilot_week, r.awards,
       case when $2 or r.ends_at <= statement_timestamp() then r.survey_results else '' end as survey_results
     from foxeco.rounds r join foxeco.campaigns c on c.id = r.campaign_id
     where c.id=$1 ${admin ? "" : "and " + publicPilotWeek}

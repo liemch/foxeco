@@ -53,6 +53,9 @@ function RoundForm({ round, week }: { round?: Round; week: PilotWeek }) {
       <label>Kết thúc <small>(giờ Việt Nam)</small><input name="end" type="datetime-local" required defaultValue={round ? asLocalInput(round.ends_at) : undefined} /></label>
     </div>
     <label>Nội dung bổ sung trong tuần<textarea name="goal" rows={2} maxLength={1000} defaultValue={round?.goal} /></label>
+    <label>Chi tiết giải Top tuần
+      <textarea name="awards" rows={3} maxLength={1500} placeholder="Cơ cấu giải, số Gold, tiêu chí chọn bài hoặc lịch trao giải" defaultValue={round?.awards} />
+    </label>
     <label>Minigame phụ<textarea name="announcement" rows={3} maxLength={500}
       placeholder={week === 1 ? "Kahoot · Cùng nhau hiểu về FoxEco" : "Điền khi đã chốt hoạt động"} defaultValue={round?.announcement} /></label>
     <label>Link Microsoft Forms cho Khảo sát nhận Gold
@@ -61,7 +64,7 @@ function RoundForm({ round, week }: { round?: Round; week: PilotWeek }) {
     <label>Kết quả khảo sát được công bố sau khi tuần kết thúc
       <textarea name="survey_results" rows={3} maxLength={2000} placeholder="Chỉ nhập tên hiển thị và số Gold đã đối soát" defaultValue={round?.survey_results} />
     </label>
-    <label className="check-label"><input type="checkbox" name="published" defaultChecked={!!round?.published_at} /> Công bố lịch tuần</label>
+    <label className="check-label"><input type="checkbox" name="published" defaultChecked={!!round?.published_at} /> Công bố lịch và nội dung tuần</label>
     <Submit>Lưu tuần {week}</Submit>
   </ActionForm>
     {round && !round.published_at && <ActionForm action={adminAction}>
