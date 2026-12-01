@@ -8,7 +8,7 @@ import { MinigameRules } from "@/components/minigame-rules";
 import { MinigameStatus } from "@/components/minigame-status";
 import { PendingNavigation } from "@/components/nav";
 import { RecordView } from "@/components/record-view";
-import { activityPrize, feedbackPrize, topPrize, weekActivities, weeklyPrizeBudget } from "@/lib/campaign-awards";
+import { activityPrize, defaultCampaignPrizeFund, feedbackPrize, topPrize, weekActivities, weeklyPrizeBudget } from "@/lib/campaign-awards";
 import { defaultMinigameCopy } from "@/lib/campaign-copy";
 import { getCampaign, getRounds, minigamePhase, pilotWeeks, roundStatus } from "@/lib/content";
 import { techHubHome, techHubUrl } from "@/lib/config";
@@ -67,7 +67,7 @@ export default async function Minigame() {
       </nav>
     </header>
     {active && <RecordView round={active.id} />}
-    <MinigamePrizes />
+    <MinigamePrizes campaignFund={publicCampaign?.gold_budget ?? defaultCampaignPrizeFund} />
     <section className="page-section schedule" aria-labelledby="lich-tuan">
       <div className="section-heading">
         <h2 id="lich-tuan">Lịch Minigame</h2>
@@ -125,7 +125,7 @@ export default async function Minigame() {
                 <Image src="/illustrations/minigame/khoanh-khac.webp" alt="" width={42} height={42} className="minigame-sticker" unoptimized />
                 <div>
                   <h4>Chia sẻ Khoảnh khắc</h4>
-                  <p>Từ Đợt 1, đăng câu chuyện Đi chung xe hoặc Giao hàng trong mục <strong>Cải tiến mỗi ngày</strong> trên TechHub. Gắn tag <strong>FoxEco</strong> và thêm <strong>#ISC</strong> ở cuối bài.</p>
+                  <p>Trong Đợt 1, đăng câu chuyện Đi chung xe hoặc Giao hàng kèm <strong>ít nhất một ảnh trải nghiệm thật</strong> trong mục <strong>Cải tiến mỗi ngày</strong> trên TechHub. Gắn tag <strong>FoxEco</strong> và thêm <strong>#ISC</strong> ở cuối bài.</p>
                   <a href="#the-le" className="text-link">Xem thể lệ viết bài <ArrowRight size={15} aria-hidden="true" /></a>
                 </div>
               </div>}

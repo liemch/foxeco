@@ -6,7 +6,7 @@ import { PendingNavigation } from "@/components/nav";
 import { Gold } from "@/components/ui";
 import { momentPrizeBudget, momentPrizes } from "@/lib/campaign-awards";
 import { formatDate } from "@/lib/config";
-import { getCampaign, getResults, getRounds, pilotHasEnded } from "@/lib/content";
+import { firstRoundHasEnded, getCampaign, getResults, getRounds } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Khoảnh khắc" };
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 function AwaitingAwards() {
   return <div className="shell page narrow">
     <CampaignCover topic="khoanh-khac" title="Khoảnh khắc FoxEco"
-      description="Từ Đợt 1, đăng câu chuyện Đi chung xe hoặc Giao hàng trong mục Cải tiến mỗi ngày trên TechHub. Gắn tag FoxEco và thêm #ISC ở cuối bài. BTC công bố giải sau khi cả 3 đợt kết thúc."
+      description="Trong Đợt 1, đăng câu chuyện Đi chung xe hoặc Giao hàng kèm ít nhất một ảnh trải nghiệm thật. Đăng trong mục Cải tiến mỗi ngày trên TechHub, gắn tag FoxEco và thêm #ISC ở cuối bài. BTC công bố giải cùng kết quả Đợt 1."
       action={<Link href="/minigame#the-le" className="button primary">Thể lệ đăng bài trên TechHub <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>} />
     <section className="round-detail prize-ledger" aria-labelledby="co-cau-khoanh-khac">
       <div className="round-top"><h2 id="co-cau-khoanh-khac">Cơ cấu giải Khoảnh khắc</h2><Gold amount={momentPrizeBudget} /></div>
@@ -32,7 +32,7 @@ export default async function Moments() {
   if (!campaign || campaign.status === "draft" || !publishedAt || new Date(publishedAt) > new Date()) return <AwaitingAwards />;
 
   const rounds = await getRounds();
-  if (!pilotHasEnded(rounds)) return <AwaitingAwards />;
+  if (!firstRoundHasEnded(rounds)) return <AwaitingAwards />;
   const results = await getResults();
   if (!campaign.awards_article_body && !results.length) return <AwaitingAwards />;
 

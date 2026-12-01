@@ -5,7 +5,7 @@ import { PendingNavigation } from "@/components/nav";
 import { Gold } from "@/components/ui";
 import {
   activityPrize, feedbackPrize, momentPrizeBudget, momentPrizes,
-  topPrize, totalPrizeBudget, totalPrizeCount, weeklyPrizeBudget,
+  topPrize, weeklyPrizeBudget,
 } from "@/lib/campaign-awards";
 
 const weeklyCategories = [
@@ -14,11 +14,11 @@ const weeklyCategories = [
   { title: "Hoạt động của đợt", ...activityPrize },
 ];
 
-export function MinigamePrizes() {
+export function MinigamePrizes({ campaignFund }: { campaignFund: number }) {
   return <section className="page-section minigame-prizes" id="ket-qua" aria-labelledby="giai-thuong">
     <div className="section-heading prizes-heading">
       <h2 id="giai-thuong">Cơ cấu và lịch trao giải</h2>
-      <div className="prizes-total"><span>{totalPrizeCount} suất giải</span><Gold amount={totalPrizeBudget} /></div>
+      <div className="prizes-total"><span>Quỹ giải thưởng</span><Gold amount={campaignFund} /></div>
     </div>
 
     <div className="prizes-grid">
@@ -27,7 +27,7 @@ export function MinigamePrizes() {
           <div className="moment-prize-heading">
             <Image src="/illustrations/minigame/khoanh-khac.webp" alt="" width={52} height={52}
               className="minigame-sticker" unoptimized />
-            <div><h3>Giải Khoảnh khắc</h3><p>Nhận bài từ Đợt 1. Công bố sau cả 3 đợt.</p></div>
+            <div><h3>Giải Khoảnh khắc</h3><p>Nhận bài trong Đợt 1. Công bố cùng kết quả Đợt 1.</p></div>
           </div>
           <Gold amount={momentPrizeBudget} />
         </header>

@@ -53,6 +53,10 @@ export function pilotHasEnded(rounds: Round[], now = new Date()) {
   return pilotWeeks.every(week => rounds.some(round => round.pilot_week === week && roundStatus(round, now) === "ended"));
 }
 
+export function firstRoundHasEnded(rounds: Round[], now = new Date()) {
+  return rounds.some(round => round.pilot_week === 1 && roundStatus(round, now) === "ended");
+}
+
 export type MinigamePhase =
   | { kind: "open" | "upcoming"; round: Round }
   | { kind: "unpublished" | "between" | "ended"; round?: undefined };
@@ -70,7 +74,7 @@ export async function getResults(admin = false) {
   return database().query<Result>(`
     select rr.* from foxeco.round_results rr
     join foxeco.rounds r on r.id=rr.round_id join foxeco.campaigns c on c.id=r.campaign_id
-    where c.id=$1 ${admin ? "" : "and " + publicPilotWeek + " and rr.published_at <= statement_timestamp()"}
+    where c.id=$1 ${admin ? "" : "and " + published + " and r.pilot_week = 1 and rr.published_at <= statement_timestamp()"}
     order by r.starts_at desc, rr.published_at desc nulls first, rr.id`, [campaignId]);
 }
 

@@ -157,6 +157,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const tab = tabs.find(([item]) => item === params.tab)?.[0] ?? "tong-quan";
   const rounds = tab === "lich" || tab === "giai" || tab === "top" ? await getRounds(true) : [];
   const pilotRounds = rounds.filter(round => round.pilot_week !== null);
+  const momentsRound = pilotRounds.find(round => round.pilot_week === 1);
   const campaign = tab === "lich" || tab === "giai" ? await getCampaign() : undefined;
   const results = tab === "giai" ? (await getResults(true)).filter(result => pilotRounds.some(round => round.id === result.round_id)) : [];
   const saved = tab === "top" ? await topWeeks(true) : [];
@@ -232,7 +233,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
       <datalist id="moment-award-labels">{momentPrizes.map(prize => <option key={prize.title} value={prize.title}>{prize.gold} Gold</option>)}</datalist>
       {campaign && <section className="surface admin-section">
         <h2>Bài công bố giải thưởng Khoảnh khắc</h2>
-        <p className="muted">Quỹ Khoảnh khắc {momentPrizeBudget.toLocaleString("vi-VN")} Gold. Công bố một bài sau khi cả 3 đợt kết thúc.</p>
+        <p className="muted">Quỹ Khoảnh khắc {momentPrizeBudget.toLocaleString("vi-VN")} Gold. Công bố cùng kết quả Đợt 1.</p>
         <ul className="prize-breakdown">
           {momentPrizes.map(prize => <li key={prize.title}>
             <span>{prize.title}</span>
@@ -241,8 +242,8 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         </ul>
         <AwardsArticleForm campaign={campaign} />
       </section>}
-      {pilotRounds.length ? <details className="surface admin-section" open={!results.length}><summary>Thêm giải Khoảnh khắc</summary><ResultForm rounds={pilotRounds} /></details> :
-        <Empty icon={Trophy}>Tạo lịch đợt trước khi nhập giải Khoảnh khắc.</Empty>}
+      {momentsRound ? <details className="surface admin-section" open={!results.length}><summary>Thêm giải Khoảnh khắc</summary><ResultForm rounds={[momentsRound]} /></details> :
+        <Empty icon={Trophy}>Tạo lịch Đợt 1 trước khi nhập giải Khoảnh khắc.</Empty>}
       {results.map(result => <details className="surface admin-section" key={result.id}>
         <summary>{result.award_label} · {result.display_name} <Gold amount={result.gold_amount} /><span className="status">{result.published_at ? "Đưa vào bài" : "Nháp"}</span></summary>
         <ResultForm rounds={pilotRounds} result={result} />

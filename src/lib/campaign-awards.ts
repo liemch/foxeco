@@ -1,4 +1,5 @@
-export const topPrize = { count: 5, gold: 100 };
+export const defaultCampaignPrizeFund = 5000;
+export const topPrize = { count: 3, gold: 100 };
 export const feedbackPrize = { count: 3, gold: 100 };
 export const activityPrize = { count: 5, gold: 100 };
 
@@ -22,7 +23,7 @@ export const momentPrizes = [
     title: "Bài có lượt bình chọn cao nhất",
     count: 1,
     gold: 100,
-    selection: "BTC ghi nhận lượt bình chọn trên TechHub khi chiến dịch kết thúc và đối soát trước khi công bố.",
+    selection: "BTC chốt lượt bình chọn trên TechHub khi Đợt 1 kết thúc và đối soát trước khi công bố.",
   },
   {
     title: "Câu chuyện hay nhất do BTC chọn",
@@ -35,6 +36,3 @@ export const momentPrizes = [
 const weeklyPrizes = [topPrize, feedbackPrize, activityPrize];
 export const weeklyPrizeBudget = weeklyPrizes.reduce((sum, prize) => sum + prize.count * prize.gold, 0);
 export const momentPrizeBudget = momentPrizes.reduce((sum, prize) => sum + prize.count * prize.gold, 0);
-export const totalPrizeBudget = weeklyPrizeBudget * Object.keys(weekActivities).length + momentPrizeBudget;
-export const totalPrizeCount = weeklyPrizes.reduce((sum, prize) => sum + prize.count, 0) * Object.keys(weekActivities).length
-  + momentPrizes.reduce((sum, prize) => sum + prize.count, 0);

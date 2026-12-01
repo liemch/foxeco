@@ -1,7 +1,7 @@
 import { database, type Query } from "./db";
 import { momentPrizeBudget } from "./campaign-awards";
 import { campaignId, cleanString, formsUrl, techHubUrl, UserError, uuid } from "./config";
-import { getRounds, pilotHasEnded, pilotWeeks, type PilotWeek } from "./content";
+import { firstRoundHasEnded, getRounds, pilotWeeks, type PilotWeek } from "./content";
 
 function amount(form: FormData, key: string) {
   const value = cleanString(form, key, 10, 1);
@@ -152,13 +152,13 @@ export async function saveAwardsArticle(form: FormData, actor: string) {
     if (publish && !body) {
       const [result] = await query(`
         select 1 from foxeco.round_results rr join foxeco.rounds r on r.id=rr.round_id
-        where r.campaign_id=$1 and r.pilot_week is not null
+        where r.campaign_id=$1 and r.pilot_week = 1
           and rr.published_at <= statement_timestamp() and r.published_at <= statement_timestamp()
         limit 1`, [campaignId]);
       if (!result) throw new UserError("Thêm nội dung bài viết hoặc công bố ít nhất một giải Gold trước.");
     }
-    if (publish && !pilotHasEnded(await getRounds(false, query))) {
-      throw new UserError("Chỉ công bố kết quả Khoảnh khắc sau khi cả 3 đợt kết thúc.");
+    if (publish && !firstRoundHasEnded(await getRounds(false, query))) {
+      throw new UserError("Chỉ công bố kết quả Khoảnh khắc sau khi Đợt 1 kết thúc.");
     }
     await query(`
       update foxeco.campaigns set awards_article_title=$2,awards_article_body=$3,
@@ -195,6 +195,9 @@ export async function saveResult(form: FormData, actor: string) {
     const [round] = await query<{ gold_budget: number; published_at: Date | null; pilot_week: PilotWeek | null }>(
       "select gold_budget,published_at,pilot_week from foxeco.rounds where id=$1 and campaign_id=$2 for update", [roundId,campaignId]);
     if (!round) throw new UserError("Không tìm thấy đợt thi.");
+    if (!id && round.pilot_week !== null && round.pilot_week !== 1) {
+      throw new UserError("Giải Khoảnh khắc thuộc Đợt 1.");
+    }
     if (publish && !round.published_at) throw new UserError("Cần công bố đợt thi trước khi công bố giải.");
     if (round.pilot_week !== null) {
       const allocations = await pilotAllocations(query, null, id);
