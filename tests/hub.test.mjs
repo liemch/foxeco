@@ -20,7 +20,7 @@ for (const name of ["FOX_LOCAL_DEMO", "VERCEL", "DATABASE_URL", "NEXT_PUBLIC_SUP
   "FOX_GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY"]) delete process.env[name];
 process.env.FOX_DEMO_DB_PATH = "memory://";
 
-const { campaignId, currentWeek, dateAfter, demoAdminId, isDemo, validWeek } = await import("../src/lib/config.ts");
+const { asLocalInput, campaignId, currentWeek, dateAfter, demoAdminId, isDemo, validWeek } = await import("../src/lib/config.ts");
 const { database } = await import("../src/lib/db.ts");
 const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, recordEvent } = await import("../src/lib/content.ts");
 const { deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
@@ -83,7 +83,7 @@ test("Runtime can read archived contest data but cannot write it", async () => {
 
   await db.transaction(async query => {
     await query("set local role foxeco_runtime");
-    assert.equal((await query("select id from foxeco.rounds")).length, 4);
+    assert.equal((await query("select id from foxeco.rounds")).length, 3);
     assert.equal((await query("select id from foxeco.posts")).length, 3);
     assert.equal((await query("select post_id from foxeco.reactions")).length, 5);
     for (const table of ["posts", "post_media", "reactions", "weekly_rank_runs", "weekly_rank_entries"]) {
@@ -203,6 +203,21 @@ test("BTC syncs the private Sheet, keeps snapshots on failures, and withdraws we
 });
 
 test("BTC manages the calendar, Forms metrics, and a verified award within the budget", async () => {
+  const schedule = await getRounds();
+  assert.deepEqual(schedule.map(item => item.pilot_week), [1, 2, 3]);
+  const weekForm = form({
+    id: seededRound, pilot_week: 1, name: "Tuần 1", budget: 1000,
+    start: asLocalInput(round.starts_at), end: asLocalInput(round.ends_at),
+    goal: "", announcement: "Kahoot", survey: "https://forms.office.com/r/demo",
+    survey_results: "Người nhận mẫu · 100 Gold", published: "on",
+  });
+  await saveRound(weekForm, demoAdminId);
+  assert.equal((await getRounds())[0].survey_results, "");
+  assert.equal((await getRounds(true))[0].survey_results, "Người nhận mẫu · 100 Gold");
+  const duplicate = form(Object.fromEntries(weekForm));
+  duplicate.delete("id");
+  await assert.rejects(saveRound(duplicate, demoAdminId), /trùng với tuần 1/);
+
   const roundForm = form({
     name: "Đợt nháp thử", budget: 0, start: "2031-01-01T08:00", end: "2031-01-09T08:00",
     goal: "", rules: "", awards: "", announcement: "", survey: "https://forms.office.com/r/demo",
@@ -224,12 +239,14 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
 
   const group = form({
     title: "FoxEco", summary: "Minigame ISC", status: "published", budget: 5000,
+    shared_rules: "Thể lệ dùng cho cả 3 tuần.",
     participation_group_url: "http://group.example.test/foxeco",
   });
   await assert.rejects(saveCampaign(group, demoAdminId), /HTTPS/);
   group.set("participation_group_url", "https://group.example.test/central");
   await saveCampaign(group, demoAdminId);
   assert.equal((await getCampaign()).participation_group_url, "https://group.example.test/central");
+  assert.equal((await getCampaign()).shared_rules, "Thể lệ dùng cho cả 3 tuần.");
 
   const article = form({ title: "Kết quả Khoảnh khắc", body: "", published: "on" });
   await assert.rejects(saveAwardsArticle(article, demoAdminId), /Thêm nội dung bài viết/);
@@ -240,6 +257,11 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
   assert.equal((await getResults())[0].gold_amount, 100);
   assert.equal((await getCampaign()).awards_article_published_at, null);
   article.set("body", "Chúc mừng các đồng nghiệp đạt giải!");
+  await assert.rejects(saveAwardsArticle(article, demoAdminId), /cả 3 tuần kết thúc/);
+  await db.query(`
+    update foxeco.rounds set starts_at = starts_at - interval '30 days', ends_at = ends_at - interval '30 days'
+    where pilot_week is not null`);
+  assert.equal((await getRounds())[0].survey_results, "Người nhận mẫu · 100 Gold");
   await saveAwardsArticle(article, demoAdminId);
   const campaign = await getCampaign();
   assert.ok(campaign.awards_article_published_at);

@@ -123,7 +123,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .home-section { margin-top: 43px; }
 .section-heading { margin-bottom: 16px; }
 .section-heading h2 { font-size: clamp(30px, 4.1vw, 43px); color: var(--forest); }
-.feature-grid, .round-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.feature-grid, .award-timing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .feature-card { display: flex; align-items: flex-start; gap: 17px; padding: 23px; border-radius: 23px; border: 1px solid var(--line); min-height: 146px; }
 .feature-mint { background: #eaf2dd; border-color: #dde8d5; }
 .feature-sun { background: #fff0c4; border-color: #eedca4; }
@@ -182,7 +182,15 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .round-detail h2 { font-size: 27px; margin: 13px 0 6px; }
 .round-detail > p { color: var(--muted); margin-top: 12px; }
 .round-detail .actions { margin-top: 16px; }
-.round-detail details { border-top: 1px solid var(--line); padding-top: 9px; }
+.pilot-weeks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.pilot-week h3 { margin: 12px 0 5px; color: var(--forest); font-size: 28px; }
+.pilot-week > p { margin: 0; }
+.pilot-week > .multiline { margin-top: 10px; }
+.week-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.week-item > svg { margin-top: 2px; color: #426748; }
+.week-item h4 { margin: 0 0 4px; color: var(--forest); }
+.week-item .muted { margin-top: 4px; }
+.week-item .button, .week-item .text-link { margin-top: 8px; }
 details { margin-top: 10px; }
 summary { color: var(--forest); font-weight: 750; }
 summary svg { display: inline; vertical-align: -.16em; }
@@ -206,7 +214,6 @@ details > p { margin: 8px 0 0 14px; }
 .awards-article h1 { overflow-wrap: anywhere; }
 .award-results { list-style: none; padding: 0; margin: 18px 0 0; }
 .award-results .result-card { border-top: 1px solid var(--line); padding-inline: 0; }
-.rules-group { margin-top: 9px; }
 .multiline { margin-top: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 label { display: block; color: var(--forest); font-weight: 700; font-size: 15px; }
@@ -275,6 +282,7 @@ thead { background: #eef4ec; color: var(--forest); }
   .nav > a:not(.button) { padding-inline: 8px; }
   .header-cta { padding-inline: 12px; }
   .illustrated-card { padding-inline-start: 20px; }
+  .pilot-weeks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 820px) {
   .header-inner { min-height: 62px; position: relative; }
@@ -304,7 +312,7 @@ thead { background: #eef4ec; color: var(--forest); }
   .featured h3 { font-size: 20px; }
   .feature-icon { width: 43px; height: 43px; border-radius: 12px; }
   .home-section { margin-top: 33px; }
-  .feature-grid, .round-grid, .tile-grid { grid-template-columns: 1fr; }
+  .feature-grid, .award-timing, .pilot-weeks, .tile-grid { grid-template-columns: 1fr; }
   .feature-card { padding: 16px; min-height: 0; }
   .illustrated-card { min-height: 185px; padding: 19px; }
   .illustrated-copy { width: 62%; }

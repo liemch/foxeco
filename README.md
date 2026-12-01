@@ -7,7 +7,7 @@ FoxEco là ứng dụng tương trợ nội bộ trên FoxPro, nơi đồng nghi
 
 ## Chạy thử trên máy
 
-Yêu cầu Node.js 22.15 trở lên. Khi chưa cấu hình Supabase, `npm run dev` tự dùng PostgreSQL nhúng PGlite, lưu dữ liệu trong `.local/` và có sẵn bốn đợt mẫu. Tab **Top tuần** trong admin có nguồn đồng bộ giả khi chưa cấu hình Google Sheets.
+Yêu cầu Node.js 22.15 trở lên. Khi chưa cấu hình Supabase, `npm run dev` tự dùng PostgreSQL nhúng PGlite, lưu dữ liệu trong `.local/`. Cơ sở dữ liệu demo mới có ba tuần mẫu. Tab **Top tuần** trong admin có nguồn đồng bộ giả khi chưa cấu hình Google Sheets.
 
 ```bash
 npm ci
@@ -56,9 +56,10 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
 
 ## Quy trình BTC
 
-- Trong **Chiến dịch và lịch**, nhập **Link nhóm trung tâm** một lần cho chiến dịch. Soạn thể lệ, đặt giờ Việt Nam, ngân sách và link Microsoft Forms cho từng đợt. Website hiện link nhóm ngay trong phần thể lệ. Khảo sát có nút riêng và Forms quản lý quyền trả lời.
-- Trong **Top tuần**, bấm **Đồng bộ Top tuần** sau khi cập nhật cột `published`. Website kiểm tra dữ liệu trước khi cập nhật các tuần có bài công bố. Trang Top hiển thị thời điểm cập nhật và cho phép chọn lịch sử. Để gỡ cả tuần, chọn tuần và bấm **Gỡ Top tuần này**. Tuần đã gỡ có thể được đồng bộ riêng qua **Công bố lại tuần này**.
-- Trong **Công bố giải**, biên tập tiêu đề và nội dung bài viết Khoảnh khắc. Nhập từng giải Gold, đối soát người nhận và chọn đưa giải vào bài. Chọn công bố bài viết để đăng kết quả tại `/khoanh-khac`. BTC trao Gold qua quy trình chiến dịch.
+- Trong **Chiến dịch và lịch**, nhập thể lệ chung và link nhóm trung tâm một lần. Đặt lịch, ngân sách, link Forms nhận phản hồi và minigame phụ cho từng tuần. Kahoot mặc định hiện ở tuần 1. Tuần 2 và 3 hiện trạng thái chờ công bố hoạt động. Lịch cũ có thể xem lại trong quản trị.
+- Trong **Top tuần**, bấm **Đồng bộ Top tuần** sau khi cập nhật cột `published`. Mốc `week_start` dùng ngày thứ Hai của tuần lịch chứa ngày bắt đầu tuần thi. Để gỡ Top của một tuần, chọn tuần và bấm **Gỡ Top tuần này**. Tuần đã gỡ có thể đồng bộ lại qua **Công bố lại tuần này**.
+- BTC trao **Top tuần** và **Khảo sát nhận Gold** sau mỗi tuần. Nhập tên hiển thị và số Gold khảo sát đã đối soát vào tuần tương ứng trong **Chiến dịch và lịch**. Website hiển thị kết quả bên dưới bảng **Top tuần** khi tuần đã kết thúc. Microsoft Forms quản lý quyền trả lời. BTC giữ nội dung phản hồi trong Forms.
+- Trong **Công bố giải**, soạn một bài Khoảnh khắc cho cả chiến dịch. Nhập giải Gold, đối soát người nhận và chọn đưa giải vào bài. Website cho phép công bố một bài chung tại `/khoanh-khac` sau khi cả ba tuần kết thúc. BTC trao Gold qua quy trình chiến dịch.
 - Trong **Tổng quan**, đối chiếu lượt xem và lượt bấm với phản hồi Forms và số giao dịch trong báo cáo FoxEco được phép. Dữ liệu dự thi cũ được lưu trữ. Lệnh `npm run maintenance:cleanup` chỉ dọn số liệu giới hạn yêu cầu đã cũ.
 
 ## Sheet mẫu cho Top tuần

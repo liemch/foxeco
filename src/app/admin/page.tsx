@@ -8,7 +8,7 @@ import { Empty, Gold, PageHeading } from "@/components/ui";
 import { getAdmin } from "@/lib/auth";
 import { siteName } from "@/lib/brand";
 import { asLocalInput, currentWeek, formatDate, isDemo, validWeek, weekLabel } from "@/lib/config";
-import { type Campaign, type Round, type Result, getAnalytics, getCampaign, getResults, getRounds } from "@/lib/content";
+import { type Campaign, type PilotWeek, type Round, type Result, getAnalytics, getCampaign, getResults, getRounds, pilotWeeks } from "@/lib/content";
 import { database } from "@/lib/db";
 import { usesSampleTop } from "@/lib/forum";
 import { getWeeklyTop, topWeeks } from "@/lib/weekly-top";
@@ -30,6 +30,7 @@ function CampaignForm({ campaign }: { campaign: Campaign }) {
       <label>Quỹ Gold<input required type="number" min="0" max="999999999" name="budget" defaultValue={campaign.gold_budget} /></label>
     </div>
     <label>Mô tả<textarea name="summary" rows={2} maxLength={1000} defaultValue={campaign.summary} /></label>
+    <label>Thể lệ chung cho cả 3 tuần<textarea name="shared_rules" rows={5} maxLength={4000} defaultValue={campaign.shared_rules} /></label>
     <div className="form-grid"><label>Hiển thị chiến dịch<select name="status" defaultValue={campaign.status}>
       <option value="draft">Nháp</option><option value="published">Công khai</option><option value="closed">Đã kết thúc</option>
     </select></label></div>
@@ -40,26 +41,32 @@ function CampaignForm({ campaign }: { campaign: Campaign }) {
   </ActionForm>;
 }
 
-function RoundForm({ round }: { round?: Round }) {
+function RoundForm({ round, week }: { round?: Round; week: PilotWeek }) {
   return <div className="admin-stack"><ActionForm action={adminAction} className="admin-form">
     <input type="hidden" name="intent" value="round" />
+    <input type="hidden" name="pilot_week" value={week} />
+    <input type="hidden" name="name" value={`Tuần ${week}`} />
     {round && <input type="hidden" name="id" value={round.id} />}
     <div className="form-grid">
-      <label>Tên đợt<input name="name" required maxLength={100} defaultValue={round?.name} /></label>
       <label>Ngân sách Gold<input name="budget" type="number" min="0" max="999999999" required defaultValue={round?.gold_budget ?? 0} /></label>
-      <label>Mở nhận bài <small>(giờ Việt Nam)</small><input name="start" type="datetime-local" required defaultValue={round ? asLocalInput(round.starts_at) : undefined} /></label>
-      <label>Đóng nhận bài <small>(giờ Việt Nam)</small><input name="end" type="datetime-local" required defaultValue={round ? asLocalInput(round.ends_at) : undefined} /></label>
+      <label>Bắt đầu <small>(giờ Việt Nam)</small><input name="start" type="datetime-local" required defaultValue={round ? asLocalInput(round.starts_at) : undefined} /></label>
+      <label>Kết thúc <small>(giờ Việt Nam)</small><input name="end" type="datetime-local" required defaultValue={round ? asLocalInput(round.ends_at) : undefined} /></label>
     </div>
-    <label>Mục tiêu<textarea name="goal" rows={2} maxLength={1000} defaultValue={round?.goal} /></label>
-    <label>Thể lệ<textarea name="rules" rows={3} maxLength={4000} defaultValue={round?.rules} /></label>
-    <label>Thông báo<textarea name="announcement" rows={2} maxLength={500} defaultValue={round?.announcement} /></label>
-    <label>Link Microsoft Forms<input name="survey" type="url" maxLength={2048} placeholder="https://forms.office.com/…" defaultValue={round?.survey_url ?? ""} /></label>
-    <label className="check-label"><input type="checkbox" name="published" defaultChecked={!!round?.published_at} /> Công bố đợt thi</label>
-    <Submit>{round ? "Lưu đợt" : "Tạo đợt"}</Submit>
+    <label>Nội dung bổ sung trong tuần<textarea name="goal" rows={2} maxLength={1000} defaultValue={round?.goal} /></label>
+    <label>Minigame phụ<textarea name="announcement" rows={3} maxLength={500}
+      placeholder={week === 1 ? "Kahoot · Cùng nhau hiểu về FoxEco" : "Điền khi đã chốt hoạt động"} defaultValue={round?.announcement} /></label>
+    <label>Link Microsoft Forms cho Khảo sát nhận Gold
+      <input name="survey" type="url" maxLength={2048} placeholder="https://forms.office.com/…" defaultValue={round?.survey_url ?? ""} />
+    </label>
+    <label>Kết quả khảo sát được công bố sau khi tuần kết thúc
+      <textarea name="survey_results" rows={3} maxLength={2000} placeholder="Chỉ nhập tên hiển thị và số Gold đã đối soát" defaultValue={round?.survey_results} />
+    </label>
+    <label className="check-label"><input type="checkbox" name="published" defaultChecked={!!round?.published_at} /> Công bố lịch tuần</label>
+    <Submit>Lưu tuần {week}</Submit>
   </ActionForm>
     {round && !round.published_at && <ActionForm action={adminAction}>
       <input type="hidden" name="intent" value="deleteRound" /><input type="hidden" name="id" value={round.id} />
-      <Submit kind="danger" confirm="Xóa đợt nháp này?">Xóa đợt nháp</Submit>
+      <Submit kind="danger" confirm="Xóa lịch tuần ở trạng thái nháp?">Xóa lịch nháp</Submit>
     </ActionForm>}
   </div>;
 }
@@ -78,7 +85,7 @@ function ResultForm({ rounds, result }: { rounds: Round[]; result?: Result }) {
   return <div className="admin-stack"><ActionForm action={adminAction} className="admin-form">
     <input type="hidden" name="intent" value="result" />
     {result && <input type="hidden" name="id" value={result.id} />}
-    <label>Đợt thi<select name="roundId" required defaultValue={result?.round_id ?? rounds[0]?.id}>
+    <label>Tuần để đối soát ngân sách<select name="roundId" required defaultValue={result?.round_id ?? rounds[0]?.id}>
       {rounds.filter(round => !result || round.id === result.round_id)
         .map(round => <option key={round.id} value={round.id}>{round.name} · {round.gold_budget.toLocaleString("vi-VN")} Gold</option>)}
     </select></label>
@@ -138,8 +145,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const params = await searchParams;
   const tab = tabs.find(([item]) => item === params.tab)?.[0] ?? "tong-quan";
   const rounds = tab === "lich" || tab === "giai" ? await getRounds(true) : [];
+  const pilotRounds = rounds.filter(round => round.pilot_week !== null);
   const campaign = tab === "lich" || tab === "giai" ? await getCampaign() : undefined;
-  const results = tab === "giai" ? await getResults(true) : [];
+  const results = tab === "giai" ? (await getResults(true)).filter(result => pilotRounds.some(round => round.id === result.round_id)) : [];
   const current = currentWeek();
   const saved = tab === "top" ? await topWeeks(true) : [];
   const week = validWeek(typeof params.week === "string" ? params.week : undefined) ?? saved[0] ?? current;
@@ -156,12 +164,19 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     {tab === "tong-quan" && <Dashboard />}
     {tab === "lich" && <div className="admin-stack">
       {campaign && <CampaignForm campaign={campaign} />}
-      <details className="surface admin-section" open={rounds.length === 0}>
-        <summary>Thêm đợt thi</summary><RoundForm /></details>
-      {rounds.map(round => <details className="surface admin-section" key={round.id}>
-        <summary>{round.name} <span className="status">{round.published_at ? "Đã công bố" : "Nháp"}</span></summary>
-        <RoundForm round={round} />
-      </details>)}
+      {pilotWeeks.map(week => {
+        const round = pilotRounds.find(item => item.pilot_week === week);
+        return <details className="surface admin-section" key={week}>
+          <summary>Tuần {week} <span className="status">{round?.published_at ? "Đã công bố" : round ? "Nháp" : "Chưa có lịch"}</span></summary>
+          <RoundForm round={round} week={week} />
+        </details>;
+      })}
+      {rounds.length > pilotRounds.length && <details className="surface admin-section">
+        <summary>Lịch trước đây</summary>
+        <ul className="audit-list">{rounds.filter(round => round.pilot_week === null).map(round =>
+          <li key={round.id}><span>{round.name}</span><time>{formatDate(round.starts_at)} – {formatDate(round.ends_at)}</time></li>
+        )}</ul>
+      </details>}
     </div>}
 
     {tab === "top" && <div className="admin-stack">
@@ -170,6 +185,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         <p className="muted">{usesSampleTop()
           ? "Nguồn đồng bộ đang dùng dữ liệu mẫu."
           : "Website công bố các dòng được đánh dấu TRUE trong cột published của Google Sheets."}</p>
+        <p className="muted">BTC trao giải Top và giải khảo sát sau mỗi tuần. Nhập kết quả khảo sát tại mục Chiến dịch và lịch.</p>
         <ActionForm action={adminAction}>
           <input type="hidden" name="intent" value="syncTop" />
           <Submit>Đồng bộ Top tuần</Submit>
@@ -204,14 +220,14 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     {tab === "giai" && <div className="admin-stack">
       {campaign && <section className="surface admin-section">
         <h2>Bài công bố giải thưởng Khoảnh khắc</h2>
-        <p className="muted">Các giải Gold đã chọn sẽ xuất hiện trong bài viết này.</p>
+        <p className="muted">Soạn một bài cho cả chiến dịch. Website công bố sau khi cả 3 tuần kết thúc.</p>
         <AwardsArticleForm campaign={campaign} />
       </section>}
-      {rounds.length ? <details className="surface admin-section" open={!results.length}><summary>Thêm giải</summary><ResultForm rounds={rounds} /></details> :
-        <Empty icon={Trophy}>Tạo đợt thi trước khi nhập giải.</Empty>}
+      {pilotRounds.length ? <details className="surface admin-section" open={!results.length}><summary>Thêm giải Khoảnh khắc</summary><ResultForm rounds={pilotRounds} /></details> :
+        <Empty icon={Trophy}>Tạo lịch tuần trước khi nhập giải Khoảnh khắc.</Empty>}
       {results.map(result => <details className="surface admin-section" key={result.id}>
         <summary>{result.award_label} · {result.display_name} <Gold amount={result.gold_amount} /><span className="status">{result.published_at ? "Đưa vào bài" : "Nháp"}</span></summary>
-        <ResultForm rounds={rounds} result={result} />
+        <ResultForm rounds={pilotRounds} result={result} />
       </details>)}
     </div>}
   </div>;

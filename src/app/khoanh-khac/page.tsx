@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { Trophy } from "lucide-react";
 import { Empty, Gold, PageHeading } from "@/components/ui";
 import { formatDate } from "@/lib/config";
-import { getCampaign, getResults, getRounds } from "@/lib/content";
+import { getCampaign, getResults, getRounds, pilotHasEnded } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Khoảnh khắc" };
 export const dynamic = "force-dynamic";
 
 function AwaitingAwards() {
   return <div className="shell page narrow">
-    <PageHeading icon={Trophy} tone="sun" title="Khoảnh khắc FoxEco" />
+    <PageHeading icon={Trophy} tone="sun" title="Khoảnh khắc FoxEco" description="BTC công bố kết quả chung một lần sau khi cả 3 tuần minigame kết thúc." />
     <Empty icon={Trophy}>BTC chưa công bố giải thưởng Khoảnh khắc.</Empty>
   </div>;
 }
@@ -19,9 +19,10 @@ export default async function Moments() {
   const publishedAt = campaign?.awards_article_published_at;
   if (!campaign || campaign.status === "draft" || !publishedAt || new Date(publishedAt) > new Date()) return <AwaitingAwards />;
 
-  const [results, rounds] = await Promise.all([getResults(), getRounds()]);
+  const rounds = await getRounds();
+  if (!pilotHasEnded(rounds)) return <AwaitingAwards />;
+  const results = await getResults();
   if (!campaign.awards_article_body && !results.length) return <AwaitingAwards />;
-  const roundNames = new Map(rounds.map(round => [round.id, round.name]));
 
   return <div className="shell page narrow">
     <article className="surface awards-article">
@@ -33,7 +34,6 @@ export default async function Moments() {
           <div>
             <h2>{result.award_label}</h2>
             <p>{result.display_name}</p>
-            <p className="muted">{roundNames.get(result.round_id)}</p>
           </div>
           <Gold amount={result.gold_amount} />
         </li>)}

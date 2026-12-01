@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CalendarDays, Camera, CircleHelp, Coins, ExternalLink, Leaf, type LucideIcon } from "lucide-react";
+import { CalendarDays, Camera, Coins, type LucideIcon } from "lucide-react";
 import { formatDate } from "@/lib/config";
 import { roundStatus, type Round } from "@/lib/content";
 
@@ -30,23 +30,4 @@ export function RoundDate({ round }: { round: Round }) {
   return <span className="round-date"><CalendarDays size={17} />
     {formatDate(round.starts_at, true)} – {formatDate(round.ends_at, true)}
   </span>;
-}
-
-export function RoundDetails({ round, groupUrl, featured = false }: { round: Round; groupUrl?: string; featured?: boolean }) {
-  return <article className={featured ? "surface round-detail round-featured" : "surface round-detail"} id={round.id}>
-    <div className="round-top"><RoundBadge round={round} /><Gold amount={round.gold_budget} /></div>
-    <h2>{round.name}</h2><RoundDate round={round} />
-    {round.goal && <p>{round.goal}</p>}
-    {round.announcement && <div className="notice"><Leaf size={18} /><span>{round.announcement}</span></div>}
-    {(round.rules || groupUrl) && <details open={featured}>
-      <summary><CircleHelp size={17} /> Thể lệ</summary>
-      {round.rules && <p className="multiline">{round.rules}</p>}
-      {groupUrl && <p className="rules-group"><a className="text-link" href={groupUrl} target="_blank" rel="noopener noreferrer">
-        Xem nhóm trung tâm <ExternalLink size={15} aria-hidden="true" />
-      </a></p>}
-    </details>}
-    {round.survey_url && <div className="actions">
-      <a href={`/khao-sat/${round.id}`} target="_blank" rel="noopener noreferrer" className="button outline">Mở khảo sát</a>
-    </div>}
-  </article>;
 }

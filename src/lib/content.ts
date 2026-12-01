@@ -1,14 +1,15 @@
-import { database } from "./db";
+import { database, type Query } from "./db";
 import { campaignId } from "./config";
 
 export type Campaign = {
   id: string; title: string; summary: string; gold_budget: number;
-  status: "draft" | "published" | "closed"; participation_group_url: string | null;
+  status: "draft" | "published" | "closed"; participation_group_url: string | null; shared_rules: string;
   awards_article_title: string; awards_article_body: string; awards_article_published_at: Date | null;
 };
 export type Round = {
   id: string; name: string; goal: string; rules: string; announcement: string;
   survey_url: string | null; starts_at: Date; ends_at: Date; gold_budget: number; published_at: Date | null;
+  pilot_week: PilotWeek | null; survey_results: string;
 };
 export type Result = {
   id: string; round_id: string; display_name: string; award_label: string;
@@ -20,14 +21,19 @@ export async function getCampaign() {
   return campaign;
 }
 
-export const published = "r.published_at <= statement_timestamp() and c.status in ('published','closed')";
+export const pilotWeeks = [1, 2, 3] as const;
+export type PilotWeek = typeof pilotWeeks[number];
 
-export async function getRounds(admin = false) {
-  return database().query<Round>(`
-    select r.id, r.name, r.goal, r.rules, r.announcement, r.survey_url, r.starts_at, r.ends_at, r.gold_budget, r.published_at
+export const published = "r.published_at <= statement_timestamp() and c.status in ('published','closed')";
+const publicPilotWeek = published + " and r.pilot_week is not null";
+
+export async function getRounds(admin = false, query: Query = database().query) {
+  return query<Round>(`
+    select r.id, r.name, r.goal, r.rules, r.announcement, r.survey_url, r.starts_at, r.ends_at, r.gold_budget, r.published_at, r.pilot_week,
+      case when $2 or r.ends_at <= statement_timestamp() then r.survey_results else '' end as survey_results
     from foxeco.rounds r join foxeco.campaigns c on c.id = r.campaign_id
-    where c.id=$1 ${admin ? "" : "and " + published}
-    order by r.starts_at, r.id`, [campaignId]);
+    where c.id=$1 ${admin ? "" : "and " + publicPilotWeek}
+    order by r.pilot_week, r.starts_at, r.id`, [campaignId,admin]);
 }
 
 export function roundStatus(round: Round, now = new Date()) {
@@ -36,11 +42,15 @@ export function roundStatus(round: Round, now = new Date()) {
   return "open";
 }
 
+export function pilotHasEnded(rounds: Round[], now = new Date()) {
+  return pilotWeeks.every(week => rounds.some(round => round.pilot_week === week && roundStatus(round, now) === "ended"));
+}
+
 export async function getResults(admin = false) {
   return database().query<Result>(`
     select rr.* from foxeco.round_results rr
     join foxeco.rounds r on r.id=rr.round_id join foxeco.campaigns c on c.id=r.campaign_id
-    where c.id=$1 ${admin ? "" : "and " + published + " and rr.published_at <= statement_timestamp()"}
+    where c.id=$1 ${admin ? "" : "and " + publicPilotWeek + " and rr.published_at <= statement_timestamp()"}
     order by r.starts_at desc, rr.published_at desc nulls first, rr.id`, [campaignId]);
 }
 
@@ -48,7 +58,7 @@ export async function legacyPostRound(id: string) {
   const [row] = await database().query<{ round_id: string }>(`
     select p.round_id from foxeco.posts p
     join foxeco.rounds r on r.id=p.round_id join foxeco.campaigns c on c.id=r.campaign_id
-    where p.id=$1 and c.id=$2 and ${published}`, [id, campaignId]);
+    where p.id=$1 and c.id=$2 and ${publicPilotWeek}`, [id, campaignId]);
   return row?.round_id;
 }
 
@@ -64,6 +74,6 @@ export async function recordEvent(id: string, kind: "view" | "survey_click") {
   await database().query(`
     insert into foxeco.analytics (round_id,kind)
     select r.id,$2 from foxeco.rounds r join foxeco.campaigns c on c.id=r.campaign_id
-    where r.id=$1 and ${published}
+    where r.id=$1 and ${publicPilotWeek}
     on conflict (day,round_id,kind) do update set total=foxeco.analytics.total+1`, [id, kind]);
 }

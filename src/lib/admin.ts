@@ -1,5 +1,6 @@
 import { database, type Query } from "./db";
 import { campaignId, cleanString, formsUrl, UserError, uuid, webUrl } from "./config";
+import { getRounds, pilotHasEnded, pilotWeeks, type PilotWeek } from "./content";
 
 function amount(form: FormData, key: string) {
   const value = cleanString(form, key, 10, 1);
@@ -38,6 +39,7 @@ async function campaignLock(query: Query) {
 export async function saveCampaign(form: FormData, actor: string) {
   const title = cleanString(form, "title", 100, 1);
   const summary = cleanString(form, "summary", 1000);
+  const sharedRules = form.has("shared_rules") ? cleanString(form, "shared_rules", 4000) : null;
   const status = form.get("status");
   const budget = amount(form, "budget");
   const hasGroup = form.has("participation_group_url");
@@ -48,12 +50,13 @@ export async function saveCampaign(form: FormData, actor: string) {
   await database().transaction(async query => {
     await campaignLock(query);
     const [total] = await query<{ total: string }>(
-      "select coalesce(sum(gold_budget),0)::text total from foxeco.rounds where campaign_id=$1", [campaignId]);
-    if (Number(total.total) > budget) throw new UserError("Tổng ngân sách các đợt vượt quỹ chiến dịch.");
+      "select coalesce(sum(gold_budget),0)::text total from foxeco.rounds where campaign_id=$1 and pilot_week is not null", [campaignId]);
+    if (Number(total.total) > budget) throw new UserError("Tổng ngân sách các tuần vượt quỹ chiến dịch.");
     await query(`
       update foxeco.campaigns set title=$2,summary=$3,status=$4,gold_budget=$5,
-        participation_group_url=case when $7::boolean then $6 else participation_group_url end where id=$1`,
-    [campaignId,title,summary,status,budget,groupUrl?.href ?? null,hasGroup]);
+        participation_group_url=case when $7::boolean then $6 else participation_group_url end,
+        shared_rules=coalesce($8,shared_rules) where id=$1`,
+    [campaignId,title,summary,status,budget,groupUrl?.href ?? null,hasGroup,sharedRules]);
     await audit(query, actor, campaignId, "campaign_saved");
   });
 }
@@ -61,11 +64,15 @@ export async function saveCampaign(form: FormData, actor: string) {
 export async function saveRound(form: FormData, actor: string) {
   const raw = form.get("id");
   const id = raw ? selectedId(form) : null;
+  const submittedWeek = form.get("pilot_week");
+  const week = pilotWeeks.find(value => String(value) === submittedWeek);
+  if (submittedWeek !== null && week === undefined) throw new UserError("Chọn tuần 1, 2 hoặc 3.");
   const name = cleanString(form, "name", 100, 1);
   const goal = cleanString(form, "goal", 1000);
-  const rules = cleanString(form, "rules", 4000);
+  const rules = form.has("rules") ? cleanString(form, "rules", 4000) : null;
   const announcement = cleanString(form, "announcement", 500);
   const survey = cleanString(form, "survey", 2048);
+  const surveyResults = form.has("survey_results") ? cleanString(form, "survey_results", 2000) : null;
   const startsAt = vietnamTime(form, "start");
   const endsAt = vietnamTime(form, "end");
   const budget = amount(form, "budget");
@@ -75,24 +82,42 @@ export async function saveRound(form: FormData, actor: string) {
   const publish = form.get("published") === "on";
   await database().transaction(async query => {
     const campaign = await campaignLock(query);
+    const [existing] = id ? await query<{ pilot_week: PilotWeek | null }>(
+      "select pilot_week from foxeco.rounds where id=$1 and campaign_id=$2", [id,campaignId]) : [];
+    if (id && !existing) throw new UserError("Không tìm thấy đợt thi.");
+    const pilotWeek = week ?? existing?.pilot_week ?? null;
+    if (pilotWeek !== null) {
+      if (endsAt.valueOf() - startsAt.valueOf() > 7 * 24 * 3_600_000) {
+        throw new UserError("Một tuần thi có thời lượng tối đa 7 ngày.");
+      }
+      const [conflict] = await query<{ pilot_week: PilotWeek }>(`
+        select pilot_week from foxeco.rounds
+        where campaign_id=$1 and id is distinct from $2::uuid and pilot_week is not null
+          and (pilot_week=$3 or (pilot_week<$3 and ends_at>$4) or (pilot_week>$3 and starts_at<$5)
+            or date_trunc('week', starts_at at time zone 'Asia/Ho_Chi_Minh') =
+               date_trunc('week', $4::timestamptz at time zone 'Asia/Ho_Chi_Minh'))
+        order by pilot_week limit 1`, [campaignId,id,pilotWeek,startsAt.toISOString(),endsAt.toISOString()]);
+      if (conflict) throw new UserError(`Kiểm tra thứ tự hoặc lịch bị trùng với tuần ${conflict.pilot_week}.`);
+    }
     const [total] = await query<{ total: string }>(`
       select coalesce(sum(gold_budget),0)::text total from foxeco.rounds
-      where campaign_id=$1 and id is distinct from $2::uuid`, [campaignId,id]);
-    if (Number(total.total) + budget > campaign.gold_budget) throw new UserError("Ngân sách các đợt vượt quỹ chiến dịch.");
+      where campaign_id=$1 and id is distinct from $2::uuid
+        and (pilot_week is not null) = ($3::smallint is not null)`, [campaignId,id,pilotWeek]);
+    if (Number(total.total) + budget > campaign.gold_budget) throw new UserError("Ngân sách vượt quỹ chiến dịch.");
     if (id) {
       const [allocated] = await query<{ total: string }>(
         "select coalesce(sum(gold_amount),0)::text total from foxeco.round_results where round_id=$1", [id]);
       if (Number(allocated.total) > budget) throw new UserError("Ngân sách thấp hơn tổng Gold đã nhập cho đợt.");
     }
-    const params = [campaignId,name,goal,rules,announcement,url,startsAt.toISOString(),endsAt.toISOString(),budget,publish];
+    const params = [campaignId,name,goal,rules,announcement,url,startsAt.toISOString(),endsAt.toISOString(),budget,publish,pilotWeek,surveyResults];
     const [row] = id ? await query<{ id: string }>(`
-      update foxeco.rounds set name=$2,goal=$3,rules=$4,announcement=$5,survey_url=$6,
-        starts_at=$7,ends_at=$8,gold_budget=$9,
+      update foxeco.rounds set name=$2,goal=$3,rules=coalesce($4,rules),announcement=$5,survey_url=$6,
+        starts_at=$7,ends_at=$8,gold_budget=$9,pilot_week=$11,survey_results=coalesce($12,survey_results),
         published_at=(case when $10::boolean then coalesce(published_at,clock_timestamp()) end)
-      where id=$11 and campaign_id=$1 returning id`, [...params,id])
+      where id=$13 and campaign_id=$1 returning id`, [...params,id])
       : await query<{ id: string }>(`
-        insert into foxeco.rounds (campaign_id,name,goal,rules,announcement,survey_url,starts_at,ends_at,gold_budget,published_at)
-        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,case when $10::boolean then clock_timestamp() end)
+        insert into foxeco.rounds (campaign_id,name,goal,rules,announcement,survey_url,starts_at,ends_at,gold_budget,published_at,pilot_week,survey_results)
+        values ($1,$2,$3,coalesce($4,''),$5,$6,$7,$8,$9,case when $10::boolean then clock_timestamp() end,$11,coalesce($12,''))
         returning id`, params);
     if (!row) throw new UserError("Không tìm thấy đợt thi.");
     await audit(query, actor, row.id, id ? "round_updated" : "round_created");
@@ -108,9 +133,13 @@ export async function saveAwardsArticle(form: FormData, actor: string) {
     if (publish && !body) {
       const [result] = await query(`
         select 1 from foxeco.round_results rr join foxeco.rounds r on r.id=rr.round_id
-        where r.campaign_id=$1 and rr.published_at <= statement_timestamp() and r.published_at <= statement_timestamp()
+        where r.campaign_id=$1 and r.pilot_week is not null
+          and rr.published_at <= statement_timestamp() and r.published_at <= statement_timestamp()
         limit 1`, [campaignId]);
       if (!result) throw new UserError("Thêm nội dung bài viết hoặc công bố ít nhất một giải Gold trước.");
+    }
+    if (publish && !pilotHasEnded(await getRounds(false, query))) {
+      throw new UserError("Chỉ công bố kết quả Khoảnh khắc sau khi cả 3 tuần kết thúc.");
     }
     await query(`
       update foxeco.campaigns set awards_article_title=$2,awards_article_body=$3,

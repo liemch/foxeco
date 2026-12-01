@@ -54,11 +54,17 @@ test("Deploy applies pending CR-01 to an existing database and records it only o
       await rm(baseline, { recursive: true, force: true });
     }
     await db.query("update foxeco.campaigns set title='Existing campaign'");
+    await db.query(`
+      insert into foxeco.rounds (campaign_id, name, starts_at, ends_at, published_at)
+      select id, 'Previous round', now(), now() + interval '14 days', now()
+      from foxeco.campaigns`);
     const applied = await applyMigrations(client);
     assert.ok(applied.includes("20261201012610_forum_weekly_top.sql"));
     assert.deepEqual(await applyMigrations(client), []);
-    const { rows: [campaign] } = await db.query("select title, participation_group_url from foxeco.campaigns");
-    assert.deepEqual(campaign, { title: "Existing campaign", participation_group_url: null });
+    const { rows: [campaign] } = await db.query("select title, participation_group_url, shared_rules from foxeco.campaigns");
+    assert.deepEqual(campaign, { title: "Existing campaign", participation_group_url: null, shared_rules: "" });
+    const { rows: [historic] } = await db.query("select name, pilot_week, survey_results from foxeco.rounds");
+    assert.deepEqual(historic, { name: "Previous round", pilot_week: null, survey_results: "" });
     const { rows: [run] } = await db.query("select count(*)::int total from supabase_migrations.schema_migrations");
     assert.equal(run.total, 2 + applied.length);
   } finally {

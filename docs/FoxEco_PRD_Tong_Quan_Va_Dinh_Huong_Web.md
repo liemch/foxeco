@@ -44,9 +44,9 @@ Các trạng thái chính của tin gồm `OPEN`, `MATCHED`, `CLOSED`, `CANCELLE
 | `/huong-dan` | Giới thiệu FoxEco và dẫn đến hai trang chi tiết | Mỗi thẻ mở đúng trang chi tiết, cả ở trang chủ lẫn trang giới thiệu |
 | `/huong-dan/giao-hang` | Giới thiệu gửi hàng, nhận giao và giao nhận | Nêu hai vai trò và các bước giao nhận |
 | `/huong-dan/di-chung-xe` | Giới thiệu đi nhờ và nhận chở | Nêu hai vai trò, bước gửi yêu cầu và điều kiện chia sẻ thông tin liên hệ |
-| `/minigame` | Hiển thị lịch, thể lệ, nhóm trung tâm, khảo sát Forms và quỹ thưởng | Người xem vào trực tiếp. Nút nhóm dẫn tới link đã cấu hình. Forms quản lý quyền trả lời |
-| `/top-tuan` | Hiển thị các mục đã công bố từ Google Sheets theo tuần | Xem được lịch sử. Khi nguồn đồng bộ lỗi, trang tiếp tục hiển thị bản BTC đã công bố |
-| `/khoanh-khac` | Hiển thị bài công bố giải và Gold đã đối soát | Bài viết lấy nội dung BTC duyệt. URL nộp bài trước CR-01 chuyển về trang minigame hoặc đợt liên quan |
+| `/minigame` | Hiển thị lịch ba tuần, thể lệ chung, khảo sát theo tuần, nhóm trung tâm và hoạt động phụ | Tuần 1 có Kahoot Cùng nhau hiểu về FoxEco. Tuần 2 và 3 hiển thị chờ công bố hoạt động. Lịch và biểu mẫu hiển thị khi BTC công bố |
+| `/top-tuan` | Hiển thị Top và kết quả khảo sát theo tuần | BTC trao giải hai hạng mục sau mỗi tuần. Khi nguồn đồng bộ lỗi, trang tiếp tục hiển thị bản Top đã công bố |
+| `/khoanh-khac` | Hiển thị một bài công bố giải cho cả chiến dịch | Công bố sau khi cả ba tuần kết thúc. URL nộp bài trước CR-01 chuyển về trang minigame hoặc tuần liên quan |
 | `/admin` | BTC quản lý chiến dịch, thể lệ, đồng bộ Top tuần và công bố giải | Chỉ tài khoản BTC có quyền vận hành. Nhãn và tiêu đề theo thương hiệu mới |
 
 ## Đo hiệu quả pilot
