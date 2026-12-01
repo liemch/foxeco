@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { CampaignCover } from "@/components/campaign-cover";
 import { PendingNavigation } from "@/components/nav";
-import { Gold, PageHeading } from "@/components/ui";
+import { Gold } from "@/components/ui";
 import { momentPrizeBudget, momentPrizes } from "@/lib/campaign-awards";
 import { formatDate } from "@/lib/config";
 import { getCampaign, getResults, getRounds, pilotHasEnded } from "@/lib/content";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 function AwaitingAwards() {
   return <div className="shell page narrow">
-    <PageHeading title="Khoảnh khắc FoxEco"
+    <CampaignCover topic="khoanh-khac" title="Khoảnh khắc FoxEco"
       description="Một chuyến đi có thêm bạn hay một kiện hàng đến tay đúng lúc. BTC sẽ công bố những câu chuyện được trao giải sau khi cả 3 đợt minigame kết thúc."
       action={<Link href="/minigame#the-le" className="button primary">Cách chia sẻ câu chuyện <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>} />
     <section className="round-detail prize-ledger" aria-labelledby="co-cau-khoanh-khac">
@@ -37,7 +38,7 @@ export default async function Moments() {
 
   return <div className="shell page narrow">
     <article className="surface awards-article">
-      <PageHeading title={campaign.awards_article_title} />
+      <CampaignCover topic="khoanh-khac" title={campaign.awards_article_title} />
       <time className="muted" dateTime={new Date(publishedAt).toISOString()}>{formatDate(publishedAt)}</time>
       {campaign.awards_article_body && <p className="multiline">{campaign.awards_article_body}</p>}
       {results.length > 0 && <ul className="award-results">

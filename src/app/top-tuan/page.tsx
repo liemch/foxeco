@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ExternalLink, Trophy } from "lucide-react";
+import { CampaignCover } from "@/components/campaign-cover";
 import { PendingNavigation } from "@/components/nav";
-import { Empty, PageHeading } from "@/components/ui";
+import { Empty } from "@/components/ui";
 import { topPrize } from "@/lib/campaign-awards";
 import { formatDate, validWeek } from "@/lib/config";
 import { getRounds } from "@/lib/content";
@@ -21,7 +22,7 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
   const top = key ? await getWeeklyTop(key) : null;
 
   return <div className="shell page narrow">
-    <PageHeading title="Top theo đợt"
+    <CampaignCover topic="top-theo-dot" title="Top theo đợt"
       description={`Mỗi đợt, tối đa ${topPrize.count} người có nhiều đơn hợp lệ nhất nhận ${topPrize.gold} Gold mỗi suất. Tính cả Giao hàng và Đi chung xe đã hoàn thành, cho người giúp lẫn người được giúp.`} />
     {key && <section className="rank-head" aria-label="Bộ lọc bảng Top">
       <form action="/top-tuan" className="filter-bar">

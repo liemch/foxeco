@@ -124,6 +124,21 @@ Playful hand-painted gouache and light risograph grain icon for the Vietnamese F
 
 </details>
 
+Ảnh bìa Top theo đợt và Khoảnh khắc được tạo bằng ImageGen tích hợp, lưu ở `public/illustrations/top-theo-dot.webp` và `public/illustrations/khoanh-khac.webp`.
+
+<details>
+<summary>Prompt ảnh bìa Top và Khoảnh khắc</summary>
+
+Thêm phần phong cách chung sau dòng mô tả loại ảnh của mỗi prompt.
+
+Original hand-painted gouache picture-book illustration with restrained risograph grain for the FoxEco Kết Nối internal community site. Playful orange fox coworkers with white cheeks, friendly eyebrows and soft brown ink outlines. A confident simple silhouette, warm textured paper, handmade edge, a few broad shapes, no digital plastic, no wild confetti and no overcrowding. Composed as a landscape 4:3 cover that can be understood in a small mobile thumbnail. All important features comfortably inside the edges. No writing, brand marks, printed numbers, UI, or watermark.
+
+**Top theo đợt.** Use case: illustration-story. Asset type: illustrative cover for the community leaderboard. On a bright muted sage and cream office desk, a focused yet cheerful orange fox coworker in a cream shirt checks a simple clipboard. Only two drawn check marks and a small box pictogram on the clipboard. Nearby, one folded gold award ribbon and one tiny tape-sealed kraft parcel. The fox looks satisfied counting up helpful errands, not posing as a winner. Three-quarter close-up, tablet-sized composition, dusty jade, cream, apricot and a golden ribbon. The image is about keeping track of completed kindnesses, no podium, no people standing in ranking positions, no visible scores.
+
+**Khoảnh khắc.** Use case: illustration-story. Asset type: editorial illustration for a community photo-and-story page. In a coral-lit office corner, a joyful orange fox coworker in a dusty jade scarf pins one instant photo to a small cork noticeboard. A second fox with a mustard sweater looks at it and smiles, holding a little vintage jade camera. Two simple instant prints on the board show mini icon-like silhouettes of a helmet and a cardboard box. Photo edges and the two fox faces read clearly; keep the board a background prop, characters fill most of the frame. Late afternoon golden light, toasted peach, cream, teal, warm orange, tender rather than sentimental. No copy or letters on board, tasteful workplace context.
+
+</details>
+
 <details>
 <summary>Prompt của bộ ảnh minh họa trước đây</summary>
 
