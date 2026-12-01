@@ -2,10 +2,12 @@ import { sign } from "node:crypto";
 import { currentWeek, dateAfter, UserError, validWeek } from "./config";
 import { forumUrl, sampleForumHost, usesSampleTop } from "./forum";
 
-const columns = ["week_start", "rank", "title", "display_name", "forum_post_url", "score", "published"] as const;
+const columns = ["week_start", "rank", "title", "display_name", "forum_post_url", "score", "published", "valid_orders"] as const;
 const tokenEndpoint = "https://oauth2.googleapis.com/token";
 
-export type TopEntry = { rank: number; title: string; display_name: string; forum_post_url: string; score: number | null };
+export type TopEntry = {
+  rank: number; title: string; display_name: string; forum_post_url: string | null; score: number | null; valid_orders?: number;
+};
 
 function cellText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
@@ -23,6 +25,10 @@ function cellNumber(value: unknown) {
   return /^-?\d+(?:\.\d+)?$/.test(text) && Number.isFinite(Number(text)) ? Number(text) : null;
 }
 
+function hasValue(value: unknown) {
+  return value != null && !(typeof value === "string" && !value.trim());
+}
+
 export function parseWeeklySheet(values: unknown) {
   if (!Array.isArray(values)) throw new UserError("Google Sheets trả dữ liệu không hợp lệ.");
   const weeks = new Map<string, Map<number, TopEntry>>();
@@ -30,10 +36,15 @@ export function parseWeeklySheet(values: unknown) {
   const [header, ...rows] = values;
   if (!Array.isArray(header)) throw new UserError("Google Sheets thiếu hàng tiêu đề.");
   const names = header.map(cellText);
+  const optional = new Set(["score", "valid_orders"]);
+  if (names.includes("valid_orders")) {
+    optional.add("title");
+    optional.add("forum_post_url");
+  }
   const indexes = Object.fromEntries(columns.map(name => {
     const matches = names.flatMap((cell, index) => cell === name ? [index] : []);
     if (matches.length > 1) throw new UserError(`Google Sheets có cột trùng: ${name}.`);
-    if (!matches.length && name !== "score") throw new UserError(`Google Sheets thiếu cột ${name}.`);
+    if (!matches.length && !optional.has(name)) throw new UserError(`Google Sheets thiếu cột ${name}.`);
     return [name, matches[0]];
   }));
   for (const [index, row] of rows.entries()) {
@@ -48,26 +59,43 @@ export function parseWeeklySheet(values: unknown) {
     if (!week) throw invalid("week_start (cần ngày thứ Hai dạng YYYY-MM-DD)");
     const rank = cellNumber(row[indexes.rank]);
     if (rank == null || !Number.isSafeInteger(rank) || rank < 1) throw invalid("rank");
-    const title = publicText(row[indexes.title], 200);
-    if (!title) throw invalid("title");
     const displayName = publicText(row[indexes.display_name], 100);
     if (!displayName) throw invalid("display_name");
-    const url = forumUrl(cellText(row[indexes.forum_post_url]));
-    if (!url) throw invalid("forum_post_url (cần HTTPS trên tên miền được BTC xác nhận)");
+    const rawOrders = row[indexes.valid_orders];
+    const validOrders = cellNumber(rawOrders);
+    if (hasValue(rawOrders) && (validOrders == null || !Number.isSafeInteger(validOrders) || validOrders < 1)) {
+      throw invalid("valid_orders (cần số nguyên dương)");
+    }
+    const rawTitle = row[indexes.title];
+    const title = publicText(rawTitle, 200);
+    if (!title && (validOrders == null || hasValue(rawTitle))) throw invalid("title");
+    const rawUrl = row[indexes.forum_post_url];
+    const url = forumUrl(cellText(rawUrl));
+    if (!url && (validOrders == null || hasValue(rawUrl))) throw invalid("forum_post_url (cần HTTPS trên tên miền được BTC xác nhận)");
     const rawScore = row[indexes.score];
-    const hasScore = rawScore != null && !(typeof rawScore === "string" && !rawScore.trim());
-    const score = hasScore ? cellNumber(rawScore) : null;
-    if (hasScore && score == null) throw invalid("score");
+    const score = cellNumber(rawScore);
+    if (hasValue(rawScore) && score == null) throw invalid("score");
 
     const entries = weeks.get(week) ?? new Map<number, TopEntry>();
     if (entries.has(rank)) throw new UserError(`Dòng ${index + 2}: trùng hạng ${rank} trong tuần ${week}.`);
-    entries.set(rank, { rank, title, display_name: displayName, forum_post_url: url, score });
+    const entry: TopEntry = { rank, title: title ?? displayName, display_name: displayName, forum_post_url: url, score };
+    if (validOrders != null) entry.valid_orders = validOrders;
+    entries.set(rank, entry);
     weeks.set(week, entries);
   }
 
-  return new Map(Array.from(weeks, ([week, entries]) => [
-    week, [...entries.values()].sort((first, second) => first.rank - second.rank).slice(0, 10),
-  ]));
+  return new Map(Array.from(weeks, ([week, entries]) => {
+    const sorted = [...entries.values()].sort((first, second) => first.rank - second.rank);
+    if (sorted.some(entry => entry.valid_orders != null)) {
+      for (const [index, entry] of sorted.entries()) {
+        const previous = sorted[index - 1]?.valid_orders;
+        if (entry.valid_orders == null || entry.rank !== index + 1 || (previous != null && previous < entry.valid_orders)) {
+          throw new UserError(`Tuần ${week}: Top đơn cần đủ số đơn hợp lệ, hạng liên tiếp từ 1 và số đơn xếp từ nhiều đến ít.`);
+        }
+      }
+    }
+    return [week, sorted.slice(0, 10)] as const;
+  }));
 }
 
 async function googleJson(url: string, init: RequestInit): Promise<unknown> {
@@ -120,8 +148,8 @@ export async function readWeeklySheet() {
     const week = currentWeek();
     return [
       [...columns],
-      [week, 2, "Chuyến đi chung sáng thứ Hai", "Nam (mẫu)", `https://${sampleForumHost}/bai/2`, null, true],
-      [week, 1, "Chuyến giao hàng qua hai văn phòng", "Linh (mẫu)", `https://${sampleForumHost}/bai/1`, 12, true],
+      [week, 2, "", "Nam (mẫu)", "", "", true, 8],
+      [week, 1, "", "Linh (mẫu)", "", "", true, 12],
       [week, 3, "Bài nháp dùng để kiểm thử", "An (mẫu)", "", null, false],
       [dateAfter(week, -7), 1, "Hẹn nhau ở sảnh", "An (mẫu)", `https://${sampleForumHost}/bai/3`, 8, true],
     ];
@@ -134,7 +162,7 @@ export async function readWeeklySheet() {
     throw new UserError("Chưa cấu hình đầy đủ Google Sheets cho Top tuần.");
   }
   const token = await accessToken(email, key);
-  const range = "'" + tab.replaceAll("'", "''") + "'!A:G";
+  const range = "'" + tab.replaceAll("'", "''") + "'!A:H";
   const url = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${encodeURIComponent(range)}`);
   url.search = new URLSearchParams({
     valueRenderOption: "UNFORMATTED_VALUE", dateTimeRenderOption: "FORMATTED_STRING", fields: "values",

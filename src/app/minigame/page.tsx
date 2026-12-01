@@ -29,6 +29,17 @@ export default async function Minigame() {
       </div> : <p className="muted">BTC sẽ cập nhật link nhóm trung tâm tại đây.</p>}
     </section>
 
+    <section className="page-section surface round-detail" aria-labelledby="don-hop-le">
+      <h2 id="don-hop-le">Cách xét Top đơn theo tuần</h2>
+      <ol className="guide-steps">
+        <li><strong>Đơn hợp lệ.</strong> Đơn Giao hàng thật trên FoxEco, có mã đơn và người tham gia đối soát được, ở trạng thái đã hoàn tất. BTC loại bản ghi trùng, đơn thử, đơn nháp và đơn đã hủy.</li>
+        <li><strong>Tính theo tuần hoàn tất.</strong> Dùng thời điểm hoàn tất từ giờ mở đến trước giờ kết thúc của tuần thi theo giờ Việt Nam. Đơn tạo trước đó được tính vào tuần hoàn tất.</li>
+        <li><strong>Tính cho cả hai bên.</strong> Người giúp và người được giúp trên đơn đều được cộng một đơn hợp lệ. BTC tổng hợp theo từng người, mỗi người được tính một lần cho mỗi mã đơn.</li>
+        <li><strong>Xếp hạng theo số đơn hợp lệ.</strong> BTC xếp từ nhiều đến ít và trao tối đa {topPrize.count} suất, mỗi suất {topPrize.gold} Gold. Khi bằng số đơn, ưu tiên người đạt mốc đó sớm hơn. Nếu mốc bằng nhau, BTC bốc thăm giữa những người đồng hạng và lưu kết quả đối soát.</li>
+      </ol>
+      <p>BTC chốt số đơn sau mỗi tuần và công bố tên hiển thị, thứ hạng và số đơn hợp lệ.</p>
+    </section>
+
     <section className="page-section" aria-labelledby="lich-tuan">
       <div className="section-heading"><h2 id="lich-tuan">Lịch 3 tuần</h2></div>
       <div className="pilot-weeks">
@@ -49,7 +60,7 @@ export default async function Minigame() {
               <div>
                 <h4>Giải Top tuần</h4>
                 <p><strong>{topPrize.count} suất × {topPrize.gold} Gold</strong></p>
-                <p>Trao cho {topPrize.count} bài đứng đầu bảng Top do BTC chốt cho tuần này.</p>
+                <p>Trao cho tối đa {topPrize.count} người có nhiều đơn hợp lệ đã hoàn tất nhất trong tuần.</p>
                 {round?.awards && <p className="multiline">{round.awards}</p>}
                 {topUrl && <Link href={topUrl} className="text-link">Xem Top tuần {week}<ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>}
               </div>

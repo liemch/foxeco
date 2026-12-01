@@ -190,7 +190,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         <p className="muted">{usesSampleTop()
           ? "Nguồn đồng bộ đang dùng dữ liệu mẫu."
           : "Website công bố các dòng được đánh dấu TRUE trong cột published của Google Sheets."}</p>
-        <p className="muted">BTC trao giải Top và giải khảo sát sau mỗi tuần. Nhập kết quả khảo sát tại mục Chiến dịch và lịch.</p>
+        <p className="muted">Đối soát đơn hoàn tất cho cả người giúp và người được giúp rồi nhập tên hiển thị, thứ hạng và số đơn hợp lệ vào Sheet. Nhập kết quả khảo sát tại mục Chiến dịch và lịch.</p>
         <ActionForm action={adminAction}>
           <input type="hidden" name="intent" value="syncTop" />
           <Submit>Đồng bộ Top tuần</Submit>
@@ -208,8 +208,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         {rank ? <>
           <p className="muted">Cập nhật {formatDate(rank.updated_at, true)}{rank.withdrawn_at ? ` · Đã gỡ ${formatDate(rank.withdrawn_at, true)}` : ""}</p>
           <ol className="admin-ranking">{rank.entries.map(entry => <li key={entry.rank}>
-            <span>{entry.rank}. {entry.title} · {entry.display_name}</span>
-            {entry.score != null && <strong>{entry.score.toLocaleString("vi-VN")} điểm</strong>}
+            <span>{entry.rank}. {entry.valid_orders != null ? entry.display_name : `${entry.title} · ${entry.display_name}`}</span>
+            {entry.valid_orders != null ? <strong>{entry.valid_orders.toLocaleString("vi-VN")} đơn</strong>
+              : entry.score != null && <strong>{entry.score.toLocaleString("vi-VN")} điểm</strong>}
           </li>)}</ol>
           <ActionForm action={adminAction} key={week + String(rank.withdrawn_at)}>
             <input type="hidden" name="intent" value={rank.withdrawn_at ? "restoreTop" : "withdrawTop"} />

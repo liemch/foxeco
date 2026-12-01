@@ -125,6 +125,20 @@ test("Sheets validation publishes ordered top-ten rows and drops private and dra
   assert.equal(parseWeeklySheet([omitScore(heading), omitScore(rows[0])]).get(week)[0].score, null);
 });
 
+test("Weekly order Top publishes only verified counts and names at the assigned ranks", () => {
+  const week = currentWeek();
+  const header = ["week_start", "rank", "display_name", "valid_orders", "published", "employee_id"];
+  const first = [week, 1, "Linh (mẫu)", 12, true, "internal-id"];
+  const second = [week, 2, "Nam (mẫu)", 8, true, "other-id"];
+  const top = parseWeeklySheet([header, second, first]).get(week);
+  assert.deepEqual(top.map(({ display_name, valid_orders }) => [display_name, valid_orders]), [["Linh (mẫu)", 12], ["Nam (mẫu)", 8]]);
+  assert.ok(top.every(row => row.forum_post_url === null && !Object.hasOwn(row, "employee_id")));
+  assert.throws(() => parseWeeklySheet([header, [week, 1, "Linh", 0, true]]), /valid_orders/);
+  assert.throws(() => parseWeeklySheet([header, [week, 1, "Linh", 2.5, true]]), /valid_orders/);
+  assert.throws(() => parseWeeklySheet([header, second]), /hạng liên tiếp từ 1/);
+  assert.throws(() => parseWeeklySheet([header, first, [week, 2, "Nam", 13, true]]), /số đơn xếp từ nhiều đến ít/);
+});
+
 test("BTC syncs the private Sheet, keeps snapshots on failures, and withdraws weeks explicitly", async () => {
   const week = currentWeek();
   const previous = dateAfter(week, -7);
@@ -156,7 +170,7 @@ test("BTC syncs the private Sheet, keeps snapshots on failures, and withdraws we
       return Response.json({ access_token: "mock-access-token" });
     }
     assert.equal(url.hostname, "sheets.googleapis.com");
-    assert.equal(decodeURIComponent(url.pathname), "/v4/spreadsheets/demo_top_sheet/values/'Top 12'!A:G");
+    assert.equal(decodeURIComponent(url.pathname), "/v4/spreadsheets/demo_top_sheet/values/'Top 12'!A:H");
     assert.equal(url.searchParams.get("dateTimeRenderOption"), "FORMATTED_STRING");
     assert.equal(init.headers.Authorization, "Bearer mock-access-token");
     return Response.json(values ? { values } : {}, { status });
@@ -190,11 +204,11 @@ test("BTC syncs the private Sheet, keeps snapshots on failures, and withdraws we
     assert.equal(await getWeeklyTop(week), null);
     assert.deepEqual(await topWeeks(), [previous]);
     assert.ok((await getWeeklyTop(week, true)).withdrawn_at);
-    values = [heading, sheetRow(week, 1)];
+    values = [["week_start", "rank", "display_name", "valid_orders", "published"], [week, 1, "Linh (mẫu)", 12, true]];
     assert.deepEqual(await syncWeeklyTop(demoAdminId), { updated: 0, skipped: 1 });
     assert.equal(await getWeeklyTop(week), null);
     assert.equal((await syncWeeklyTop(demoAdminId, week)).updated, 1);
-    assert.equal((await getWeeklyTop(week)).entries.length, 1);
+    assert.equal((await getWeeklyTop(week)).entries[0].valid_orders, 12);
     assert.ok(await getWeeklyTop(previous));
   } finally {
     requests.mock.restore();

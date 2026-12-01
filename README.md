@@ -64,7 +64,9 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
 
 ### Cách chốt giải
 
-- Mỗi tuần có **13 suất, tổng 1.300 Gold**. BTC chốt 5 bài Top từ hạng 1–5, chọn 3 phản hồi có tình huống và góp ý cụ thể từ Forms, rồi đối soát 5 suất của hoạt động tuần. Mỗi suất là 100 Gold.
+- Mỗi tuần có **13 suất, tổng 1.300 Gold**. BTC trao giải Top cho tối đa 5 người có nhiều đơn hợp lệ đã hoàn tất nhất, chọn 3 phản hồi có tình huống và góp ý cụ thể từ Forms, rồi đối soát 5 suất của hoạt động tuần. Mỗi suất là 100 Gold.
+- Đối soát Top từ dữ liệu FoxEco. Lấy đơn Giao hàng hoàn tất từ giờ mở đến trước giờ kết thúc tuần theo giờ Việt Nam. Loại đơn thử, đơn nháp, đơn đã hủy và mã lặp. Với mỗi mã đơn, cộng một đơn cho người giúp và một đơn cho người được giúp. Dùng mã nhân viên nội bộ để gộp đúng người và tính mỗi cặp mã đơn–mã nhân viên một lần.
+- Sắp từ số đơn nhiều đến ít. Nếu bằng số đơn, ưu tiên người hoàn tất đơn hợp lệ cuối cùng sớm hơn. Nếu mốc này trùng nhau, BTC bốc thăm trong nhóm đồng hạng và lưu kết quả. Công bố tên hiển thị, hạng và số đơn qua Sheet. Giữ mã đơn, mã nhân viên và thời điểm đối soát trong dữ liệu nội bộ.
 - Tuần 1 dùng bảng xếp hạng Kahoot đã đối soát. Tuần 2 chốt danh sách đủ điều kiện trước khi bốc thăm. Tuần 3 xác minh đơn có BGĐ tham gia. BTC công bố điều kiện vào danh sách Lucky Draw và tiêu chí đơn hợp lệ trước khi mở tuần tương ứng. Nếu có hơn 5 đơn hợp lệ, BTC công bố trước cách chọn 5 suất.
 - Khi tuần 3 kết thúc, lưu số bình chọn trên diễn đàn để đối soát **1 giải bình chọn 200 Gold**. BTC chọn **3 câu chuyện hay nhất, mỗi giải 300 Gold**. Công bố chung 4 suất trong một bài. Quỹ Khoảnh khắc là **1.100 Gold** cấp cho cả chiến dịch.
 - Trước khi công bố, đối chiếu 43 suất với tổng 5.000 Gold. Khi có đồng hạng hoặc một người đủ điều kiện nhiều hạng mục, áp dụng quy tắc BTC đã công bố. Lưu nguồn đối soát cùng danh sách người nhận để dùng khi trao Gold.
@@ -73,13 +75,13 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
 
 Dùng Google Sheets riêng tư. Bật Google Sheets API trong project Google Cloud của tài khoản đọc và chia sẻ từng file ở mức **Viewer** cho email tài khoản đọc. Để mặc định quyền truy cập chung là **Restricted**. Chuyển file Excel thành Google Sheets trước khi cấu hình. [Google Sheets API](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get)
 
-Dán dữ liệu giả dưới đây từ ô A1 rồi thay nội dung theo tuần. Giữ tiêu đề trong A1:G1. Định dạng `week_start` là văn bản hoặc ngày `yyyy-mm-dd`; dùng ngày thứ Hai theo giờ Việt Nam. `rank` là số nguyên dương và duy nhất trong mỗi tuần. `score` là số hoặc để trống. Dùng checkbox hoặc TRUE/FALSE cho `published`. Tên bài và tên hiển thị là nội dung BTC đã duyệt để công bố. Ô link chứa trực tiếp URL HTTPS trên diễn đàn.
+Dán dữ liệu giả dưới đây từ ô A1 rồi thay bằng kết quả đối soát. Dùng ngày thứ Hai của tuần lịch chứa ngày bắt đầu tuần thi theo giờ Việt Nam cho `week_start`. Hạng liên tiếp từ 1, `valid_orders` là số nguyên dương xếp giảm dần và mỗi người có một dòng trong tuần. Dùng checkbox hoặc TRUE/FALSE cho `published`. Các tuần xếp hạng bài trước đây vẫn đọc được với các cột `title`, `forum_post_url` và `score`. Nếu dùng chung một tab, giữ tiêu đề trong cột A–H và điền `valid_orders` cho các dòng Top đơn.
 
 ```tsv
-week_start	rank	title	display_name	forum_post_url	score	published
-2026-11-30	1	Chuyến giao hàng qua hai văn phòng	Linh (mẫu)	https://forum.example.test/bai/1	12	TRUE
-2026-11-30	2	Chuyến đi chung sáng thứ Hai	Nam (mẫu)	https://forum.example.test/bai/2		TRUE
-2026-11-30	3	Bài nháp	An (mẫu)			FALSE
+week_start	rank	display_name	valid_orders	published
+2026-11-30	1	Linh (mẫu)	12	TRUE
+2026-11-30	2	Nam (mẫu)	8	TRUE
+2026-11-30	3	An (mẫu)	5	FALSE
 ```
 
 Minh họa và ảnh được tạo bằng ImageGen. Trang chủ dùng `public/foxeco-mascot-ride.webp`, `public/foxeco-parcel.webp` và `public/foxeco-scooter.webp`. Trang hướng dẫn dùng ảnh đồng nghiệp `public/foxeco-hero.webp`.

@@ -251,6 +251,7 @@ textarea { resize: vertical; }
 .rank-copy h2 .text-link svg { display: inline; vertical-align: -.1em; }
 .rank-copy .muted { overflow-wrap: anywhere; }
 .rank-score { display: flex; align-items: center; gap: 6px; color: #9b3653; font-weight: 700; }
+.top-rule-link { margin-bottom: 14px; }
 
 .login { max-width: 580px; }
 .login-form .button, .admin-form .button { justify-self: start; }

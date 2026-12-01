@@ -27,7 +27,8 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
 
   return <div className="shell page narrow">
     <PageHeading icon={Trophy} tone="sun" title="Top tuần FoxEco"
-      description={`Mỗi tuần, ${topPrize.count} bài đứng đầu nhận ${topPrize.gold} Gold mỗi suất. Chọn tuần để xem bảng Top và kết quả giải Góp ý hay.`} />
+      description={`Mỗi tuần, tối đa ${topPrize.count} người có nhiều đơn hợp lệ đã hoàn tất nhất nhận ${topPrize.gold} Gold mỗi suất. Đơn được tính cho cả người giúp và người được giúp.`} />
+    <p className="top-rule-link"><Link href="/minigame#don-hop-le" className="text-link">Xem cách xét đơn hợp lệ<PendingNavigation /></Link></p>
     <section className="surface rank-head">
       <form action="/top-tuan" className="filter-bar">
         <label><CalendarDays size={17} /> Chọn tuần<select key={week} name="week" defaultValue={week}>
@@ -35,21 +36,24 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
         </select></label>
         <button type="submit" className="button outline">Xem</button>
       </form>
-      {top && <p className="muted">Cập nhật {formatDate(top.updated_at, true)}</p>}
+      {top && <p className="muted">{top.entries[0]?.valid_orders == null && "Top bài viết · "}Cập nhật {formatDate(top.updated_at, true)}</p>}
     </section>
     {top ? <ol className="rank-list">{top.entries.map(entry => {
-      const href = forumUrl(entry.forum_post_url);
+      const orders = entry.valid_orders;
+      const href = orders == null ? forumUrl(entry.forum_post_url ?? "") : null;
+      const title = orders == null ? entry.title : entry.display_name;
       return <li className="surface rank-row" key={entry.rank} data-rank={entry.rank}>
         <span className={`rank-number rank-${entry.rank}`} aria-label={`Hạng ${entry.rank}`}>{entry.rank}</span>
         <div className="rank-copy">
           <h2>{href ? <a className="text-link" href={href} target="_blank" rel="noopener noreferrer">
-            {entry.title} <ExternalLink size={15} aria-hidden="true" />
-          </a> : entry.title}</h2>
-          <p className="muted">{entry.display_name}</p>
+            {title} <ExternalLink size={15} aria-hidden="true" />
+          </a> : title}</h2>
+          {orders == null && <p className="muted">{entry.display_name}</p>}
         </div>
-        {entry.score != null && <span className="rank-score">{entry.score.toLocaleString("vi-VN")} điểm</span>}
+        {orders != null ? <span className="rank-score">{orders.toLocaleString("vi-VN")} đơn</span>
+          : entry.score != null && <span className="rank-score">{entry.score.toLocaleString("vi-VN")} điểm</span>}
       </li>;
-    })}</ol> : <Empty icon={Trophy}>Những bài nổi bật sẽ hiện ở đây khi BTC công bố Top của tuần này.</Empty>}
+    })}</ol> : <Empty icon={Trophy}>Bảng Top sẽ hiện ở đây sau khi BTC đối soát đơn và chốt kết quả tuần này.</Empty>}
     <section className="page-section surface round-detail" aria-labelledby="survey-results">
       <h2 id="survey-results">Kết quả khảo sát nhận Gold</h2>
       {surveyResults.length ? surveyResults.map(({ round }) => <p key={round.id} className="multiline">{round.survey_results}</p>)

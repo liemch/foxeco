@@ -38,7 +38,7 @@ export default async function Home() {
       <div className="section-heading"><h2 id="join-heading">Tham gia minigame</h2></div>
       <div className="tile-grid">
         <Link href="/minigame#the-le" className="join-tile"><span className="feature-icon"><CalendarDays size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Thể lệ và lịch chơi</h3><p>Tìm cách đăng bài, chơi Kahoot và góp ý qua khảo sát nhận Gold.</p><PendingNavigation /></Link>
-        <Link href="/top-tuan" className="join-tile"><span className="feature-icon"><Sparkles size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Top tuần và giải khảo sát</h3><p>Ghé xem những bài nổi bật và người nhận Gold sau mỗi tuần.</p><PendingNavigation /></Link>
+        <Link href="/top-tuan" className="join-tile"><span className="feature-icon"><Sparkles size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Top tuần và giải khảo sát</h3><p>Xem ai có nhiều đơn hợp lệ nhất và ai nhận giải Góp ý hay.</p><PendingNavigation /></Link>
         <Link href="/khoanh-khac" className="join-tile"><span className="feature-icon"><Camera size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Giải Khoảnh khắc</h3><p>Những câu chuyện được trao giải sẽ được công bố khi cả 3 tuần khép lại.</p><PendingNavigation /></Link>
       </div>
       {featured && <div className="featured" role="group" aria-label="Đợt minigame nổi bật">
