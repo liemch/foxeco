@@ -7,6 +7,7 @@ import { PendingNavigation } from "@/components/nav";
 import { Empty, Gold, PageHeading } from "@/components/ui";
 import { getAdmin } from "@/lib/auth";
 import { siteName } from "@/lib/brand";
+import { defaultMinigameCopy } from "@/lib/campaign-copy";
 import { asLocalInput, currentWeek, formatDate, isDemo, validWeek, weekLabel } from "@/lib/config";
 import { type Campaign, type PilotWeek, type Round, type Result, getAnalytics, getCampaign, getResults, getRounds, pilotWeeks } from "@/lib/content";
 import { database } from "@/lib/db";
@@ -29,8 +30,8 @@ function CampaignForm({ campaign }: { campaign: Campaign }) {
       <label>Tên chiến dịch<input required maxLength={100} name="title" defaultValue={campaign.title} /></label>
       <label>Quỹ Gold<input required type="number" min="0" max="999999999" name="budget" defaultValue={campaign.gold_budget} /></label>
     </div>
-    <label>Mô tả<textarea name="summary" rows={2} maxLength={1000} defaultValue={campaign.summary} /></label>
-    <label>Thể lệ chung cho cả 3 tuần<textarea name="shared_rules" rows={5} maxLength={4000} defaultValue={campaign.shared_rules} /></label>
+    <label>Mô tả<textarea name="summary" rows={3} maxLength={1000} defaultValue={campaign.summary || defaultMinigameCopy.summary} /></label>
+    <label>Thể lệ chung cho cả 3 tuần<textarea name="shared_rules" rows={5} maxLength={4000} defaultValue={campaign.shared_rules || defaultMinigameCopy.sharedRules} /></label>
     <div className="form-grid"><label>Hiển thị chiến dịch<select name="status" defaultValue={campaign.status}>
       <option value="draft">Nháp</option><option value="published">Công khai</option><option value="closed">Đã kết thúc</option>
     </select></label></div>

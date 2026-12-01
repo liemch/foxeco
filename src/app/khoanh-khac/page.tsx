@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { Trophy } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Trophy } from "lucide-react";
+import { PendingNavigation } from "@/components/nav";
 import { Empty, Gold, PageHeading } from "@/components/ui";
 import { formatDate } from "@/lib/config";
 import { getCampaign, getResults, getRounds, pilotHasEnded } from "@/lib/content";
@@ -9,8 +11,11 @@ export const dynamic = "force-dynamic";
 
 function AwaitingAwards() {
   return <div className="shell page narrow">
-    <PageHeading icon={Trophy} tone="sun" title="Khoảnh khắc FoxEco" description="BTC công bố kết quả chung một lần sau khi cả 3 tuần minigame kết thúc." />
-    <Empty icon={Trophy}>BTC chưa công bố giải thưởng Khoảnh khắc.</Empty>
+    <PageHeading icon={Trophy} tone="sun" title="Khoảnh khắc FoxEco" description="Một chuyến đi có thêm bạn hay một kiện hàng đến tay đúng lúc. Bạn nhớ nhất chuyện nào?" />
+    <Empty icon={Trophy}>
+      <p>BTC công bố giải Khoảnh khắc một lần, sau khi cả 3 tuần minigame kết thúc.</p>
+      <Link href="/minigame#the-le" className="text-link">Xem cách chia sẻ câu chuyện <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>
+    </Empty>
   </div>;
 }
 

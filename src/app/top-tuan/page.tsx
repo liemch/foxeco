@@ -25,7 +25,7 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
   const surveyResults = surveyWeeks.filter(item => item.week === week);
 
   return <div className="shell page narrow">
-    <PageHeading icon={Trophy} tone="sun" title="Top tuần FoxEco" description="BTC công bố các bài nổi bật và trao giải Top tuần sau mỗi tuần. Giải khảo sát nhận Gold cũng được trao theo tuần." />
+    <PageHeading icon={Trophy} tone="sun" title="Top tuần FoxEco" description="Tuần này có chuyện gì hay? Chọn tuần để đọc những bài nổi bật và xem ai nhận Gold từ khảo sát." />
     <section className="surface rank-head">
       <form action="/top-tuan" className="filter-bar">
         <label><CalendarDays size={17} /> Chọn tuần<select key={week} name="week" defaultValue={week}>
@@ -47,11 +47,11 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
         </div>
         {entry.score != null && <span className="rank-score">{entry.score.toLocaleString("vi-VN")} điểm</span>}
       </li>;
-    })}</ol> : <Empty icon={Trophy}>BTC chưa công bố Top tuần</Empty>}
+    })}</ol> : <Empty icon={Trophy}>Những bài nổi bật sẽ hiện ở đây khi BTC công bố Top của tuần này.</Empty>}
     <section className="page-section surface round-detail" aria-labelledby="survey-results">
       <h2 id="survey-results">Kết quả khảo sát nhận Gold</h2>
       {surveyResults.length ? surveyResults.map(({ round }) => <p key={round.id} className="multiline">{round.survey_results}</p>)
-        : <p className="muted">BTC chưa công bố kết quả khảo sát cho tuần này.</p>}
+        : <p className="muted">BTC sẽ cập nhật người nhận Gold sau khi đối soát kết quả tuần này.</p>}
       <div className="actions"><Link href="/minigame#lich-tuan" className="button outline">
         <ClipboardList size={17} aria-hidden="true" /> Xem khảo sát theo tuần<PendingNavigation />
       </Link></div>

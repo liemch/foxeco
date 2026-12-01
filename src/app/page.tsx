@@ -15,10 +15,10 @@ export default async function Home() {
     <section className="hero" aria-labelledby="hero-heading">
       <div className="hero-content">
         <div className="eyebrow"><PawPrint size={17} aria-hidden="true" /> Cộng đồng FoxEco tại ISC</div>
-        <h1 id="hero-heading">Đi cùng nhau.<br /><em>Gửi điều hay.</em></h1>
-        <p>Ba tuần kể chuyện đi chung xe, giao hàng và góp ý chân thật để có cơ hội nhận Gold cùng FoxEco.</p>
+        <h1 id="hero-heading">Tiện đường,<br /><em>giúp nhau nhé!</em></h1>
+        <p>Một tập hồ sơ được mang giúp, một chuyến đi làm có thêm bạn. Kể lại chuyện của bạn và góp ý thật lòng trong 3 tuần minigame FoxEco.</p>
         <div className="actions">
-          <Link href="/minigame" className="button primary"><CalendarDays size={18} aria-hidden="true" /> Xem minigame<PendingNavigation /></Link>
+          <Link href="/minigame" className="button primary"><CalendarDays size={18} aria-hidden="true" /> Xem lịch minigame<PendingNavigation /></Link>
           <Link href="/huong-dan" className="button outline"><BookOpen size={18} aria-hidden="true" /> Tìm hiểu FoxEco<PendingNavigation /></Link>
         </div>
       </div>
@@ -29,16 +29,16 @@ export default async function Home() {
     </section>
 
     <section className="home-section" aria-labelledby="features-heading">
-      <div className="section-heading"><h2 id="features-heading">Đồng nghiệp giúp nhau cùng tuyến</h2></div>
+      <div className="section-heading"><h2 id="features-heading">Tiện đường, bạn có thể giúp gì?</h2></div>
       <FeatureLinks />
     </section>
 
     <section className="home-section" aria-labelledby="join-heading">
       <div className="section-heading"><h2 id="join-heading">Tham gia minigame</h2></div>
       <div className="tile-grid">
-        <Link href="/minigame#lich" className="join-tile"><span className="feature-icon"><CalendarDays size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Xem thể lệ tham gia</h3><p>Đọc thể lệ từng đợt và mở nhóm trung tâm.</p><PendingNavigation /></Link>
-        <Link href="/top-tuan" className="join-tile"><span className="feature-icon"><Sparkles size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Theo dõi Top tuần</h3><p>BTC trao giải Top và giải khảo sát sau mỗi tuần.</p><PendingNavigation /></Link>
-        <Link href="/khoanh-khac" className="join-tile"><span className="feature-icon"><Camera size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Xem kết quả Khoảnh khắc</h3><p>Một bài công bố kết quả sau khi kết thúc cả 3 tuần.</p><PendingNavigation /></Link>
+        <Link href="/minigame#the-le" className="join-tile"><span className="feature-icon"><CalendarDays size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Thể lệ và lịch chơi</h3><p>Tìm cách đăng bài, chơi Kahoot và góp ý qua khảo sát nhận Gold.</p><PendingNavigation /></Link>
+        <Link href="/top-tuan" className="join-tile"><span className="feature-icon"><Sparkles size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Top tuần và giải khảo sát</h3><p>Ghé xem những bài nổi bật và người nhận Gold sau mỗi tuần.</p><PendingNavigation /></Link>
+        <Link href="/khoanh-khac" className="join-tile"><span className="feature-icon"><Camera size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Giải Khoảnh khắc</h3><p>Những câu chuyện được trao giải sẽ được công bố khi cả 3 tuần khép lại.</p><PendingNavigation /></Link>
       </div>
       {featured && <div className="featured" role="group" aria-label="Đợt minigame nổi bật">
         <span className="feature-icon"><Trophy size={27} aria-hidden="true" /></span>
