@@ -21,6 +21,7 @@ for (const name of ["FOX_LOCAL_DEMO", "VERCEL", "DATABASE_URL", "NEXT_PUBLIC_SUP
 process.env.FOX_DEMO_DB_PATH = "memory://";
 
 const { asLocalInput, campaignId, currentWeek, dateAfter, demoAdminId, isDemo, validWeek } = await import("../src/lib/config.ts");
+const { groupCampaignRules } = await import("../src/lib/campaign-copy.ts");
 const { momentPrizeBudget, totalPrizeBudget, totalPrizeCount, weeklyPrizeBudget } = await import("../src/lib/campaign-awards.ts");
 const { database } = await import("../src/lib/db.ts");
 const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, recordEvent } = await import("../src/lib/content.ts");
@@ -73,6 +74,18 @@ test("Quy tắc đầu tuần theo giờ Việt Nam", () => {
   assert.equal(currentWeek(new Date("2026-11-29T17:00:00.000Z")), "2026-11-30");
   assert.equal(validWeek("2026-02-30"), null);
   assert.equal(validWeek("2026-11-30"), "2026-11-30");
+});
+
+test("Campaign rules keep the introductory copy and paragraphs with their authored headings", () => {
+  const text = "Mở đầu\r\n\r\n1. Kể chuyện\r\nĐoạn một\r\n\r\nĐoạn hai\r\n\r\n2. Góp ý\r\n\r\nNội dung khảo sát";
+  assert.deepEqual(groupCampaignRules(text), [
+    { title: null, paragraphs: ["Mở đầu"] },
+    { title: "1. Kể chuyện", paragraphs: ["Đoạn một", "Đoạn hai"] },
+    { title: "2. Góp ý", paragraphs: ["Nội dung khảo sát"] },
+  ]);
+  assert.deepEqual(groupCampaignRules("Thể lệ tự viết\n\nXem lịch do BTC công bố."), [
+    { title: null, paragraphs: ["Thể lệ tự viết", "Xem lịch do BTC công bố."] },
+  ]);
 });
 
 test("Runtime can read archived contest data but cannot write it", async () => {

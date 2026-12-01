@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Camera, ClipboardList, Gamepad2, Trophy, UsersRound } from "lucide-react";
-import { Gold, PageHeading, RoundBadge, RoundDate } from "@/components/ui";
+import { ArrowRight, BookOpen, CalendarDays, Camera, ClipboardList, Gamepad2, PackageCheck, Trophy, UsersRound } from "lucide-react";
+import { Gold, RoundBadge, RoundDate } from "@/components/ui";
+import { MinigameRules } from "@/components/minigame-rules";
 import { PendingNavigation } from "@/components/nav";
 import { RecordView } from "@/components/record-view";
 import { activityPrize, feedbackPrize, momentPrizeBudget, topPrize, totalPrizeBudget, totalPrizeCount, weekActivities, weeklyPrizeBudget } from "@/lib/campaign-awards";
@@ -12,32 +14,71 @@ import { currentWeek, webUrl } from "@/lib/config";
 export const metadata: Metadata = { title: "Minigame" };
 export const dynamic = "force-dynamic";
 
+const pageLinks = [
+  { href: "#the-le", title: "Thể lệ", Icon: BookOpen },
+  { href: "#don-hop-le", title: "Cách xét Top đơn", Icon: PackageCheck },
+  { href: "#lich-tuan", title: "Lịch 3 tuần", Icon: CalendarDays },
+  { href: "#ket-qua", title: "Cơ cấu giải", Icon: Trophy },
+] as const;
+
+const orderChecks = [
+  {
+    title: "Đơn hợp lệ",
+    Icon: PackageCheck,
+    text: "Đơn Giao hàng thật trên FoxEco, có mã đơn và người tham gia đối soát được, ở trạng thái đã hoàn tất. BTC loại bản ghi trùng, đơn thử, đơn nháp và đơn đã hủy.",
+  },
+  {
+    title: "Tính theo tuần hoàn tất",
+    Icon: CalendarDays,
+    text: "Dùng thời điểm hoàn tất từ giờ mở đến trước giờ kết thúc của tuần thi theo giờ Việt Nam. Đơn tạo trước đó được tính vào tuần hoàn tất.",
+  },
+  {
+    title: "Tính cho cả hai bên",
+    Icon: UsersRound,
+    text: "Người giúp và người được giúp trên đơn đều được cộng một đơn hợp lệ. BTC tổng hợp theo từng người, mỗi người được tính một lần cho mỗi mã đơn.",
+  },
+  {
+    title: "Xếp hạng theo số đơn hợp lệ",
+    Icon: Trophy,
+    text: `BTC xếp từ nhiều đến ít và trao tối đa ${topPrize.count} suất, mỗi suất ${topPrize.gold} Gold. Khi bằng số đơn, ưu tiên người đạt mốc đó sớm hơn. Nếu mốc bằng nhau, BTC bốc thăm giữa những người đồng hạng và lưu kết quả đối soát.`,
+  },
+] as const;
+
 export default async function Minigame() {
   const [rounds, campaign] = await Promise.all([getRounds(), getCampaign()]);
   const publicCampaign = campaign && campaign.status !== "draft" ? campaign : undefined;
   const groupUrl = webUrl(publicCampaign?.participation_group_url ?? undefined)?.href;
   const active = rounds.find(round => roundStatus(round) === "open");
-  return <div className="shell page" id="lich">
-    <PageHeading icon={CalendarDays} tone="sun" title={publicCampaign?.title || defaultMinigameCopy.title}
-      description={publicCampaign?.summary || defaultMinigameCopy.summary} />
+  return <div className="shell page minigame-page" id="lich">
+    <header className="minigame-cover">
+      <div className="minigame-cover-copy">
+        <h1>{publicCampaign?.title || defaultMinigameCopy.title}</h1>
+        <p>{publicCampaign?.summary || defaultMinigameCopy.summary}</p>
+        <nav className="minigame-quick-links" aria-label="Nội dung Minigame">
+          {pageLinks.map(({ href, title, Icon }) => <a href={href} key={href}>
+            <Icon size={17} aria-hidden="true" /> {title}
+          </a>)}
+        </nav>
+      </div>
+      <div className="minigame-cover-art">
+        <Image src="/foxeco-mascot-ride.webp" alt="Cáo FoxEco chở một kiện hàng trên xe xanh" fill priority
+          sizes="(max-width: 760px) 92vw, (max-width: 1250px) 42vw, 540px" />
+      </div>
+    </header>
     {active && <RecordView round={active.id} />}
-    <section className="surface round-detail round-featured" aria-labelledby="the-le">
-      <h2 id="the-le">Thể lệ chung cho cả 3 tuần</h2>
-      <p className="multiline">{publicCampaign?.shared_rules || defaultMinigameCopy.sharedRules}</p>
-      {groupUrl ? <div className="actions">
-        <a className="button outline" href={groupUrl} target="_blank" rel="noopener noreferrer"><UsersRound size={17} aria-hidden="true" /> Mở nhóm trung tâm</a>
-      </div> : <p className="muted">BTC sẽ cập nhật link nhóm trung tâm tại đây.</p>}
-    </section>
+    <MinigameRules rules={publicCampaign?.shared_rules || defaultMinigameCopy.sharedRules} groupUrl={groupUrl} />
 
-    <section className="page-section surface round-detail" aria-labelledby="don-hop-le">
-      <h2 id="don-hop-le">Cách xét Top đơn theo tuần</h2>
-      <ol className="guide-steps">
-        <li><strong>Đơn hợp lệ.</strong> Đơn Giao hàng thật trên FoxEco, có mã đơn và người tham gia đối soát được, ở trạng thái đã hoàn tất. BTC loại bản ghi trùng, đơn thử, đơn nháp và đơn đã hủy.</li>
-        <li><strong>Tính theo tuần hoàn tất.</strong> Dùng thời điểm hoàn tất từ giờ mở đến trước giờ kết thúc của tuần thi theo giờ Việt Nam. Đơn tạo trước đó được tính vào tuần hoàn tất.</li>
-        <li><strong>Tính cho cả hai bên.</strong> Người giúp và người được giúp trên đơn đều được cộng một đơn hợp lệ. BTC tổng hợp theo từng người, mỗi người được tính một lần cho mỗi mã đơn.</li>
-        <li><strong>Xếp hạng theo số đơn hợp lệ.</strong> BTC xếp từ nhiều đến ít và trao tối đa {topPrize.count} suất, mỗi suất {topPrize.gold} Gold. Khi bằng số đơn, ưu tiên người đạt mốc đó sớm hơn. Nếu mốc bằng nhau, BTC bốc thăm giữa những người đồng hạng và lưu kết quả đối soát.</li>
+    <section className="page-section eligible-orders" aria-labelledby="don-hop-le">
+      <div className="section-heading">
+        <h2 id="don-hop-le">Cách xét Top đơn theo tuần</h2>
+        <p>BTC chốt số đơn sau mỗi tuần và công bố tên hiển thị, thứ hạng và số đơn hợp lệ.</p>
+      </div>
+      <ol className="order-checks">
+        {orderChecks.map(({ title, Icon, text }) => <li key={title}>
+          <span className="feature-icon" aria-hidden="true"><Icon size={20} /></span>
+          <div><h3>{title}</h3><p>{text}</p></div>
+        </li>)}
       </ol>
-      <p>BTC chốt số đơn sau mỗi tuần và công bố tên hiển thị, thứ hạng và số đơn hợp lệ.</p>
     </section>
 
     <section className="page-section" aria-labelledby="lich-tuan">
@@ -47,7 +88,7 @@ export default async function Minigame() {
           const round = rounds.find(item => item.pilot_week === week);
           const activity = weekActivities[week];
           const topUrl = round && `/top-tuan?week=${currentWeek(new Date(round.starts_at))}`;
-          return <article id={round?.id ?? `tuan-${week}`} key={week} className="surface round-detail pilot-week">
+          return <article id={round?.id ?? `tuan-${week}`} data-week={week} key={week} className="surface round-detail pilot-week">
             <div className="round-top">
               {round ? <RoundBadge round={round} /> : <span className="status">Chờ công bố lịch</span>}
               <Gold amount={weeklyPrizeBudget} />
