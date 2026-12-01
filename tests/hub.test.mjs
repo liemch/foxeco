@@ -22,7 +22,7 @@ process.env.FOX_DEMO_DB_PATH = "memory://";
 
 const { asLocalInput, campaignId, currentWeek, dateAfter, demoAdminId, isDemo, validWeek } = await import("../src/lib/config.ts");
 const { groupCampaignRules } = await import("../src/lib/campaign-copy.ts");
-const { momentPrizeBudget, totalPrizeBudget, totalPrizeCount, weeklyPrizeBudget } = await import("../src/lib/campaign-awards.ts");
+const { momentPrizeBudget, momentPrizes, totalPrizeBudget, totalPrizeCount, weeklyPrizeBudget } = await import("../src/lib/campaign-awards.ts");
 const { database } = await import("../src/lib/db.ts");
 const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, minigamePhase, recordEvent } = await import("../src/lib/content.ts");
 const { deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
@@ -309,7 +309,8 @@ test("Later rounds and their rankings stay private until Round 1 ends and BTC pu
 });
 
 test("BTC manages the calendar, Forms metrics, and a verified award within the budget", async () => {
-  assert.deepEqual([weeklyPrizeBudget, momentPrizeBudget, totalPrizeBudget, totalPrizeCount], [1300, 1100, 5000, 43]);
+  assert.deepEqual([weeklyPrizeBudget, momentPrizeBudget, totalPrizeBudget, totalPrizeCount], [1300, 500, 4400, 42]);
+  assert.deepEqual(momentPrizes.flatMap(prize => Array(prize.count).fill(prize.gold)), [100, 200, 200]);
   const schedule = await getRounds(true);
   assert.deepEqual(schedule.map(item => item.pilot_week), [1, 2, 3]);
   const weekForm = form({
@@ -321,7 +322,7 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
   });
   await saveRound(weekForm, demoAdminId);
   const overBudgetWeek = form(Object.fromEntries(weekForm));
-  overBudgetWeek.set("budget", "1400");
+  overBudgetWeek.set("budget", "1901");
   await assert.rejects(saveRound(overBudgetWeek, demoAdminId), /quỹ Khoảnh khắc vượt quỹ chiến dịch/);
   assert.equal((await getRounds())[0].awards, "Giải Top đợt 1\nCơ cấu giải do BTC công bố");
   assert.equal((await getRounds())[0].survey_results, "");
@@ -378,11 +379,11 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
 
   const article = form({ title: "Kết quả Khoảnh khắc", body: "", published: "on" });
   await assert.rejects(saveAwardsArticle(article, demoAdminId), /Thêm nội dung bài viết/);
-  const award = form({ roundId: seededRound, award: "Bài có lượt bình chọn cao nhất", winner: "Người nhận mẫu", gold: 200, published: "on" });
+  const award = form({ roundId: seededRound, award: "Bài có lượt bình chọn cao nhất", winner: "Người nhận mẫu", gold: 100, published: "on" });
   await assert.rejects(saveResult(award, demoAdminId), /đối soát/);
   award.set("verified", "on");
   await saveResult(award, demoAdminId);
-  assert.equal((await getResults())[0].gold_amount, 200);
+  assert.equal((await getResults())[0].gold_amount, 100);
   assert.equal((await getCampaign()).awards_article_published_at, null);
   article.set("body", "Chúc mừng các đồng nghiệp đạt giải!");
   await assert.rejects(saveAwardsArticle(article, demoAdminId), /cả 3 đợt kết thúc/);
@@ -398,14 +399,14 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
   article.delete("published");
   await saveAwardsArticle(article, demoAdminId);
   assert.equal((await getCampaign()).awards_article_published_at, null);
-  assert.equal((await getResults())[0].gold_amount, 200);
-  for (const [index, week] of schedule.entries()) {
+  assert.equal((await getResults())[0].gold_amount, 100);
+  for (const [index, week] of schedule.slice(0, 2).entries()) {
     await saveResult(form({
       roundId: week.id, award: "Câu chuyện hay nhất do BTC chọn", winner: `Người nhận mẫu ${index + 1}`,
-      gold: 300, published: "on", verified: "on",
+      gold: 200, published: "on", verified: "on",
     }), demoAdminId);
   }
-  assert.equal((await getResults()).reduce((total, result) => total + result.gold_amount, 0), 1100);
+  assert.equal((await getResults()).reduce((total, result) => total + result.gold_amount, 0), 500);
   award.set("roundId", schedule[1].id);
   await assert.rejects(saveResult(award, demoAdminId), /vượt quỹ giải Khoảnh khắc/);
 

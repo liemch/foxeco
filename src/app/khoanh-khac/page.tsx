@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 function AwaitingAwards() {
   return <div className="shell page narrow">
     <CampaignCover topic="khoanh-khac" title="Khoảnh khắc FoxEco"
-      description="Từ Đợt 1, bạn có thể chia sẻ câu chuyện Đi chung xe hoặc Giao hàng trên TechHub. BTC công bố những câu chuyện được trao giải sau khi cả 3 đợt minigame kết thúc."
+      description="Từ Đợt 1, đăng câu chuyện Đi chung xe hoặc Giao hàng trong mục Cải tiến mỗi ngày trên TechHub. Gắn tag FoxEco và thêm #ISC ở cuối bài. BTC công bố giải sau khi cả 3 đợt kết thúc."
       action={<Link href="/minigame#the-le" className="button primary">Thể lệ đăng bài trên TechHub <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>} />
     <section className="round-detail prize-ledger" aria-labelledby="co-cau-khoanh-khac">
       <div className="round-top"><h2 id="co-cau-khoanh-khac">Cơ cấu giải Khoảnh khắc</h2><Gold amount={momentPrizeBudget} /></div>

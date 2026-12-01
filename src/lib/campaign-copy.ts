@@ -4,7 +4,7 @@ export const defaultMinigameCopy = {
   title: `Sân chơi ${siteName}`,
   summary: "Một chuyến xe có thêm bạn hay một kiện hàng được đồng nghiệp mang giúp đều có thể thành chuyện hay. Trong 3 đợt, cùng kể lại trải nghiệm và góp ý để FoxEco tiện hơn cho mọi người.",
   sharedRules: [
-    "1. Chia sẻ Khoảnh khắc trên TechHub\nNhận bài từ Đợt 1. Kể lại một lần bạn đi chung xe, gửi hàng hoặc mang đồ giúp đồng nghiệp.\n\n- Đặt tiêu đề cho câu chuyện.\n- Kể tình huống, đồng nghiệp đã giúp nhau thế nào và chi tiết bạn nhớ nhất.\n- Đăng bài trên TechHub theo hướng dẫn của BTC. Nếu chia sẻ ảnh, hãy giữ riêng số điện thoại, biển số và địa chỉ.",
+    "1. Chia sẻ Khoảnh khắc trên TechHub\nNhận bài từ Đợt 1. Kể lại một lần bạn đi chung xe, gửi hàng hoặc mang đồ giúp đồng nghiệp.\n\n- Đặt tiêu đề cho câu chuyện.\n- Kể tình huống, đồng nghiệp đã giúp nhau thế nào và chi tiết bạn nhớ nhất.\n- Đăng bài trong mục Cải tiến mỗi ngày trên TechHub và gắn tag FoxEco.\n- Nếu chia sẻ ảnh, hãy giữ riêng số điện thoại, biển số và địa chỉ.\n- Thêm hashtag #ISC ở cuối bài viết.",
     "2. Góp ý thật lòng\nMở khảo sát của đợt bạn tham gia. Chia sẻ một điều dễ dùng, một chỗ còn vướng hoặc một thay đổi bạn mong muốn.",
     "3. Theo dõi trao giải\nGiải Top đơn, Góp ý hay và giải hoạt động được trao sau mỗi đợt. Giải Khoảnh khắc công bố sau khi chiến dịch kết thúc. Xem số Gold và cách xét giải ngay trên trang này.",
     "4. Chơi thêm cùng đồng nghiệp\nĐợt 1 mở màn với Lucky Draw. Xem điều kiện và lịch hoạt động trong phần Lịch Minigame.",

@@ -125,7 +125,7 @@ export default async function Minigame() {
                 <Image src="/illustrations/minigame/khoanh-khac.webp" alt="" width={42} height={42} className="minigame-sticker" unoptimized />
                 <div>
                   <h4>Chia sẻ Khoảnh khắc</h4>
-                  <p>Từ Đợt 1, đăng câu chuyện Đi chung xe hoặc Giao hàng cùng đồng nghiệp trên TechHub.</p>
+                  <p>Từ Đợt 1, đăng câu chuyện Đi chung xe hoặc Giao hàng trong mục <strong>Cải tiến mỗi ngày</strong> trên TechHub. Gắn tag <strong>FoxEco</strong> và thêm <strong>#ISC</strong> ở cuối bài.</p>
                   <a href="#the-le" className="text-link">Xem thể lệ viết bài <ArrowRight size={15} aria-hidden="true" /></a>
                 </div>
               </div>}

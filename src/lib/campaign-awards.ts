@@ -21,13 +21,13 @@ export const momentPrizes = [
   {
     title: "Bài có lượt bình chọn cao nhất",
     count: 1,
-    gold: 200,
+    gold: 100,
     selection: "BTC ghi nhận lượt bình chọn trên TechHub khi chiến dịch kết thúc và đối soát trước khi công bố.",
   },
   {
     title: "Câu chuyện hay nhất do BTC chọn",
-    count: 3,
-    gold: 300,
+    count: 2,
+    gold: 200,
     selection: "BTC ưu tiên chuyện thật có tình huống cụ thể, cho thấy đồng nghiệp đã giúp nhau thế nào và có chi tiết đáng nhớ.",
   },
 ] as const;

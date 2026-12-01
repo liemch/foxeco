@@ -40,7 +40,7 @@ function CampaignForm({ campaign }: { campaign: Campaign }) {
     <div className="form-grid"><label>Hiển thị chiến dịch<select name="status" defaultValue={campaign.status}>
       <option value="draft">Nháp</option><option value="published">Công khai</option><option value="closed">Đã kết thúc</option>
     </select></label></div>
-    <label>Link đăng bài Khoảnh khắc trên TechHub <small>(có thể điền link bài phát động hoặc khu vực FoxEco)</small>
+    <label>Link đăng bài Khoảnh khắc trên TechHub <small>(mục Cải tiến mỗi ngày hoặc bài phát động FoxEco)</small>
       <input name="participation_group_url" type="url" maxLength={2048} defaultValue={campaign.participation_group_url ?? ""} />
       <small>Khi để trống, nút Mở TechHub dẫn đến trang chủ TechHub.</small>
     </label>
@@ -232,7 +232,13 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
       <datalist id="moment-award-labels">{momentPrizes.map(prize => <option key={prize.title} value={prize.title}>{prize.gold} Gold</option>)}</datalist>
       {campaign && <section className="surface admin-section">
         <h2>Bài công bố giải thưởng Khoảnh khắc</h2>
-        <p className="muted">Quỹ Khoảnh khắc {momentPrizeBudget.toLocaleString("vi-VN")} Gold gồm một giải bình chọn 200 Gold và ba giải do BTC chọn, mỗi giải 300 Gold. Công bố một bài sau khi cả 3 đợt kết thúc.</p>
+        <p className="muted">Quỹ Khoảnh khắc {momentPrizeBudget.toLocaleString("vi-VN")} Gold. Công bố một bài sau khi cả 3 đợt kết thúc.</p>
+        <ul className="prize-breakdown">
+          {momentPrizes.map(prize => <li key={prize.title}>
+            <span>{prize.title}</span>
+            <strong>{prize.count} suất × {prize.gold} Gold</strong>
+          </li>)}
+        </ul>
         <AwardsArticleForm campaign={campaign} />
       </section>}
       {pilotRounds.length ? <details className="surface admin-section" open={!results.length}><summary>Thêm giải Khoảnh khắc</summary><ResultForm rounds={pilotRounds} /></details> :
