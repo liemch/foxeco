@@ -84,10 +84,10 @@ week_start	rank	display_name	valid_orders	published
 2026-11-30	3	An (mẫu)	5	FALSE
 ```
 
-Logo và favicon dùng ảnh hai chú cáo do BTC cung cấp. Các ảnh minh họa được tạo bằng ImageGen. Trang chủ dùng `public/foxeco-mascot-ride.webp`, `public/foxeco-parcel.webp` và `public/foxeco-scooter.webp`. Trang hướng dẫn dùng ảnh đồng nghiệp `public/foxeco-hero.webp`.
+Logo, favicon và ảnh `public/foxeco-cover.webp` ở Trang chủ dùng hình hai chú cáo do BTC cung cấp. Các thẻ Giao hàng và Đi chung xe dùng ảnh mở đầu của video demo trong `public/video/`.
 
 <details>
-<summary>Prompt tạo ảnh và minh họa</summary>
+<summary>Prompt của bộ ảnh minh họa trước đây</summary>
 
 Use case: photorealistic-natural. Asset type: wide editorial homepage hero photo for a Vietnamese workplace community campaign. Scene: warm contemporary Ho Chi Minh City office entrance and tropical planted sidewalk in late afternoon. Two friendly young adult Vietnamese colleagues, woman in soft yellow and man in forest green with casual trousers, share a small unbranded kraft cardboard parcel beside a parked light mint scooter. A sense of neighborly collaboration and going somewhere together. High-end realistic lifestyle photography, natural skin and hands, natural daylight, deep green foliage, clean cream architecture, subtle film texture. Landscape 3:2, subjects grouped around center-right, comfortably inside frame for responsive crops. Strong sunlit greens and warm yellows, eye level, no typography, no visible logos, no watermarks.
 

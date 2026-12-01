@@ -10,8 +10,7 @@ const features = [
     title: "Giao hàng",
     description: "Cần gửi hồ sơ sang văn phòng khác? Thử tìm đồng nghiệp sắp ghé qua.",
     label: "Cách giao hàng",
-    tone: "sun",
-    image: "/foxeco-parcel.webp",
+    image: "/video/giao-hang-thanh-cong.webp",
   },
   {
     id: "di-chung-xe",
@@ -19,27 +18,26 @@ const features = [
     title: "Đi chung xe",
     description: "Còn chỗ trên xe hay cần đi nhờ? Tìm đồng nghiệp có cùng tuyến.",
     label: "Cách đi chung xe",
-    tone: "violet",
-    image: "/foxeco-scooter.webp",
+    image: "/video/di-chung-xe.webp",
   },
 ] as const;
 
-export function FeatureLinks({ showVideoLinks = false }: { showVideoLinks?: boolean }) {
-  return <div className="feature-grid illustrated-grid">
-    {features.map(({ id, href, title, description, label, tone, image }) => (
+export function FeatureLinks() {
+  return <div className="feature-grid feature-links">
+    {features.map(({ id, href, title, description, label, image }) => (
       <div className="feature-link-group" key={id} id={id}>
-        <Link href={href} className={`feature-card illustrated-card feature-${tone}`}>
-          <div className="illustrated-copy">
+        <Link href={href} className="feature-card">
+          <Image src={image} alt="" width={960} height={540} sizes="(max-width: 760px) 43vw, 245px" className="feature-art" />
+          <div className="feature-copy">
             <h3>{title}</h3>
             <p>{description}</p>
-            <span className="illustrated-link">{label} <ArrowRight size={15} aria-hidden="true" /></span>
+            <span className="feature-action">{label} <ArrowRight size={15} aria-hidden="true" /></span>
           </div>
-          <Image src={image} alt="" width={380} height={380} className="feature-art" />
           <PendingNavigation />
         </Link>
-        {showVideoLinks && <Link href={`${href}#video-demo`} className="text-link feature-video-link" aria-label={`Xem video demo ${title}`}>
+        <Link href={`${href}#video-demo`} className="text-link feature-video-link" aria-label={`Xem video demo ${title}`}>
           <PlayCircle size={18} aria-hidden="true" /> Xem video demo<PendingNavigation />
-        </Link>}
+        </Link>
       </div>
     ))}
   </div>;

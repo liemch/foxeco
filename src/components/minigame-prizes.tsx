@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Camera, Trophy } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { PendingNavigation } from "@/components/nav";
 import { Gold } from "@/components/ui";
 import {
@@ -15,7 +15,7 @@ const weeklyCategories = [
 
 export function MinigamePrizes() {
   return <section className="page-section minigame-prizes" id="ket-qua" aria-labelledby="giai-thuong">
-    <div className="prizes-heading">
+    <div className="section-heading prizes-heading">
       <h2 id="giai-thuong">Cơ cấu và lịch trao giải</h2>
       <div className="prizes-total"><span>{totalPrizeCount} suất giải</span><Gold amount={totalPrizeBudget} /></div>
     </div>
@@ -23,7 +23,6 @@ export function MinigamePrizes() {
     <div className="prizes-grid">
       <article className="prize-card prize-card-moments">
         <header className="prize-card-header">
-          <span className="feature-icon" aria-hidden="true"><Camera size={25} /></span>
           <div><h3>Giải Khoảnh khắc</h3><p>Công bố sau khi cả 3 đợt kết thúc</p></div>
           <Gold amount={momentPrizeBudget} />
         </header>
@@ -40,7 +39,6 @@ export function MinigamePrizes() {
 
       <article className="prize-card prize-card-weekly">
         <header className="prize-card-header">
-          <span className="feature-icon" aria-hidden="true"><Trophy size={24} /></span>
           <div><h3>Giải theo đợt</h3><p>Trao sau mỗi đợt thi</p></div>
           <Gold amount={weeklyPrizeBudget} />
         </header>
@@ -51,7 +49,7 @@ export function MinigamePrizes() {
           </li>)}
         </ul>
         <a href="#lich-tuan" className="prize-link">
-          Xem lịch từng đợt <CalendarDays size={17} aria-hidden="true" />
+          Xem lịch từng đợt <ArrowRight size={17} aria-hidden="true" />
         </a>
       </article>
     </div>

@@ -1,16 +1,15 @@
 import type { ReactNode } from "react";
-import { CalendarDays, Camera, Coins, type LucideIcon } from "lucide-react";
+import { CalendarDays, Camera, Coins } from "lucide-react";
 import { formatDate } from "@/lib/config";
 import type { Round, roundStatus } from "@/lib/content";
 
-export function PageHeading({ title, description, action, icon: Icon, tone = "mint" }: {
-  title: string; description?: string; action?: ReactNode; icon?: LucideIcon; tone?: "mint" | "violet" | "peach" | "sun";
+export function PageHeading({ title, description, action }: {
+  title: string; description?: string; action?: ReactNode;
 }) {
-  return <div className={Icon ? `page-heading illustrated-heading heading-${tone}` : "page-heading"}>
-    {Icon && <span className="heading-icon" aria-hidden="true"><Icon size={29} strokeWidth={2} /></span>}
+  return <header className="page-heading">
     <div className="heading-copy"><h1>{title}</h1>{description && <p>{description}</p>}</div>
     {action}
-  </div>;
+  </header>;
 }
 
 export function Empty({ children, icon: Icon = Camera }: { children: ReactNode; icon?: typeof Camera }) {
