@@ -1,6 +1,6 @@
 import { database, type Query } from "./db";
 import { momentPrizeBudget } from "./campaign-awards";
-import { campaignId, cleanString, formsUrl, UserError, uuid, webUrl } from "./config";
+import { campaignId, cleanString, formsUrl, techHubUrl, UserError, uuid } from "./config";
 import { getRounds, pilotHasEnded, pilotWeeks, type PilotWeek } from "./content";
 
 function amount(form: FormData, key: string) {
@@ -54,10 +54,10 @@ export async function saveCampaign(form: FormData, actor: string) {
   const sharedRules = form.has("shared_rules") ? cleanString(form, "shared_rules", 4000) : null;
   const status = form.get("status");
   const budget = amount(form, "budget");
-  const hasGroup = form.has("participation_group_url");
-  const group = hasGroup ? cleanString(form, "participation_group_url", 2048) : "";
-  const groupUrl = webUrl(group);
-  if (group && !groupUrl) throw new UserError("Link nhóm trung tâm cần dùng HTTPS.");
+  const hasPostingLink = form.has("participation_group_url");
+  const postingLink = hasPostingLink ? cleanString(form, "participation_group_url", 2048) : "";
+  const postingUrl = techHubUrl(postingLink);
+  if (postingLink && !postingUrl) throw new UserError("Link đăng bài cần dùng HTTPS trên techhub.fpt.net.");
   if (status !== "draft" && status !== "published" && status !== "closed") throw new UserError("Trạng thái chiến dịch chưa hợp lệ.");
   await database().transaction(async query => {
     const campaign = await campaignLock(query);
@@ -69,7 +69,7 @@ export async function saveCampaign(form: FormData, actor: string) {
       update foxeco.campaigns set title=$2,summary=$3,status=$4,gold_budget=$5,
         participation_group_url=case when $7::boolean then $6 else participation_group_url end,
         shared_rules=coalesce($8,shared_rules) where id=$1`,
-    [campaignId,title,summary,status,budget,groupUrl?.href ?? null,hasGroup,sharedRules]);
+    [campaignId,title,summary,status,budget,postingUrl,hasPostingLink,sharedRules]);
     await audit(query, actor, campaignId, "campaign_saved");
   });
 }

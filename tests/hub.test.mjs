@@ -352,12 +352,14 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
   const group = form({
     title: "FoxEco", summary: "Minigame ISC", status: "published", budget: 5000,
     shared_rules: "Thể lệ dùng cho cả 3 đợt.",
-    participation_group_url: "http://group.example.test/foxeco",
+    participation_group_url: "http://techhub.fpt.net/foxeco",
   });
   await assert.rejects(saveCampaign(group, demoAdminId), /HTTPS/);
-  group.set("participation_group_url", "https://group.example.test/central");
+  group.set("participation_group_url", "https://techhub.fpt.net.example.test/central");
+  await assert.rejects(saveCampaign(group, demoAdminId), /techhub\.fpt\.net/);
+  group.set("participation_group_url", "https://techhub.fpt.net/central");
   await saveCampaign(group, demoAdminId);
-  assert.equal((await getCampaign()).participation_group_url, "https://group.example.test/central");
+  assert.equal((await getCampaign()).participation_group_url, "https://techhub.fpt.net/central");
   assert.equal((await getCampaign()).shared_rules, "Thể lệ dùng cho cả 3 đợt.");
 
   const third = schedule[2];

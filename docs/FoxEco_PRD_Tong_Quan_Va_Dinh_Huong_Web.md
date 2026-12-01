@@ -5,7 +5,7 @@ FoxEco là ứng dụng tương trợ nội bộ cho CBNV FPT Telecom. Hai trả
 ## Tài liệu yêu cầu
 
 - **Ứng dụng.** `FoxEco v1.1_PRD v1.0 - Di Chung Xe.docx`, phần 1–5 về mục tiêu, đối tượng và quy trình, phần 6–8 về yêu cầu và tiêu chí, phần 9 và 11 về chất lượng và nghiệm thu. Bản Word gốc được lưu cùng tài liệu dự án ngoài repo.
-- **Website.** [CR-01](FoxEco_CR-01_Dien_Dan_FPT_Top_Tuan.md) quy định luồng minigame hiện hành, bao gồm thể lệ, nhóm trung tâm, khảo sát, bài công bố Khoảnh khắc và Top theo đợt. Dùng PRD ứng dụng để viết nội dung hướng dẫn, và dùng CR-01 cho quy trình của website.
+- **Website.** [CR-01](FoxEco_CR-01_Dien_Dan_FPT_Top_Tuan.md) quy định luồng minigame hiện hành, bao gồm thể lệ, nơi đăng bài, khảo sát, bài công bố Khoảnh khắc và Top theo đợt. Dùng PRD ứng dụng để viết nội dung hướng dẫn, và dùng CR-01 cho quy trình của website.
 
 ## Ai sử dụng FoxEco
 
@@ -14,7 +14,7 @@ FoxEco là ứng dụng tương trợ nội bộ cho CBNV FPT Telecom. Hai trả
 | Người cần đi nhờ | Tìm đồng nghiệp cùng tuyến và hẹn giờ đón | Đi chung xe → Tôi cần đi nhờ, hoặc tìm tin nhận chở trong Bảng tin |
 | Người nhận chở | Chia sẻ chỗ trống trên tuyến thường đi và chọn người đi cùng | Đi chung xe → Tôi nhận chở đồng nghiệp, hoặc tìm tin cần đi nhờ trong Bảng tin |
 | Người gửi hàng hoặc nhận giao | Nhờ mang giúp kiện hàng hoặc nhận giao trên tuyến phù hợp | Giao hàng → Tôi cần gửi hàng hoặc Tôi nhận giao hàng |
-| Người tham gia minigame | Tìm thể lệ, mở nhóm, theo dõi Top theo đợt và kết quả | Trang Minigame, Top theo đợt và Khoảnh khắc trên website |
+| Người tham gia minigame | Tìm thể lệ, đăng bài trên TechHub, theo dõi Top theo đợt và kết quả | Trang Minigame, Top theo đợt và Khoảnh khắc trên website |
 | BTC | Điều hành đợt thi, đồng bộ Top theo đợt và công bố giải | Trang quản trị website |
 
 ## Hành trình đi chung xe trong FoxPro
@@ -44,7 +44,7 @@ Các trạng thái chính của tin gồm `OPEN`, `MATCHED`, `CLOSED`, `CANCELLE
 | `/huong-dan` | Giới thiệu FoxEco và dẫn đến hai trang chi tiết | Mỗi thẻ mở đúng trang chi tiết, cả ở trang chủ lẫn trang giới thiệu |
 | `/huong-dan/giao-hang` | Giới thiệu gửi hàng, nhận giao và giao nhận | Nêu hai vai trò và các bước giao nhận |
 | `/huong-dan/di-chung-xe` | Giới thiệu đi nhờ và nhận chở | Nêu hai vai trò, bước gửi yêu cầu và điều kiện chia sẻ thông tin liên hệ |
-| `/minigame` | Hiển thị lịch ba đợt, mỗi đợt từ một đến hai tuần, thể lệ chung, khảo sát theo đợt, nhóm trung tâm và hoạt động phụ | Đợt 1 có Lucky Draw. Lịch, biểu mẫu và hoạt động của các đợt sau hiện khi Đợt 1 đã kết thúc và BTC công bố lịch |
+| `/minigame` | Hiển thị lịch ba đợt, mỗi đợt từ một đến hai tuần, thể lệ chung, khảo sát theo đợt, link TechHub và hoạt động phụ | Đợt 1 có Lucky Draw và bắt đầu nhận bài Khoảnh khắc trên TechHub. Đợt 2 và 3 hiển thị Coming soon trước khi lịch, biểu mẫu và hoạt động được công bố |
 | `/top-tuan` | Hiển thị Top và kết quả khảo sát theo đợt | BTC có thể đồng bộ Google Sheets hằng ngày. Số đơn cộng dồn trong cả đợt và giải được chốt khi đợt kết thúc. Khi nguồn đồng bộ lỗi, trang tiếp tục hiển thị bản Top đã công bố |
 | `/khoanh-khac` | Hiển thị một bài công bố giải cho cả chiến dịch | Công bố sau khi cả ba đợt kết thúc. URL nộp bài trước CR-01 chuyển về trang minigame hoặc đợt liên quan |
 | `/admin` | BTC quản lý chiến dịch, thể lệ, đồng bộ Top theo đợt và công bố giải | Chỉ tài khoản BTC có quyền vận hành. Nhãn và tiêu đề theo thương hiệu mới |

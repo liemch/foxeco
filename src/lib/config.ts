@@ -1,6 +1,8 @@
 export const campaignId = "76d1eca0-8f42-4d08-ac30-39865dfa27a1";
 export const demoAdminId = "5783d454-b5d6-47aa-9020-fa8759973c01";
 export const timezone = "Asia/Ho_Chi_Minh";
+const techHubOrigin = "https://techhub.fpt.net";
+export const techHubHome = `${techHubOrigin}/`;
 
 export function isDemo() {
   if (process.env.VERCEL) return false;
@@ -26,6 +28,11 @@ export function formsUrl(value: string) {
   const url = webUrl(value);
   return url && ["forms.office.com", "forms.cloud.microsoft", "forms.microsoft.com"].includes(url.hostname)
     ? url.toString() : null;
+}
+
+export function techHubUrl(value: string | undefined) {
+  const url = webUrl(value);
+  return url?.origin === techHubOrigin ? url.href : null;
 }
 
 export function formatDate(value: Date | string, includeTime = false) {

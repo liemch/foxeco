@@ -30,7 +30,7 @@ export default function GuidePage() {
       </div>
     </section>
     <section className="page-section surface minigame-about" aria-labelledby="foxeco-story">
-      <div><h2 id="foxeco-story">Bạn có câu chuyện muốn kể?</h2><p>Chia sẻ một lần bạn được giúp hoặc tiện đường giúp đồng nghiệp trong Minigame.</p></div>
+      <div><h2 id="foxeco-story">Bạn có câu chuyện muốn kể?</h2><p>Chia sẻ một lần bạn được giúp hoặc tiện đường giúp đồng nghiệp trên TechHub, bắt đầu từ Đợt 1.</p></div>
       <Link href="/minigame#the-le" className="button outline">Xem cách tham gia <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>
     </section>
   </div>;

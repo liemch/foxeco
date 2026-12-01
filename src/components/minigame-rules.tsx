@@ -1,12 +1,12 @@
 import { ArrowUpRight } from "lucide-react";
 import { groupCampaignRules } from "@/lib/campaign-copy";
 
-export function MinigameRules({ rules, groupUrl }: { rules: string; groupUrl?: string }) {
+export function MinigameRules({ rules, techHubHref }: { rules: string; techHubHref: string }) {
   const sections = groupCampaignRules(rules);
   return <section className="page-section rules-article" aria-labelledby="the-le">
     <div className="section-heading rules-heading">
       <h2 id="the-le">Thể lệ chung cho cả 3 đợt</h2>
-      {groupUrl && <a className="button primary" href={groupUrl} target="_blank" rel="noopener noreferrer">Mở nhóm trung tâm <ArrowUpRight size={17} aria-hidden="true" /></a>}
+      <a className="button primary" href={techHubHref} target="_blank" rel="noopener noreferrer">Mở TechHub <ArrowUpRight size={17} aria-hidden="true" /></a>
     </div>
     <div className="rules-grid">
       {sections.map(({ title, paragraphs }, index) => {
@@ -23,6 +23,5 @@ export function MinigameRules({ rules, groupUrl }: { rules: string; groupUrl?: s
         </div>;
       })}
     </div>
-    {!groupUrl && <p className="rules-group muted">BTC sẽ cập nhật link nhóm trung tâm tại đây.</p>}
   </section>;
 }

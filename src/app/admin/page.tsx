@@ -40,8 +40,9 @@ function CampaignForm({ campaign }: { campaign: Campaign }) {
     <div className="form-grid"><label>Hiển thị chiến dịch<select name="status" defaultValue={campaign.status}>
       <option value="draft">Nháp</option><option value="published">Công khai</option><option value="closed">Đã kết thúc</option>
     </select></label></div>
-    <label>Link nhóm trung tâm <small>(hiển thị trong thể lệ)</small>
+    <label>Link đăng bài Khoảnh khắc trên TechHub <small>(có thể điền link bài phát động hoặc khu vực FoxEco)</small>
       <input name="participation_group_url" type="url" maxLength={2048} defaultValue={campaign.participation_group_url ?? ""} />
+      <small>Khi để trống, nút Mở TechHub dẫn đến trang chủ TechHub.</small>
     </label>
     <Submit>Lưu chiến dịch</Submit>
   </ActionForm>;

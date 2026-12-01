@@ -240,7 +240,6 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .rule-card-body > * + * { margin-top: 10px; }
 .rule-list { display: grid; gap: 7px; padding-inline-start: 19px; list-style: disc; overflow-wrap: anywhere; }
 .rule-list li::marker { color: var(--orange); }
-.rules-group { margin-top: 15px; }
 .minigame-about {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
   gap: 11px 20px; padding: clamp(15px, 2.5vw, 24px); background: #f8ecdd;
@@ -259,6 +258,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   padding: clamp(15px, 2.3vw, 25px); border-bottom: 1px solid var(--line-strong); background: var(--paper);
 }
 .pilot-week[aria-current="true"] { border-inline-start: 4px solid #3b7351; background: #f0f4e9; }
+.pilot-week.pilot-week-coming-soon { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.pilot-week-coming-soon h3 { color: var(--ink); font-size: 23px; }
 .round-overview { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
 .round-overview h3 { color: var(--ink); font-size: 26px; }
 .round-overview .round-date { font-size: 13px; overflow-wrap: anywhere; }
@@ -269,6 +270,13 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .round-activities p { color: var(--muted); font-size: 15px; margin-top: 4px; }
 .round-activities p.round-allocation { color: #865016; font-weight: 700; }
 .round-activities .text-link { min-height: 38px; font-size: 14px; width: fit-content; }
+.round-moments {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-top: 18px;
+  padding: 11px 14px; border-inline-start: 3px solid var(--orange); background: #fbefe0;
+}
+.round-moments h4 { color: var(--ink); font-size: 17px; font-weight: 750; }
+.round-moments p { color: var(--muted); font-size: 15px; }
+.round-moments .text-link { min-height: 44px; }
 
 details { margin-top: 10px; }
 summary { color: var(--forest); font-weight: 750; }

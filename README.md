@@ -22,7 +22,7 @@ npm test
 npm run build
 ```
 
-Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồm thể lệ và link nhóm trung tâm, chặn ghi dữ liệu dự thi cũ, đồng bộ và gỡ Top, lỗi Sheet, khảo sát, quỹ Gold và công bố bài viết.
+Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồm thể lệ và link TechHub, chặn ghi dữ liệu dự thi cũ, đồng bộ và gỡ Top, lỗi Sheet, khảo sát, quỹ Gold và công bố bài viết.
 
 ## Vercel Preview và Production
 
@@ -51,12 +51,12 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
 
    Các biến `DATABASE_URL`, `SUPABASE_SECRET_KEY`, `FOX_SESSION_SECRET` và khóa tài khoản Google lưu trong Environment Variables của Vercel. Thư mục `.local/` chứa ảnh và cơ sở dữ liệu demo được loại khỏi gói Vercel CLI. Biến `FOX_LOCAL_DEMO` chỉ dùng trên máy.
 
-5. Với Preview, dùng Supabase và dữ liệu mẫu riêng. Áp dụng các migration cho project Preview bằng Supabase CLI trước khi thử. Kiểm tra thể lệ có link nhóm, chuyển hướng URL cũ, chặn upload, bài công bố Khoảnh khắc, khảo sát Forms và việc giữ bản Top khi Sheet gặp lỗi.
-6. Vercel Production chạy các file mới trong `supabase/migrations/` theo thứ tự và ghi vào lịch sử migration của Supabase. Build dừng nếu bước này lỗi. Khi thêm migration mới, giữ tương thích với bản đang phục vụ vì SQL được áp dụng trước khi Vercel chuyển sang bản mới. BTC điền link nhóm trung tâm, kiểm tra quyền truy cập và đồng bộ bảng Top của đợt đầu. [Lịch sử migration Supabase](https://supabase.com/docs/guides/deployment/database-migrations)
+5. Với Preview, dùng Supabase và dữ liệu mẫu riêng. Áp dụng các migration cho project Preview bằng Supabase CLI trước khi thử. Kiểm tra thể lệ có link TechHub, chuyển hướng URL cũ, chặn upload, bài công bố Khoảnh khắc, khảo sát Forms và việc giữ bản Top khi Sheet gặp lỗi.
+6. Vercel Production chạy các file mới trong `supabase/migrations/` theo thứ tự và ghi vào lịch sử migration của Supabase. Build dừng nếu bước này lỗi. Khi thêm migration mới, giữ tương thích với bản đang phục vụ vì SQL được áp dụng trước khi Vercel chuyển sang bản mới. BTC điền link bài phát động FoxEco trên TechHub, kiểm tra quyền truy cập và đồng bộ bảng Top của đợt đầu. [Lịch sử migration Supabase](https://supabase.com/docs/guides/deployment/database-migrations)
 
 ## Quy trình BTC
 
-- Trong **Chiến dịch và lịch**, nhập thể lệ chung và link nhóm trung tâm một lần. Đặt lịch, ngân sách, chi tiết giải Top, link Forms và chi tiết hoạt động cho từng đợt. Mỗi đợt kéo dài 1–2 tuần. Đợt 1 mở màn với Lucky Draw. Các đợt còn lại hiển thị sau khi Đợt 1 kết thúc nếu BTC đã công bố lịch. BTC có thể cập nhật điều kiện, lịch chơi và kết quả của hoạt động ngay trong đợt tương ứng.
+- Trong **Chiến dịch và lịch**, nhập thể lệ chung và link bài phát động hoặc khu vực FoxEco trên TechHub. Khi để trống link, nút Mở TechHub dẫn đến trang chủ TechHub. Đặt lịch, ngân sách, chi tiết giải Top, link Forms và chi tiết hoạt động cho từng đợt. Mỗi đợt kéo dài 1–2 tuần. Đợt 1 mở màn với Lucky Draw và bắt đầu nhận bài Khoảnh khắc trên TechHub. Đợt 2 và 3 hiển thị Coming soon cho đến khi Đợt 1 kết thúc và BTC công bố lịch tương ứng. BTC có thể cập nhật điều kiện, lịch chơi và kết quả của hoạt động ngay trong đợt tương ứng.
 - Trong **Top theo đợt**, BTC có thể cập nhật Google Sheets và bấm **Đồng bộ Top theo đợt** mỗi ngày. Giữ cùng mốc `week_start` trong suốt đợt và đánh dấu `published` cho các dòng muốn hiển thị. Website hiện thời điểm đồng bộ gần nhất. Gắn bảng Top đơn với lịch của đợt đã công bố. Kết quả các đợt sau chỉ hiện khi Đợt 1 đã kết thúc. Để gỡ một bảng đã công bố, chọn đợt rồi bấm **Gỡ bảng Top**. Dùng **Công bố lại bảng Top** để khôi phục.
 - BTC trao **Top theo đợt** và **Khảo sát nhận Gold** sau mỗi đợt. Nhập tên hiển thị và số Gold khảo sát đã đối soát vào đợt tương ứng trong **Chiến dịch và lịch**. Website hiển thị kết quả bên dưới bảng **Top theo đợt** khi đợt đã kết thúc. Microsoft Forms quản lý quyền trả lời. BTC giữ nội dung phản hồi trong Forms.
 - Trong **Công bố giải**, soạn một bài Khoảnh khắc cho cả chiến dịch. Nhập giải Gold, đối soát người nhận và chọn đưa giải vào bài. Website cho phép công bố một bài chung tại `/khoanh-khac` sau khi cả ba đợt kết thúc. BTC trao Gold qua quy trình chiến dịch.
@@ -68,7 +68,7 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
 - Đối soát Top từ dữ liệu FoxEco. Lấy cả đơn Giao hàng đã giao xong và chuyến Đi chung xe đã đến nơi, tính từ giờ mở đến trước giờ kết thúc đợt theo giờ Việt Nam. Loại bản ghi trùng, dữ liệu thử, bản nháp và giao dịch đã hủy. Mỗi đơn hoặc chuyến ghi nhận một lượt cho người giúp và một lượt cho người được giúp. Dùng loại giao dịch, mã đơn hoặc mã chuyến và mã nhân viên để gộp đúng người và loại trùng.
 - Sắp từ số đơn nhiều đến ít. Nếu bằng số đơn, ưu tiên người hoàn tất đơn hợp lệ cuối cùng sớm hơn. Nếu mốc này trùng nhau, BTC bốc thăm trong nhóm đồng hạng và lưu kết quả. Công bố tên hiển thị, hạng và số đơn qua Sheet. Giữ mã đơn, mã nhân viên và thời điểm đối soát trong dữ liệu nội bộ.
 - Với Lucky Draw ở Đợt 1, BTC chốt danh sách đủ điều kiện trước khi bốc thăm. Với Kahoot, dùng bảng xếp hạng đã đối soát. Với hoạt động có BGĐ, xác minh đơn và chuyến có BGĐ tham gia. BTC công bố điều kiện vào danh sách Lucky Draw và tiêu chí đơn hợp lệ trước khi mở đợt tương ứng. Nếu có hơn 5 đơn hợp lệ, BTC công bố trước cách chọn 5 suất.
-- Khi đợt 3 kết thúc, lưu số bình chọn trên diễn đàn để đối soát **1 giải bình chọn 200 Gold**. BTC chọn **3 câu chuyện hay nhất, mỗi giải 300 Gold**. Công bố chung 4 suất trong một bài. Quỹ Khoảnh khắc là **1.100 Gold** cấp cho cả chiến dịch.
+- Khi đợt 3 kết thúc, lưu số bình chọn trên TechHub để đối soát **1 giải bình chọn 200 Gold**. BTC chọn **3 câu chuyện hay nhất, mỗi giải 300 Gold**. Công bố chung 4 suất trong một bài. Quỹ Khoảnh khắc là **1.100 Gold** cấp cho cả chiến dịch.
 - Trước khi công bố, đối chiếu 43 suất với tổng 5.000 Gold. Khi có đồng hạng hoặc một người đủ điều kiện nhiều hạng mục, áp dụng quy tắc BTC đã công bố. Lưu nguồn đối soát cùng danh sách người nhận để dùng khi trao Gold.
 
 ## Sheet mẫu cho Top theo đợt

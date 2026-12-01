@@ -27,7 +27,7 @@ export function MinigamePrizes() {
           <div className="moment-prize-heading">
             <Image src="/illustrations/minigame/khoanh-khac.webp" alt="" width={52} height={52}
               className="minigame-sticker" unoptimized />
-            <div><h3>Giải Khoảnh khắc</h3><p>Công bố sau khi cả 3 đợt kết thúc</p></div>
+            <div><h3>Giải Khoảnh khắc</h3><p>Nhận bài từ Đợt 1. Công bố sau cả 3 đợt.</p></div>
           </div>
           <Gold amount={momentPrizeBudget} />
         </header>

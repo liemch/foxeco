@@ -9,7 +9,7 @@ import { getCampaign, getRounds, minigamePhase } from "@/lib/content";
 export const dynamic = "force-dynamic";
 
 const minigameLinks = [
-  { href: "/minigame#the-le", title: "Thể lệ và cách tham gia", description: "Cách chia sẻ câu chuyện, chơi minigame và gửi góp ý nhận Gold." },
+  { href: "/minigame#the-le", title: "Thể lệ và cách tham gia", description: "Cách đăng bài Khoảnh khắc trên TechHub, chơi minigame và gửi góp ý nhận Gold." },
   { href: "/top-tuan", title: "Top theo đợt", description: "Bảng xếp hạng theo đơn hợp lệ và kết quả góp ý." },
   { href: "/khoanh-khac", title: "Giải Khoảnh khắc", description: "Những câu chuyện được trao giải sau khi cả 3 đợt khép lại." },
 ] as const;

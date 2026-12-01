@@ -11,7 +11,7 @@ import { RecordView } from "@/components/record-view";
 import { activityPrize, feedbackPrize, topPrize, weekActivities, weeklyPrizeBudget } from "@/lib/campaign-awards";
 import { defaultMinigameCopy } from "@/lib/campaign-copy";
 import { getCampaign, getRounds, minigamePhase, pilotWeeks, roundStatus } from "@/lib/content";
-import { webUrl } from "@/lib/config";
+import { techHubHome, techHubUrl } from "@/lib/config";
 import { roundTopKey } from "@/lib/top-periods";
 
 export const metadata: Metadata = { title: "Minigame" };
@@ -49,12 +49,12 @@ const orderChecks = [
 export default async function Minigame() {
   const [rounds, campaign] = await Promise.all([getRounds(), getCampaign()]);
   const publicCampaign = campaign && campaign.status !== "draft" ? campaign : undefined;
-  const groupUrl = webUrl(publicCampaign?.participation_group_url ?? undefined)?.href;
+  const techHubHref = techHubUrl(publicCampaign?.participation_group_url ?? undefined) ?? techHubHome;
   const now = new Date();
   const closed = publicCampaign?.status === "closed";
   const phase = minigamePhase(rounds, closed, now);
   const active = phase.kind === "open" ? phase.round : undefined;
-  const visibleWeeks = pilotWeeks.filter(week => week === 1 || rounds.some(round => round.pilot_week === week));
+  const schedule = pilotWeeks.map(week => ({ week, round: rounds.find(item => item.pilot_week === week) }));
   return <div className="shell page minigame-page" id="lich">
     <MinigameStatus phase={phase} onMinigamePage />
     <header className="minigame-cover">
@@ -72,11 +72,14 @@ export default async function Minigame() {
       <div className="section-heading">
         <h2 id="lich-tuan">Lịch Minigame</h2>
         <p>Mỗi đợt kéo dài từ 1 đến 2 tuần theo lịch BTC công bố. Giải Góp ý hay dành cho phản hồi chân thật, có tình huống cụ thể.</p>
-        {visibleWeeks.length === 1 && <p>Thông tin các đợt tiếp theo sẽ hiện sau khi Đợt 1 kết thúc và BTC công bố lịch.</p>}
+        {schedule.some(({ week, round }) => week !== 1 && !round) && <p>Thông tin các đợt tiếp theo sẽ hiện sau khi Đợt 1 kết thúc và BTC công bố lịch.</p>}
       </div>
       <div className="pilot-weeks">
-        {visibleWeeks.map(week => {
-          const round = rounds.find(item => item.pilot_week === week);
+        {schedule.map(({ week, round }) => {
+          if (week !== 1 && !round) return <article id={`tuan-${week}`} key={week} className="pilot-week pilot-week-coming-soon">
+            <h3>Đợt {week}</h3>
+            <span className="status upcoming">Coming soon</span>
+          </article>;
           const activity = weekActivities[week];
           const topUrl = round && `/top-tuan?week=${roundTopKey(round)}`;
           return <article id={round?.id ?? `tuan-${week}`} key={week} className="pilot-week"
@@ -118,13 +121,21 @@ export default async function Minigame() {
                   </Link>}
                 </div>
               </div>
+              {week === 1 && <div className="round-moments">
+                <Image src="/illustrations/minigame/khoanh-khac.webp" alt="" width={42} height={42} className="minigame-sticker" unoptimized />
+                <div>
+                  <h4>Chia sẻ Khoảnh khắc</h4>
+                  <p>Từ Đợt 1, đăng câu chuyện Đi chung xe hoặc Giao hàng cùng đồng nghiệp trên TechHub.</p>
+                  <a href="#the-le" className="text-link">Xem thể lệ viết bài <ArrowRight size={15} aria-hidden="true" /></a>
+                </div>
+              </div>}
             </div>
           </article>;
         })}
       </div>
     </section>
 
-    <MinigameRules rules={publicCampaign?.shared_rules || defaultMinigameCopy.sharedRules} groupUrl={groupUrl} />
+    <MinigameRules rules={publicCampaign?.shared_rules || defaultMinigameCopy.sharedRules} techHubHref={techHubHref} />
     <section className="page-section eligible-orders" aria-labelledby="don-hop-le">
       <div className="section-heading">
         <h2 id="don-hop-le">Cách xét Top đơn theo đợt</h2>
