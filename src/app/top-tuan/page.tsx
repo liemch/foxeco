@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CalendarDays, ClipboardList, ExternalLink, Trophy } from "lucide-react";
 import { PendingNavigation } from "@/components/nav";
 import { Empty, PageHeading } from "@/components/ui";
+import { topPrize } from "@/lib/campaign-awards";
 import { currentWeek, formatDate, validWeek, weekLabel } from "@/lib/config";
 import { getRounds } from "@/lib/content";
 import { forumUrl } from "@/lib/forum";
@@ -25,7 +26,8 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
   const surveyResults = surveyWeeks.filter(item => item.week === week);
 
   return <div className="shell page narrow">
-    <PageHeading icon={Trophy} tone="sun" title="Top tuần FoxEco" description="Tuần này có chuyện gì hay? Chọn tuần để đọc những bài nổi bật và xem ai nhận Gold từ khảo sát." />
+    <PageHeading icon={Trophy} tone="sun" title="Top tuần FoxEco"
+      description={`Mỗi tuần, ${topPrize.count} bài đứng đầu nhận ${topPrize.gold} Gold mỗi suất. Chọn tuần để xem bảng Top và kết quả giải Góp ý hay.`} />
     <section className="surface rank-head">
       <form action="/top-tuan" className="filter-bar">
         <label><CalendarDays size={17} /> Chọn tuần<select key={week} name="week" defaultValue={week}>

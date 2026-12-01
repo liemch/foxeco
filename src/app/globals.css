@@ -188,7 +188,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .pilot-week > .multiline { margin-top: 10px; }
 .week-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .week-item > svg { margin-top: 2px; color: #426748; }
-.week-item h4 { margin: 0 0 4px; color: var(--forest); }
+.week-item h3, .week-item h4 { margin: 0 0 4px; color: var(--forest); }
 .week-item .muted { margin-top: 4px; }
 .week-item .button, .week-item .text-link { margin-top: 8px; }
 details { margin-top: 10px; }

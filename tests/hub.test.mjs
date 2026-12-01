@@ -21,6 +21,7 @@ for (const name of ["FOX_LOCAL_DEMO", "VERCEL", "DATABASE_URL", "NEXT_PUBLIC_SUP
 process.env.FOX_DEMO_DB_PATH = "memory://";
 
 const { asLocalInput, campaignId, currentWeek, dateAfter, demoAdminId, isDemo, validWeek } = await import("../src/lib/config.ts");
+const { momentPrizeBudget, totalPrizeBudget, totalPrizeCount, weeklyPrizeBudget } = await import("../src/lib/campaign-awards.ts");
 const { database } = await import("../src/lib/db.ts");
 const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, recordEvent } = await import("../src/lib/content.ts");
 const { deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
@@ -203,16 +204,20 @@ test("BTC syncs the private Sheet, keeps snapshots on failures, and withdraws we
 });
 
 test("BTC manages the calendar, Forms metrics, and a verified award within the budget", async () => {
+  assert.deepEqual([weeklyPrizeBudget, momentPrizeBudget, totalPrizeBudget, totalPrizeCount], [1300, 1100, 5000, 43]);
   const schedule = await getRounds();
   assert.deepEqual(schedule.map(item => item.pilot_week), [1, 2, 3]);
   const weekForm = form({
-    id: seededRound, pilot_week: 1, name: "Tuần 1", budget: 1000,
+    id: seededRound, pilot_week: 1, name: "Tuần 1", budget: 1300,
     start: asLocalInput(round.starts_at), end: asLocalInput(round.ends_at),
     goal: "", announcement: "Kahoot", survey: "https://forms.office.com/r/demo",
     awards: "Giải Top tuần 1\nCơ cấu giải do BTC công bố",
     survey_results: "Người nhận mẫu · 100 Gold", published: "on",
   });
   await saveRound(weekForm, demoAdminId);
+  const overBudgetWeek = form(Object.fromEntries(weekForm));
+  overBudgetWeek.set("budget", "1400");
+  await assert.rejects(saveRound(overBudgetWeek, demoAdminId), /quỹ Khoảnh khắc vượt quỹ chiến dịch/);
   assert.equal((await getRounds())[0].awards, "Giải Top tuần 1\nCơ cấu giải do BTC công bố");
   assert.equal((await getRounds())[0].survey_results, "");
   assert.equal((await getRounds(true))[0].survey_results, "Người nhận mẫu · 100 Gold");
@@ -252,11 +257,11 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
 
   const article = form({ title: "Kết quả Khoảnh khắc", body: "", published: "on" });
   await assert.rejects(saveAwardsArticle(article, demoAdminId), /Thêm nội dung bài viết/);
-  const award = form({ roundId: seededRound, award: "Lucky", winner: "Người nhận mẫu", gold: 100, published: "on" });
+  const award = form({ roundId: seededRound, award: "Bài có lượt bình chọn cao nhất", winner: "Người nhận mẫu", gold: 200, published: "on" });
   await assert.rejects(saveResult(award, demoAdminId), /đối soát/);
   award.set("verified", "on");
   await saveResult(award, demoAdminId);
-  assert.equal((await getResults())[0].gold_amount, 100);
+  assert.equal((await getResults())[0].gold_amount, 200);
   assert.equal((await getCampaign()).awards_article_published_at, null);
   article.set("body", "Chúc mừng các đồng nghiệp đạt giải!");
   await assert.rejects(saveAwardsArticle(article, demoAdminId), /cả 3 tuần kết thúc/);
@@ -272,9 +277,16 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
   article.delete("published");
   await saveAwardsArticle(article, demoAdminId);
   assert.equal((await getCampaign()).awards_article_published_at, null);
-  assert.equal((await getResults())[0].gold_amount, 100);
-  award.set("gold", "1000");
-  await assert.rejects(saveResult(award, demoAdminId), /vượt ngân sách/);
+  assert.equal((await getResults())[0].gold_amount, 200);
+  for (const [index, week] of schedule.entries()) {
+    await saveResult(form({
+      roundId: week.id, award: "Câu chuyện hay nhất do BTC chọn", winner: `Người nhận mẫu ${index + 1}`,
+      gold: 300, published: "on", verified: "on",
+    }), demoAdminId);
+  }
+  assert.equal((await getResults()).reduce((total, result) => total + result.gold_amount, 0), 1100);
+  award.set("roundId", schedule[1].id);
+  await assert.rejects(saveResult(award, demoAdminId), /vượt quỹ giải Khoảnh khắc/);
 
   await recordEvent(seededRound, "view");
   await recordEvent(seededRound, "survey_click");

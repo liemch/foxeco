@@ -56,11 +56,18 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
 
 ## Quy trình BTC
 
-- Trong **Chiến dịch và lịch**, nhập thể lệ chung và link nhóm trung tâm một lần. Đặt lịch, ngân sách, chi tiết giải Top, link Forms nhận phản hồi và minigame phụ cho từng tuần. Chi tiết giải Top hiện trên thẻ tuần tương ứng khi công bố hoặc lưu thay đổi của tuần đã công bố. Kahoot mặc định hiện ở tuần 1. Tuần 2 và 3 hiện trạng thái chờ công bố hoạt động. Lịch cũ có thể xem lại trong quản trị.
+- Trong **Chiến dịch và lịch**, nhập thể lệ chung và link nhóm trung tâm một lần. Đặt lịch, ngân sách, chi tiết giải Top, link Forms và chi tiết hoạt động cho từng tuần. Website hiển thị Kahoot ở tuần 1, Lucky Draw ở tuần 2 và Đơn có BGĐ tham gia ở tuần 3. BTC có thể cập nhật điều kiện, lịch chơi và kết quả của hoạt động ngay trong tuần tương ứng.
 - Trong **Top tuần**, bấm **Đồng bộ Top tuần** sau khi cập nhật cột `published`. Mốc `week_start` dùng ngày thứ Hai của tuần lịch chứa ngày bắt đầu tuần thi. Để gỡ Top của một tuần, chọn tuần và bấm **Gỡ Top tuần này**. Tuần đã gỡ có thể đồng bộ lại qua **Công bố lại tuần này**.
 - BTC trao **Top tuần** và **Khảo sát nhận Gold** sau mỗi tuần. Nhập tên hiển thị và số Gold khảo sát đã đối soát vào tuần tương ứng trong **Chiến dịch và lịch**. Website hiển thị kết quả bên dưới bảng **Top tuần** khi tuần đã kết thúc. Microsoft Forms quản lý quyền trả lời. BTC giữ nội dung phản hồi trong Forms.
 - Trong **Công bố giải**, soạn một bài Khoảnh khắc cho cả chiến dịch. Nhập giải Gold, đối soát người nhận và chọn đưa giải vào bài. Website cho phép công bố một bài chung tại `/khoanh-khac` sau khi cả ba tuần kết thúc. BTC trao Gold qua quy trình chiến dịch.
 - Trong **Tổng quan**, đối chiếu lượt xem và lượt bấm với phản hồi Forms và số giao dịch trong báo cáo FoxEco được phép. Dữ liệu dự thi cũ được lưu trữ. Lệnh `npm run maintenance:cleanup` chỉ dọn số liệu giới hạn yêu cầu đã cũ.
+
+### Cách chốt giải
+
+- Mỗi tuần có **13 suất, tổng 1.300 Gold**. BTC chốt 5 bài Top từ hạng 1–5, chọn 3 phản hồi có tình huống và góp ý cụ thể từ Forms, rồi đối soát 5 suất của hoạt động tuần. Mỗi suất là 100 Gold.
+- Tuần 1 dùng bảng xếp hạng Kahoot đã đối soát. Tuần 2 chốt danh sách đủ điều kiện trước khi bốc thăm. Tuần 3 xác minh đơn có BGĐ tham gia. BTC công bố điều kiện vào danh sách Lucky Draw và tiêu chí đơn hợp lệ trước khi mở tuần tương ứng. Nếu có hơn 5 đơn hợp lệ, BTC công bố trước cách chọn 5 suất.
+- Khi tuần 3 kết thúc, lưu số bình chọn trên diễn đàn để đối soát **1 giải bình chọn 200 Gold**. BTC chọn **3 câu chuyện hay nhất, mỗi giải 300 Gold**. Công bố chung 4 suất trong một bài. Quỹ Khoảnh khắc là **1.100 Gold** cấp cho cả chiến dịch.
+- Trước khi công bố, đối chiếu 43 suất với tổng 5.000 Gold. Khi có đồng hạng hoặc một người đủ điều kiện nhiều hạng mục, áp dụng quy tắc BTC đã công bố. Lưu nguồn đối soát cùng danh sách người nhận để dùng khi trao Gold.
 
 ## Sheet mẫu cho Top tuần
 

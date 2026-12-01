@@ -18,9 +18,9 @@ select
   data.budget, clock_timestamp(),
   case when data.n = 1 then 'https://forms.office.com/r/foxeco-demo' end
 from today cross join (values
-  (1, 'e4da4cdf-3990-49b1-8dd7-a4a8609a9581', 1000),
-  (2, 'e4da4cdf-3990-49b1-8dd7-a4a8609a9582', 2000),
-  (3, 'e4da4cdf-3990-49b1-8dd7-a4a8609a9583', 2000)
+  (1, 'e4da4cdf-3990-49b1-8dd7-a4a8609a9581', 1300),
+  (2, 'e4da4cdf-3990-49b1-8dd7-a4a8609a9582', 1300),
+  (3, 'e4da4cdf-3990-49b1-8dd7-a4a8609a9583', 1300)
 ) as data(n,id,budget)
 on conflict do nothing;
 

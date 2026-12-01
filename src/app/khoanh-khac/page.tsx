@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
 import { PendingNavigation } from "@/components/nav";
 import { Empty, Gold, PageHeading } from "@/components/ui";
+import { momentPrizeBudget, momentPrizes } from "@/lib/campaign-awards";
 import { formatDate } from "@/lib/config";
 import { getCampaign, getResults, getRounds, pilotHasEnded } from "@/lib/content";
 
@@ -12,10 +13,17 @@ export const dynamic = "force-dynamic";
 function AwaitingAwards() {
   return <div className="shell page narrow">
     <PageHeading icon={Trophy} tone="sun" title="Khoảnh khắc FoxEco" description="Một chuyến đi có thêm bạn hay một kiện hàng đến tay đúng lúc. Bạn nhớ nhất chuyện nào?" />
-    <Empty icon={Trophy}>
+    <section className="surface round-detail" aria-labelledby="co-cau-khoanh-khac">
+      <div className="round-top"><h2 id="co-cau-khoanh-khac">Cơ cấu giải Khoảnh khắc</h2><Gold amount={momentPrizeBudget} /></div>
+      {momentPrizes.map(prize => <div key={prize.title} className="week-item">
+        <Trophy size={19} aria-hidden="true" />
+        <div><h3>{prize.title}</h3><p><strong>{prize.count} suất × {prize.gold} Gold</strong></p><p>{prize.selection}</p></div>
+      </div>)}
+    </section>
+    <div className="page-section"><Empty icon={Trophy}>
       <p>BTC công bố giải Khoảnh khắc một lần, sau khi cả 3 tuần minigame kết thúc.</p>
       <Link href="/minigame#the-le" className="text-link">Xem cách chia sẻ câu chuyện <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>
-    </Empty>
+    </Empty></div>
   </div>;
 }
 

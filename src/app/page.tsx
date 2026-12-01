@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Camera, PawPrint, Sparkles, Trophy } from "lucide-react";
 import { FeatureLinks } from "@/components/feature-links";
 import { PendingNavigation } from "@/components/nav";
+import { weeklyPrizeBudget } from "@/lib/campaign-awards";
 import { getRounds, roundStatus } from "@/lib/content";
 import { RoundBadge, RoundDate, Gold } from "@/components/ui";
 
@@ -43,7 +44,7 @@ export default async function Home() {
       {featured && <div className="featured" role="group" aria-label="Đợt minigame nổi bật">
         <span className="feature-icon"><Trophy size={27} aria-hidden="true" /></span>
         <div className="featured-copy"><RoundBadge round={featured} /><h3>Tuần {featured.pilot_week}</h3><RoundDate round={featured} /></div>
-        <div className="featured-action">{!!featured.gold_budget && <div className="featured-prize"><span>Quỹ thưởng tuần</span><Gold amount={featured.gold_budget} /></div>}
+        <div className="featured-action"><div className="featured-prize"><span>Quỹ thưởng tuần</span><Gold amount={weeklyPrizeBudget} /></div>
           <Link className="button outline" href={`/minigame#${featured.id}`}>Xem lịch tuần <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>
         </div>
       </div>}

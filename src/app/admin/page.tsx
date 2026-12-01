@@ -7,6 +7,7 @@ import { PendingNavigation } from "@/components/nav";
 import { Empty, Gold, PageHeading } from "@/components/ui";
 import { getAdmin } from "@/lib/auth";
 import { siteName } from "@/lib/brand";
+import { momentPrizeBudget, momentPrizes, weekActivities, weeklyPrizeBudget } from "@/lib/campaign-awards";
 import { defaultMinigameCopy } from "@/lib/campaign-copy";
 import { asLocalInput, currentWeek, formatDate, isDemo, validWeek, weekLabel } from "@/lib/config";
 import { type Campaign, type PilotWeek, type Round, type Result, getAnalytics, getCampaign, getResults, getRounds, pilotWeeks } from "@/lib/content";
@@ -49,7 +50,7 @@ function RoundForm({ round, week }: { round?: Round; week: PilotWeek }) {
     <input type="hidden" name="name" value={`Tuần ${week}`} />
     {round && <input type="hidden" name="id" value={round.id} />}
     <div className="form-grid">
-      <label>Ngân sách Gold<input name="budget" type="number" min="0" max="999999999" required defaultValue={round?.gold_budget ?? 0} /></label>
+      <label>Ngân sách Gold của tuần<input name="budget" type="number" min="0" max="999999999" required defaultValue={round?.gold_budget ?? weeklyPrizeBudget} /></label>
       <label>Bắt đầu <small>(giờ Việt Nam)</small><input name="start" type="datetime-local" required defaultValue={round ? asLocalInput(round.starts_at) : undefined} /></label>
       <label>Kết thúc <small>(giờ Việt Nam)</small><input name="end" type="datetime-local" required defaultValue={round ? asLocalInput(round.ends_at) : undefined} /></label>
     </div>
@@ -57,8 +58,8 @@ function RoundForm({ round, week }: { round?: Round; week: PilotWeek }) {
     <label>Chi tiết giải Top tuần
       <textarea name="awards" rows={3} maxLength={1500} placeholder="Cơ cấu giải, số Gold, tiêu chí chọn bài hoặc lịch trao giải" defaultValue={round?.awards} />
     </label>
-    <label>Minigame phụ<textarea name="announcement" rows={3} maxLength={500}
-      placeholder={week === 1 ? "Kahoot · Cùng nhau hiểu về FoxEco" : "Điền khi đã chốt hoạt động"} defaultValue={round?.announcement} /></label>
+    <label>Chi tiết hoạt động {weekActivities[week].title}<textarea name="announcement" rows={3} maxLength={500}
+      placeholder="Điều kiện tham gia, lịch chơi hoặc kết quả đã đối soát" defaultValue={round?.announcement} /></label>
     <label>Link Microsoft Forms cho Khảo sát nhận Gold
       <input name="survey" type="url" maxLength={2048} placeholder="https://forms.office.com/…" defaultValue={round?.survey_url ?? ""} />
     </label>
@@ -89,12 +90,12 @@ function ResultForm({ rounds, result }: { rounds: Round[]; result?: Result }) {
   return <div className="admin-stack"><ActionForm action={adminAction} className="admin-form">
     <input type="hidden" name="intent" value="result" />
     {result && <input type="hidden" name="id" value={result.id} />}
-    <label>Tuần để đối soát ngân sách<select name="roundId" required defaultValue={result?.round_id ?? rounds[0]?.id}>
+    <label>Tuần đăng bài dự thi<select name="roundId" required defaultValue={result?.round_id ?? rounds[0]?.id}>
       {rounds.filter(round => !result || round.id === result.round_id)
-        .map(round => <option key={round.id} value={round.id}>{round.name} · {round.gold_budget.toLocaleString("vi-VN")} Gold</option>)}
+        .map(round => <option key={round.id} value={round.id}>{round.name}</option>)}
     </select></label>
     <div className="form-grid">
-      <label>Tên giải<input name="award" required maxLength={100} defaultValue={result?.award_label} /></label>
+      <label>Tên giải<input name="award" list="moment-award-labels" required maxLength={100} defaultValue={result?.award_label} /></label>
       <label>Người nhận<input name="winner" required maxLength={80} defaultValue={result?.display_name} /></label>
     </div>
     <label>Số Gold<input name="gold" type="number" min="0" max="999999999" required defaultValue={result?.gold_amount ?? 0} /></label>
@@ -222,9 +223,10 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     </div>}
 
     {tab === "giai" && <div className="admin-stack">
+      <datalist id="moment-award-labels">{momentPrizes.map(prize => <option key={prize.title} value={prize.title}>{prize.gold} Gold</option>)}</datalist>
       {campaign && <section className="surface admin-section">
         <h2>Bài công bố giải thưởng Khoảnh khắc</h2>
-        <p className="muted">Soạn một bài cho cả chiến dịch. Website công bố sau khi cả 3 tuần kết thúc.</p>
+        <p className="muted">Quỹ Khoảnh khắc {momentPrizeBudget.toLocaleString("vi-VN")} Gold gồm một giải bình chọn 200 Gold và ba giải do BTC chọn, mỗi giải 300 Gold. Công bố một bài sau khi cả 3 tuần kết thúc.</p>
         <AwardsArticleForm campaign={campaign} />
       </section>}
       {pilotRounds.length ? <details className="surface admin-section" open={!results.length}><summary>Thêm giải Khoảnh khắc</summary><ResultForm rounds={pilotRounds} /></details> :

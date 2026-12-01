@@ -1,4 +1,5 @@
 import { database, type Query } from "./db";
+import { momentPrizeBudget } from "./campaign-awards";
 import { campaignId, cleanString, formsUrl, UserError, uuid, webUrl } from "./config";
 import { getRounds, pilotHasEnded, pilotWeeks, type PilotWeek } from "./content";
 
@@ -36,6 +37,17 @@ async function campaignLock(query: Query) {
   return campaign;
 }
 
+async function pilotAllocations(query: Query, excludedRound: string | null = null, excludedResult: string | null = null) {
+  const [total] = await query<{ weekly: string; moments: string }>(`
+    select
+      (select coalesce(sum(gold_budget),0)::text from foxeco.rounds
+       where campaign_id=$1 and pilot_week is not null and id is distinct from $2::uuid) weekly,
+      (select coalesce(sum(rr.gold_amount),0)::text from foxeco.round_results rr join foxeco.rounds r on r.id=rr.round_id
+       where r.campaign_id=$1 and r.pilot_week is not null and rr.id is distinct from $3::uuid) moments`,
+    [campaignId, excludedRound, excludedResult]);
+  return { weekly: Number(total.weekly), moments: Number(total.moments) };
+}
+
 export async function saveCampaign(form: FormData, actor: string) {
   const title = cleanString(form, "title", 100, 1);
   const summary = cleanString(form, "summary", 1000);
@@ -48,10 +60,11 @@ export async function saveCampaign(form: FormData, actor: string) {
   if (group && !groupUrl) throw new UserError("Link nhóm trung tâm cần dùng HTTPS.");
   if (status !== "draft" && status !== "published" && status !== "closed") throw new UserError("Trạng thái chiến dịch chưa hợp lệ.");
   await database().transaction(async query => {
-    await campaignLock(query);
-    const [total] = await query<{ total: string }>(
-      "select coalesce(sum(gold_budget),0)::text total from foxeco.rounds where campaign_id=$1 and pilot_week is not null", [campaignId]);
-    if (Number(total.total) > budget) throw new UserError("Tổng ngân sách các tuần vượt quỹ chiến dịch.");
+    const campaign = await campaignLock(query);
+    const allocations = await pilotAllocations(query);
+    if (allocations.weekly + Math.max(momentPrizeBudget, allocations.moments) > budget && budget < campaign.gold_budget) {
+      throw new UserError("Ngân sách các tuần và quỹ Khoảnh khắc vượt quỹ chiến dịch.");
+    }
     await query(`
       update foxeco.campaigns set title=$2,summary=$3,status=$4,gold_budget=$5,
         participation_group_url=case when $7::boolean then $6 else participation_group_url end,
@@ -83,8 +96,8 @@ export async function saveRound(form: FormData, actor: string) {
   const publish = form.get("published") === "on";
   await database().transaction(async query => {
     const campaign = await campaignLock(query);
-    const [existing] = id ? await query<{ pilot_week: PilotWeek | null }>(
-      "select pilot_week from foxeco.rounds where id=$1 and campaign_id=$2", [id,campaignId]) : [];
+    const [existing] = id ? await query<{ pilot_week: PilotWeek | null; gold_budget: number }>(
+      "select pilot_week,gold_budget from foxeco.rounds where id=$1 and campaign_id=$2", [id,campaignId]) : [];
     if (id && !existing) throw new UserError("Không tìm thấy đợt thi.");
     const pilotWeek = week ?? existing?.pilot_week ?? null;
     if (pilotWeek !== null) {
@@ -99,16 +112,21 @@ export async function saveRound(form: FormData, actor: string) {
                date_trunc('week', $4::timestamptz at time zone 'Asia/Ho_Chi_Minh'))
         order by pilot_week limit 1`, [campaignId,id,pilotWeek,startsAt.toISOString(),endsAt.toISOString()]);
       if (conflict) throw new UserError(`Kiểm tra thứ tự hoặc lịch bị trùng với tuần ${conflict.pilot_week}.`);
-    }
-    const [total] = await query<{ total: string }>(`
-      select coalesce(sum(gold_budget),0)::text total from foxeco.rounds
-      where campaign_id=$1 and id is distinct from $2::uuid
-        and (pilot_week is not null) = ($3::smallint is not null)`, [campaignId,id,pilotWeek]);
-    if (Number(total.total) + budget > campaign.gold_budget) throw new UserError("Ngân sách vượt quỹ chiến dịch.");
-    if (id) {
-      const [allocated] = await query<{ total: string }>(
-        "select coalesce(sum(gold_amount),0)::text total from foxeco.round_results where round_id=$1", [id]);
-      if (Number(allocated.total) > budget) throw new UserError("Ngân sách thấp hơn tổng Gold đã nhập cho đợt.");
+      const allocations = await pilotAllocations(query, id);
+      const doesNotIncreaseBudget = existing?.pilot_week != null && budget <= existing.gold_budget;
+      if (!doesNotIncreaseBudget && allocations.weekly + budget + Math.max(momentPrizeBudget, allocations.moments) > campaign.gold_budget) {
+        throw new UserError("Ngân sách các tuần và quỹ Khoảnh khắc vượt quỹ chiến dịch.");
+      }
+    } else {
+      const [total] = await query<{ total: string }>(`
+        select coalesce(sum(gold_budget),0)::text total from foxeco.rounds
+        where campaign_id=$1 and pilot_week is null and id is distinct from $2::uuid`, [campaignId,id]);
+      if (Number(total.total) + budget > campaign.gold_budget) throw new UserError("Ngân sách vượt quỹ chiến dịch.");
+      if (id) {
+        const [allocated] = await query<{ total: string }>(
+          "select coalesce(sum(gold_amount),0)::text total from foxeco.round_results where round_id=$1", [id]);
+        if (Number(allocated.total) > budget) throw new UserError("Ngân sách thấp hơn tổng Gold đã nhập cho đợt.");
+      }
     }
     const params = [campaignId,name,goal,rules,announcement,url,startsAt.toISOString(),endsAt.toISOString(),budget,publish,pilotWeek,surveyResults,awards];
     const [row] = id ? await query<{ id: string }>(`
@@ -173,15 +191,21 @@ export async function saveResult(form: FormData, actor: string) {
   const publish = form.get("published") === "on";
   if (publish && form.get("verified") !== "on") throw new UserError("Vui lòng xác nhận đã đối soát người nhận.");
   await database().transaction(async query => {
-    await campaignLock(query);
-    const [round] = await query<{ gold_budget: number; published_at: Date | null }>(
-      "select gold_budget,published_at from foxeco.rounds where id=$1 and campaign_id=$2 for update", [roundId,campaignId]);
+    const campaign = await campaignLock(query);
+    const [round] = await query<{ gold_budget: number; published_at: Date | null; pilot_week: PilotWeek | null }>(
+      "select gold_budget,published_at,pilot_week from foxeco.rounds where id=$1 and campaign_id=$2 for update", [roundId,campaignId]);
     if (!round) throw new UserError("Không tìm thấy đợt thi.");
     if (publish && !round.published_at) throw new UserError("Cần công bố đợt thi trước khi công bố giải.");
-    const [total] = await query<{ total: string }>(`
-      select coalesce(sum(gold_amount),0)::text total from foxeco.round_results
-      where round_id=$1 and id is distinct from $2::uuid`, [roundId,id]);
-    if (Number(total.total) + gold > round.gold_budget) throw new UserError("Tổng Gold vượt ngân sách của đợt.");
+    if (round.pilot_week !== null) {
+      const allocations = await pilotAllocations(query, null, id);
+      const limit = Math.min(momentPrizeBudget, campaign.gold_budget - allocations.weekly);
+      if (allocations.moments + gold > limit) throw new UserError("Tổng Gold vượt quỹ giải Khoảnh khắc của chiến dịch.");
+    } else {
+      const [total] = await query<{ total: string }>(`
+        select coalesce(sum(gold_amount),0)::text total from foxeco.round_results
+        where round_id=$1 and id is distinct from $2::uuid`, [roundId,id]);
+      if (Number(total.total) + gold > round.gold_budget) throw new UserError("Tổng Gold vượt ngân sách của đợt.");
+    }
     const params = [roundId,label,name,gold,publish];
     const [row] = id ? await query<{ id: string }>(`
       update foxeco.round_results set award_label=$2,display_name=$3,gold_amount=$4,
