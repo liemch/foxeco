@@ -123,7 +123,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .home-section { margin-top: 43px; }
 .section-heading { margin-bottom: 16px; }
 .section-heading h2 { font-size: clamp(30px, 4.1vw, 43px); color: var(--forest); }
-.feature-grid, .award-timing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .feature-card { display: flex; align-items: flex-start; gap: 17px; padding: 23px; border-radius: 23px; border: 1px solid var(--line); min-height: 146px; }
 .feature-mint { background: #eaf2dd; border-color: #dde8d5; }
 .feature-sun { background: #fff0c4; border-color: #eedca4; }
@@ -215,6 +215,35 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .minigame-quick-links a:hover { background: #fff; border-color: #a7b675; }
 .minigame-quick-links svg { flex: none; }
 .minigame-page > .page-section { margin-top: clamp(29px, 4vw, 49px); }
+
+.prizes-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 16px; }
+.prizes-heading h2 { color: var(--forest); font-size: clamp(27px, 3.5vw, 40px); }
+.prizes-total { display: inline-flex; align-items: center; gap: 12px; padding: 7px 13px; border: 1px solid #eadfbd; border-radius: 12px; background: #fffaf0; color: #5e512e; font-weight: 730; }
+.prizes-total > .gold { padding-left: 12px; border-left: 1px solid #e9d9ac; }
+.prizes-grid { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, .86fr); gap: 16px; }
+.prize-card { display: flex; flex-direction: column; min-width: 0; padding: clamp(16px, 2.6vw, 28px); border: 1px solid; border-radius: 23px; }
+.prize-card-moments {
+  border-color: #efd59b;
+  background: radial-gradient(ellipse at 95% 0%, #ffe4a2, transparent 63%), #fff7e1;
+  box-shadow: 0 4px 0 #f5e3b9;
+}
+.prize-card-weekly { border-color: #d7e6cb; background: #f0f6e9; box-shadow: 0 4px 0 #e4eedb; }
+.prize-card-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 11px 13px; }
+.prize-card-moments .feature-icon { background: #ffe0a3; color: #793f18; transform: rotate(-5deg); }
+.prize-card-weekly .feature-icon { background: #dcebcf; color: #326141; }
+.prize-card-header h3 { color: var(--forest); font-size: clamp(21px, 2.6vw, 31px); }
+.prize-card-moments .prize-card-header h3 { color: #6a3c16; }
+.prize-card-header p { margin-top: 4px; color: var(--muted); font-size: 14px; }
+.prize-card-header > .gold { font-size: clamp(16px, 1.7vw, 23px); }
+.prize-card-header > .gold svg { flex: none; }
+.prize-breakdown { display: grid; gap: 7px; margin: 19px 0 9px; padding: 0; list-style: none; }
+.prize-breakdown li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 3px 10px; padding: 8px 11px; border-radius: 10px; background: #ffffffb5; }
+.prize-breakdown strong { color: var(--forest); white-space: nowrap; }
+.prize-card-moments .prize-breakdown strong { color: #784715; }
+.prize-link { display: inline-flex; align-items: center; align-self: flex-start; gap: 7px; min-height: 44px; margin-top: auto; color: var(--forest); font-weight: 750; text-decoration: none; }
+.prize-card-moments .prize-link { color: #733e1b; }
+.prize-link:hover { text-decoration: underline; }
+.prize-link svg { flex: none; }
 
 .rules-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
 .rules-heading .feature-icon { background: #ffe3b4; color: #77501a; }
@@ -385,7 +414,7 @@ thead { background: #eef4ec; color: var(--forest); }
   .featured h3 { font-size: 20px; }
   .feature-icon { width: 43px; height: 43px; border-radius: 12px; }
   .home-section { margin-top: 33px; }
-  .feature-grid, .award-timing, .pilot-weeks, .tile-grid { grid-template-columns: 1fr; }
+  .feature-grid, .pilot-weeks, .tile-grid { grid-template-columns: 1fr; }
   .feature-card { padding: 16px; min-height: 0; }
   .illustrated-card { min-height: 185px; padding: 19px; }
   .illustrated-copy { width: 62%; }
@@ -404,7 +433,7 @@ thead { background: #eef4ec; color: var(--forest); }
   .minigame-cover-copy { padding-bottom: 10px; }
   .minigame-cover-art { min-height: 0; }
   .minigame-cover-art::after { background: linear-gradient(var(--hero), transparent 22%); }
-  .rules-grid, .order-checks { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .prizes-grid, .rules-grid, .order-checks { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 @media (max-width: 460px) {
   .hero-content { padding-inline: 15px; }
@@ -420,6 +449,8 @@ thead { background: #eef4ec; color: var(--forest); }
   .rank-head { align-items: flex-start; flex-direction: column; }
   .rank-row { gap: 9px; }
   .rank-number { min-width: 34px; height: 34px; }
+  .prize-card-header { grid-template-columns: auto minmax(0, 1fr); row-gap: 7px; }
+  .prize-card-header > .gold { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }

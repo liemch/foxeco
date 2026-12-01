@@ -65,7 +65,7 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
 ### Cách chốt giải
 
 - Mỗi tuần có **13 suất, tổng 1.300 Gold**. BTC trao giải Top cho tối đa 5 người có nhiều đơn hợp lệ đã hoàn tất nhất, chọn 3 phản hồi có tình huống và góp ý cụ thể từ Forms, rồi đối soát 5 suất của hoạt động tuần. Mỗi suất là 100 Gold.
-- Đối soát Top từ dữ liệu FoxEco. Lấy đơn Giao hàng hoàn tất từ giờ mở đến trước giờ kết thúc tuần theo giờ Việt Nam. Loại đơn thử, đơn nháp, đơn đã hủy và mã lặp. Với mỗi mã đơn, cộng một đơn cho người giúp và một đơn cho người được giúp. Dùng mã nhân viên nội bộ để gộp đúng người và tính mỗi cặp mã đơn–mã nhân viên một lần.
+- Đối soát Top từ dữ liệu FoxEco. Lấy cả đơn Giao hàng đã giao xong và chuyến Đi chung xe đã đến nơi, tính từ giờ mở đến trước giờ kết thúc tuần theo giờ Việt Nam. Loại bản ghi trùng, dữ liệu thử, bản nháp và giao dịch đã hủy. Mỗi đơn hoặc chuyến ghi nhận một lượt cho người giúp và một lượt cho người được giúp. Dùng loại giao dịch, mã đơn hoặc mã chuyến và mã nhân viên để gộp đúng người và loại trùng.
 - Sắp từ số đơn nhiều đến ít. Nếu bằng số đơn, ưu tiên người hoàn tất đơn hợp lệ cuối cùng sớm hơn. Nếu mốc này trùng nhau, BTC bốc thăm trong nhóm đồng hạng và lưu kết quả. Công bố tên hiển thị, hạng và số đơn qua Sheet. Giữ mã đơn, mã nhân viên và thời điểm đối soát trong dữ liệu nội bộ.
 - Tuần 1 dùng bảng xếp hạng Kahoot đã đối soát. Tuần 2 chốt danh sách đủ điều kiện trước khi bốc thăm. Tuần 3 xác minh đơn có BGĐ tham gia. BTC công bố điều kiện vào danh sách Lucky Draw và tiêu chí đơn hợp lệ trước khi mở tuần tương ứng. Nếu có hơn 5 đơn hợp lệ, BTC công bố trước cách chọn 5 suất.
 - Khi tuần 3 kết thúc, lưu số bình chọn trên diễn đàn để đối soát **1 giải bình chọn 200 Gold**. BTC chọn **3 câu chuyện hay nhất, mỗi giải 300 Gold**. Công bố chung 4 suất trong một bài. Quỹ Khoảnh khắc là **1.100 Gold** cấp cho cả chiến dịch.
@@ -75,7 +75,7 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
 
 Dùng Google Sheets riêng tư. Bật Google Sheets API trong project Google Cloud của tài khoản đọc và chia sẻ từng file ở mức **Viewer** cho email tài khoản đọc. Để mặc định quyền truy cập chung là **Restricted**. Chuyển file Excel thành Google Sheets trước khi cấu hình. [Google Sheets API](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get)
 
-Dán dữ liệu giả dưới đây từ ô A1 rồi thay bằng kết quả đối soát. Dùng ngày thứ Hai của tuần lịch chứa ngày bắt đầu tuần thi theo giờ Việt Nam cho `week_start`. Hạng liên tiếp từ 1, `valid_orders` là số nguyên dương xếp giảm dần và mỗi người có một dòng trong tuần. Dùng checkbox hoặc TRUE/FALSE cho `published`. Các tuần xếp hạng bài trước đây vẫn đọc được với các cột `title`, `forum_post_url` và `score`. Nếu dùng chung một tab, giữ tiêu đề trong cột A–H và điền `valid_orders` cho các dòng Top đơn.
+Dán dữ liệu giả dưới đây từ ô A1 rồi thay bằng kết quả đối soát. Dùng ngày thứ Hai của tuần lịch chứa ngày bắt đầu tuần thi theo giờ Việt Nam cho `week_start`. Hạng liên tiếp từ 1. `valid_orders` là tổng số đơn Giao hàng và chuyến Đi chung xe hợp lệ của mỗi người, nhập số nguyên dương và xếp giảm dần. Dùng checkbox hoặc TRUE/FALSE cho `published`. Các tuần xếp hạng bài trước đây vẫn đọc được với các cột `title`, `forum_post_url` và `score`. Nếu dùng chung một tab, giữ tiêu đề trong cột A–H và điền `valid_orders` cho các dòng Top đơn.
 
 ```tsv
 week_start	rank	display_name	valid_orders	published

@@ -27,7 +27,7 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
 
   return <div className="shell page narrow">
     <PageHeading icon={Trophy} tone="sun" title="Top tuần FoxEco"
-      description={`Mỗi tuần, tối đa ${topPrize.count} người có nhiều đơn hợp lệ đã hoàn tất nhất nhận ${topPrize.gold} Gold mỗi suất. Đơn được tính cho cả người giúp và người được giúp.`} />
+      description={`Mỗi tuần, tối đa ${topPrize.count} người có nhiều đơn hợp lệ nhất nhận ${topPrize.gold} Gold mỗi suất. Đơn gồm cả Giao hàng đã giao xong và Đi chung xe đã đến nơi, tính cho người giúp lẫn người được giúp.`} />
     <p className="top-rule-link"><Link href="/minigame#don-hop-le" className="text-link">Xem cách xét đơn hợp lệ<PendingNavigation /></Link></p>
     <section className="surface rank-head">
       <form action="/top-tuan" className="filter-bar">

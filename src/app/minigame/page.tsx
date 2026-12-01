@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CalendarDays, Camera, ClipboardList, Gamepad2, PackageCheck, Trophy, UsersRound } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, ClipboardList, Gamepad2, PackageCheck, Trophy, UsersRound } from "lucide-react";
 import { Gold, RoundBadge, RoundDate } from "@/components/ui";
+import { MinigamePrizes } from "@/components/minigame-prizes";
 import { MinigameRules } from "@/components/minigame-rules";
 import { PendingNavigation } from "@/components/nav";
 import { RecordView } from "@/components/record-view";
-import { activityPrize, feedbackPrize, momentPrizeBudget, topPrize, totalPrizeBudget, totalPrizeCount, weekActivities, weeklyPrizeBudget } from "@/lib/campaign-awards";
+import { activityPrize, feedbackPrize, topPrize, weekActivities, weeklyPrizeBudget } from "@/lib/campaign-awards";
 import { defaultMinigameCopy } from "@/lib/campaign-copy";
 import { getCampaign, getRounds, pilotWeeks, roundStatus } from "@/lib/content";
 import { currentWeek, webUrl } from "@/lib/config";
@@ -15,27 +16,27 @@ export const metadata: Metadata = { title: "Minigame" };
 export const dynamic = "force-dynamic";
 
 const pageLinks = [
+  { href: "#ket-qua", title: "Cơ cấu giải", Icon: Trophy },
   { href: "#the-le", title: "Thể lệ", Icon: BookOpen },
   { href: "#don-hop-le", title: "Cách xét Top đơn", Icon: PackageCheck },
   { href: "#lich-tuan", title: "Lịch 3 tuần", Icon: CalendarDays },
-  { href: "#ket-qua", title: "Cơ cấu giải", Icon: Trophy },
 ] as const;
 
 const orderChecks = [
   {
     title: "Đơn hợp lệ",
     Icon: PackageCheck,
-    text: "Đơn Giao hàng thật trên FoxEco, có mã đơn và người tham gia đối soát được, ở trạng thái đã hoàn tất. BTC loại bản ghi trùng, đơn thử, đơn nháp và đơn đã hủy.",
+    text: "Tính cả đơn Giao hàng đã giao xong và chuyến Đi chung xe đã đến nơi trên FoxEco. BTC đối soát mã đơn hoặc mã chuyến, người tham gia và trạng thái hoàn tất, đồng thời loại bản ghi trùng, dữ liệu thử, bản nháp và giao dịch đã hủy.",
   },
   {
     title: "Tính theo tuần hoàn tất",
     Icon: CalendarDays,
-    text: "Dùng thời điểm hoàn tất từ giờ mở đến trước giờ kết thúc của tuần thi theo giờ Việt Nam. Đơn tạo trước đó được tính vào tuần hoàn tất.",
+    text: "Dùng giờ giao xong hoặc giờ đến nơi, từ giờ mở đến trước giờ kết thúc tuần thi theo giờ Việt Nam. Đơn hoặc chuyến tạo trước đó được tính vào tuần hoàn tất.",
   },
   {
     title: "Tính cho cả hai bên",
     Icon: UsersRound,
-    text: "Người giúp và người được giúp trên đơn đều được cộng một đơn hợp lệ. BTC tổng hợp theo từng người, mỗi người được tính một lần cho mỗi mã đơn.",
+    text: "Mỗi đơn hoặc chuyến hợp lệ được cộng một lượt cho người giúp và một lượt cho người được giúp. Mỗi người được tính một lần cho cùng một mã đơn hoặc mã chuyến.",
   },
   {
     title: "Xếp hạng theo số đơn hợp lệ",
@@ -66,6 +67,7 @@ export default async function Minigame() {
       </div>
     </header>
     {active && <RecordView round={active.id} />}
+    <MinigamePrizes />
     <MinigameRules rules={publicCampaign?.shared_rules || defaultMinigameCopy.sharedRules} groupUrl={groupUrl} />
 
     <section className="page-section eligible-orders" aria-labelledby="don-hop-le">
@@ -133,20 +135,5 @@ export default async function Minigame() {
       </div>
     </section>
 
-    <section className="page-section" id="ket-qua" aria-labelledby="giai-thuong">
-      <div className="section-heading"><h2 id="giai-thuong">Cơ cấu và lịch trao giải</h2>
-        <p>{totalPrizeCount} suất giải với tổng quỹ {totalPrizeBudget.toLocaleString("vi-VN")} Gold.</p>
-      </div>
-      <div className="award-timing">
-        <Link href="/top-tuan" className="join-tile">
-          <span className="feature-icon"><Trophy size={22} aria-hidden="true" /></span><ArrowRight className="join-arrow" size={20} aria-hidden="true" />
-          <h3>Giải hằng tuần</h3><p>Mỗi tuần có {weeklyPrizeBudget.toLocaleString("vi-VN")} Gold cho Top 5, Góp ý hay và hoạt động riêng. BTC trao giải sau khi tuần kết thúc.</p><PendingNavigation />
-        </Link>
-        <Link href="/khoanh-khac" className="join-tile">
-          <span className="feature-icon"><Camera size={22} aria-hidden="true" /></span><ArrowRight className="join-arrow" size={20} aria-hidden="true" />
-          <h3>Giải Khoảnh khắc</h3><p>{momentPrizeBudget.toLocaleString("vi-VN")} Gold cho bài có lượt bình chọn cao nhất và 3 câu chuyện do BTC chọn. Công bố sau cả 3 tuần.</p><PendingNavigation />
-        </Link>
-      </div>
-    </section>
   </div>;
 }

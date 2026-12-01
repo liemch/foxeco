@@ -13,7 +13,7 @@ export const weekActivities = {
   },
   3: {
     title: "Đơn có BGĐ tham gia",
-    selection: "BTC xác minh các đơn có Ban Giám đốc tham gia để xét 5 suất. Cách xác định đơn hợp lệ và cách chọn sẽ được công bố trước khi tuần bắt đầu.",
+    selection: "BTC xác minh đơn Giao hàng và chuyến Đi chung xe có Ban Giám đốc tham gia để xét 5 suất. Điều kiện và cách chọn sẽ được công bố trước khi tuần bắt đầu.",
   },
 } as const;
 

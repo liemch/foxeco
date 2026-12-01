@@ -193,7 +193,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         <p className="muted">{usesSampleTop()
           ? "Nguồn đồng bộ đang dùng dữ liệu mẫu."
           : "Website công bố các dòng được đánh dấu TRUE trong cột published của Google Sheets."}</p>
-        <p className="muted">Đối soát đơn hoàn tất cho cả người giúp và người được giúp rồi nhập tên hiển thị, thứ hạng và số đơn hợp lệ vào Sheet. Nhập kết quả khảo sát tại mục Chiến dịch và lịch.</p>
+        <p className="muted">Đối soát cả đơn Giao hàng đã giao xong và chuyến Đi chung xe đã đến nơi cho người giúp lẫn người được giúp. Nhập tổng số đơn và chuyến hợp lệ vào Sheet. Nhập kết quả khảo sát tại mục Chiến dịch và lịch.</p>
         <ActionForm action={adminAction}>
           <input type="hidden" name="intent" value="syncTop" />
           <Submit>Đồng bộ Top tuần</Submit>
