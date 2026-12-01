@@ -63,7 +63,7 @@ export async function saveCampaign(form: FormData, actor: string) {
     const campaign = await campaignLock(query);
     const allocations = await pilotAllocations(query);
     if (allocations.weekly + Math.max(momentPrizeBudget, allocations.moments) > budget && budget < campaign.gold_budget) {
-      throw new UserError("Ngân sách các tuần và quỹ Khoảnh khắc vượt quỹ chiến dịch.");
+      throw new UserError("Ngân sách các đợt và quỹ Khoảnh khắc vượt quỹ chiến dịch.");
     }
     await query(`
       update foxeco.campaigns set title=$2,summary=$3,status=$4,gold_budget=$5,
@@ -79,7 +79,7 @@ export async function saveRound(form: FormData, actor: string) {
   const id = raw ? selectedId(form) : null;
   const submittedWeek = form.get("pilot_week");
   const week = pilotWeeks.find(value => String(value) === submittedWeek);
-  if (submittedWeek !== null && week === undefined) throw new UserError("Chọn tuần 1, 2 hoặc 3.");
+  if (submittedWeek !== null && week === undefined) throw new UserError("Chọn đợt 1, 2 hoặc 3.");
   const name = cleanString(form, "name", 100, 1);
   const goal = cleanString(form, "goal", 1000);
   const rules = form.has("rules") ? cleanString(form, "rules", 4000) : null;
@@ -101,8 +101,8 @@ export async function saveRound(form: FormData, actor: string) {
     if (id && !existing) throw new UserError("Không tìm thấy đợt thi.");
     const pilotWeek = week ?? existing?.pilot_week ?? null;
     if (pilotWeek !== null) {
-      if (endsAt.valueOf() - startsAt.valueOf() > 7 * 24 * 3_600_000) {
-        throw new UserError("Một tuần thi có thời lượng tối đa 7 ngày.");
+      if (endsAt.valueOf() - startsAt.valueOf() > 14 * 24 * 3_600_000) {
+        throw new UserError("Một đợt thi có thời lượng tối đa 14 ngày.");
       }
       const [conflict] = await query<{ pilot_week: PilotWeek }>(`
         select pilot_week from foxeco.rounds
@@ -111,11 +111,11 @@ export async function saveRound(form: FormData, actor: string) {
             or date_trunc('week', starts_at at time zone 'Asia/Ho_Chi_Minh') =
                date_trunc('week', $4::timestamptz at time zone 'Asia/Ho_Chi_Minh'))
         order by pilot_week limit 1`, [campaignId,id,pilotWeek,startsAt.toISOString(),endsAt.toISOString()]);
-      if (conflict) throw new UserError(`Kiểm tra thứ tự hoặc lịch bị trùng với tuần ${conflict.pilot_week}.`);
+      if (conflict) throw new UserError(`Kiểm tra thứ tự hoặc lịch bị trùng với đợt ${conflict.pilot_week}.`);
       const allocations = await pilotAllocations(query, id);
       const doesNotIncreaseBudget = existing?.pilot_week != null && budget <= existing.gold_budget;
       if (!doesNotIncreaseBudget && allocations.weekly + budget + Math.max(momentPrizeBudget, allocations.moments) > campaign.gold_budget) {
-        throw new UserError("Ngân sách các tuần và quỹ Khoảnh khắc vượt quỹ chiến dịch.");
+        throw new UserError("Ngân sách các đợt và quỹ Khoảnh khắc vượt quỹ chiến dịch.");
       }
     } else {
       const [total] = await query<{ total: string }>(`
@@ -158,7 +158,7 @@ export async function saveAwardsArticle(form: FormData, actor: string) {
       if (!result) throw new UserError("Thêm nội dung bài viết hoặc công bố ít nhất một giải Gold trước.");
     }
     if (publish && !pilotHasEnded(await getRounds(false, query))) {
-      throw new UserError("Chỉ công bố kết quả Khoảnh khắc sau khi cả 3 tuần kết thúc.");
+      throw new UserError("Chỉ công bố kết quả Khoảnh khắc sau khi cả 3 đợt kết thúc.");
     }
     await query(`
       update foxeco.campaigns set awards_article_title=$2,awards_article_body=$3,

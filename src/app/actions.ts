@@ -41,17 +41,17 @@ export async function adminAction(_: ActionState, data: FormData): Promise<Actio
       let message: string;
       if (requested === "syncTop") {
         const { updated, skipped } = await syncWeeklyTop(actor);
-        message = updated ? `Đã đồng bộ Top của ${updated} tuần.` : "Bản Top đã công bố được giữ nguyên.";
-        if (skipped) message += ` Bỏ qua ${skipped} tuần đã gỡ.`;
+        message = updated ? `Đã đồng bộ Top của ${updated} đợt.` : "Bản Top đã công bố được giữ nguyên.";
+        if (skipped) message += ` Bỏ qua ${skipped} đợt đã gỡ.`;
       } else {
         const week = validWeek(String(data.get("week") ?? ""));
-        if (!week) throw new UserError("Vui lòng chọn ngày thứ Hai hợp lệ.");
+        if (!week) throw new UserError("Vui lòng chọn đợt hợp lệ.");
         if (requested === "withdrawTop") {
           await withdrawWeeklyTop(week, actor);
-          message = "Đã gỡ Top của tuần đã chọn.";
+          message = "Đã gỡ Top của đợt đã chọn.";
         } else {
           await syncWeeklyTop(actor, week);
-          message = "Đã đồng bộ và công bố lại Top của tuần đã chọn.";
+          message = "Đã đồng bộ và công bố lại Top của đợt đã chọn.";
         }
       }
       revalidatePath("/top-tuan");

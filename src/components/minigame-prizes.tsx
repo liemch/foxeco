@@ -10,7 +10,7 @@ import {
 const weeklyCategories = [
   { title: "Top đơn hợp lệ", ...topPrize },
   { title: "Góp ý hay", ...feedbackPrize },
-  { title: "Hoạt động của tuần", ...activityPrize },
+  { title: "Hoạt động của đợt", ...activityPrize },
 ];
 
 export function MinigamePrizes() {
@@ -24,7 +24,7 @@ export function MinigamePrizes() {
       <article className="prize-card prize-card-moments">
         <header className="prize-card-header">
           <span className="feature-icon" aria-hidden="true"><Camera size={25} /></span>
-          <div><h3>Giải Khoảnh khắc</h3><p>Công bố sau khi cả 3 tuần kết thúc</p></div>
+          <div><h3>Giải Khoảnh khắc</h3><p>Công bố sau khi cả 3 đợt kết thúc</p></div>
           <Gold amount={momentPrizeBudget} />
         </header>
         <ul className="prize-breakdown">
@@ -41,7 +41,7 @@ export function MinigamePrizes() {
       <article className="prize-card prize-card-weekly">
         <header className="prize-card-header">
           <span className="feature-icon" aria-hidden="true"><Trophy size={24} /></span>
-          <div><h3>Giải hằng tuần</h3><p>Trao sau mỗi tuần thi</p></div>
+          <div><h3>Giải theo đợt</h3><p>Trao sau mỗi đợt thi</p></div>
           <Gold amount={weeklyPrizeBudget} />
         </header>
         <ul className="prize-breakdown">
@@ -51,7 +51,7 @@ export function MinigamePrizes() {
           </li>)}
         </ul>
         <a href="#lich-tuan" className="prize-link">
-          Xem lịch từng tuần <CalendarDays size={17} aria-hidden="true" />
+          Xem lịch từng đợt <CalendarDays size={17} aria-hidden="true" />
         </a>
       </article>
     </div>

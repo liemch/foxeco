@@ -10,7 +10,8 @@ import { RecordView } from "@/components/record-view";
 import { activityPrize, feedbackPrize, topPrize, weekActivities, weeklyPrizeBudget } from "@/lib/campaign-awards";
 import { defaultMinigameCopy } from "@/lib/campaign-copy";
 import { getCampaign, getRounds, pilotWeeks, roundStatus } from "@/lib/content";
-import { currentWeek, webUrl } from "@/lib/config";
+import { webUrl } from "@/lib/config";
+import { roundTopKey } from "@/lib/top-periods";
 
 export const metadata: Metadata = { title: "Minigame" };
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ const pageLinks = [
   { href: "#ket-qua", title: "Cơ cấu giải", Icon: Trophy },
   { href: "#the-le", title: "Thể lệ", Icon: BookOpen },
   { href: "#don-hop-le", title: "Cách xét Top đơn", Icon: PackageCheck },
-  { href: "#lich-tuan", title: "Lịch 3 tuần", Icon: CalendarDays },
+  { href: "#lich-tuan", title: "Lịch 3 đợt", Icon: CalendarDays },
   { href: "#tim-hieu-foxeco", title: "Tìm hiểu FoxEco", Icon: PawPrint },
 ] as const;
 
@@ -30,9 +31,9 @@ const orderChecks = [
     text: "Tính cả đơn Giao hàng đã giao xong và chuyến Đi chung xe đã đến nơi trên FoxEco. BTC đối soát mã đơn hoặc mã chuyến, người tham gia và trạng thái hoàn tất, đồng thời loại bản ghi trùng, dữ liệu thử, bản nháp và giao dịch đã hủy.",
   },
   {
-    title: "Tính theo tuần hoàn tất",
+    title: "Tính theo đợt hoàn tất",
     Icon: CalendarDays,
-    text: "Dùng giờ giao xong hoặc giờ đến nơi, từ giờ mở đến trước giờ kết thúc tuần thi theo giờ Việt Nam. Đơn hoặc chuyến tạo trước đó được tính vào tuần hoàn tất.",
+    text: "Dùng giờ giao xong hoặc giờ đến nơi, từ giờ mở đến trước giờ kết thúc đợt thi theo giờ Việt Nam. Đơn hoặc chuyến tạo trước đó được tính vào đợt hoàn tất.",
   },
   {
     title: "Tính cho cả hai bên",
@@ -81,8 +82,8 @@ export default async function Minigame() {
 
     <section className="page-section eligible-orders" aria-labelledby="don-hop-le">
       <div className="section-heading">
-        <h2 id="don-hop-le">Cách xét Top đơn theo tuần</h2>
-        <p>BTC chốt số đơn sau mỗi tuần và công bố tên hiển thị, thứ hạng và số đơn hợp lệ.</p>
+        <h2 id="don-hop-le">Cách xét Top đơn theo đợt</h2>
+        <p>BTC cộng dồn số đơn trong cả đợt và chốt giải sau khi đợt kết thúc.</p>
       </div>
       <ol className="order-checks">
         {orderChecks.map(({ title, Icon, text }) => <li key={title}>
@@ -93,28 +94,28 @@ export default async function Minigame() {
     </section>
 
     <section className="page-section" aria-labelledby="lich-tuan">
-      <div className="section-heading"><h2 id="lich-tuan">Lịch 3 tuần</h2></div>
+      <div className="section-heading"><h2 id="lich-tuan">Lịch 3 đợt</h2><p>Mỗi đợt kéo dài từ 1 đến 2 tuần, theo lịch BTC công bố.</p></div>
       <div className="pilot-weeks">
         {pilotWeeks.map(week => {
           const round = rounds.find(item => item.pilot_week === week);
           const activity = weekActivities[week];
-          const topUrl = round && `/top-tuan?week=${currentWeek(new Date(round.starts_at))}`;
+          const topUrl = round && `/top-tuan?week=${roundTopKey(round)}`;
           return <article id={round?.id ?? `tuan-${week}`} data-week={week} key={week} className="surface round-detail pilot-week">
             <div className="round-top">
               {round ? <RoundBadge round={round} /> : <span className="status">Chờ công bố lịch</span>}
               <Gold amount={weeklyPrizeBudget} />
             </div>
-            <h3>Tuần {week}</h3>
+            <h3>Đợt {week}</h3>
             {round ? <RoundDate round={round} /> : <p className="muted">BTC sẽ cập nhật ngày bắt đầu và kết thúc.</p>}
             {round?.goal && <p className="multiline">{round.goal}</p>}
             <div className="week-item">
               <Trophy size={19} aria-hidden="true" />
               <div>
-                <h4>Giải Top tuần</h4>
+                <h4>Giải Top theo đợt</h4>
                 <p><strong>{topPrize.count} suất × {topPrize.gold} Gold</strong></p>
-                <p>Trao cho tối đa {topPrize.count} người có nhiều đơn hợp lệ đã hoàn tất nhất trong tuần.</p>
+                <p>Trao cho tối đa {topPrize.count} người có nhiều đơn hợp lệ đã hoàn tất nhất trong đợt.</p>
                 {round?.awards && <p className="multiline">{round.awards}</p>}
-                {topUrl && <Link href={topUrl} className="text-link">Xem Top tuần {week}<ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>}
+                {topUrl && <Link href={topUrl} className="text-link">Xem Top Đợt {week}<ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>}
               </div>
             </div>
             <div className="week-item">
@@ -123,7 +124,7 @@ export default async function Minigame() {
                 <h4>Giải Góp ý hay</h4>
                 <p><strong>{feedbackPrize.count} suất × {feedbackPrize.gold} Gold</strong></p>
                 <p>BTC chọn góp ý chân thật, có tình huống cụ thể và nêu điều hữu ích hoặc điểm cần cải thiện.</p>
-                {round?.survey_url ? <a href={`/khao-sat/${round.id}`} target="_blank" rel="noopener noreferrer" className="button outline">Góp ý tuần {week}</a>
+                {round?.survey_url ? <a href={`/khao-sat/${round.id}`} target="_blank" rel="noopener noreferrer" className="button outline">Góp ý Đợt {week}</a>
                   : <p className="muted">Biểu mẫu sẽ hiện khi BTC công bố.</p>}
                 {topUrl && round?.survey_results && <Link href={`${topUrl}#survey-results`} className="text-link">
                   Xem kết quả khảo sát<PendingNavigation />

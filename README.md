@@ -7,7 +7,7 @@ FoxEco là ứng dụng tương trợ nội bộ trên FoxPro, nơi đồng nghi
 
 ## Chạy thử trên máy
 
-Yêu cầu Node.js 22.15 trở lên. Khi chưa cấu hình Supabase, `npm run dev` tự dùng PostgreSQL nhúng PGlite, lưu dữ liệu trong `.local/`. Cơ sở dữ liệu demo mới có ba tuần mẫu. Tab **Top tuần** trong admin có nguồn đồng bộ giả khi chưa cấu hình Google Sheets.
+Yêu cầu Node.js 22.15 trở lên. Khi chưa cấu hình Supabase, `npm run dev` tự dùng PostgreSQL nhúng PGlite, lưu dữ liệu trong `.local/`. Cơ sở dữ liệu demo mới có ba đợt mẫu. Tab **Top theo đợt** trong admin có nguồn đồng bộ giả khi chưa cấu hình Google Sheets.
 
 ```bash
 npm ci
@@ -44,7 +44,7 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
    | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Cấu hình Supabase Auth cho BTC. |
    | `SUPABASE_SECRET_KEY` | Khóa máy chủ cho ảnh lưu trữ từ luồng dự thi cũ. |
    | `FOX_SESSION_SECRET` | Bí mật ngẫu nhiên ít nhất 32 ký tự, riêng từng môi trường và ổn định giữa các bản deploy. |
-   | `FOX_FPT_FORUM_HOSTS` | Danh sách hostname cho các link bài viết trong Top tuần, phân cách bằng dấu phẩy. |
+   | `FOX_FPT_FORUM_HOSTS` | Danh sách hostname cho các link bài viết trong bảng Top, phân cách bằng dấu phẩy. |
    | `FOX_GOOGLE_SHEET_ID`, `FOX_GOOGLE_SHEET_TAB` | ID giữa `/d/` và `/edit` trong URL Google Sheets và tên tab. |
    | `FOX_GOOGLE_SERVICE_ACCOUNT_EMAIL`, `FOX_GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | Email và khóa PEM của tài khoản chỉ có quyền Viewer trên Sheet. Dùng khóa nhiều dòng hoặc chuỗi chứa `\n`. |
    | `FOX_WEEKLY_TOP_SAMPLE` | Dùng `1` trên Vercel Preview để đồng bộ dữ liệu giả tích hợp sẵn. |
@@ -52,30 +52,30 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
    Các biến `DATABASE_URL`, `SUPABASE_SECRET_KEY`, `FOX_SESSION_SECRET` và khóa tài khoản Google lưu trong Environment Variables của Vercel. Thư mục `.local/` chứa ảnh và cơ sở dữ liệu demo được loại khỏi gói Vercel CLI. Biến `FOX_LOCAL_DEMO` chỉ dùng trên máy.
 
 5. Với Preview, dùng Supabase và dữ liệu mẫu riêng. Áp dụng các migration cho project Preview bằng Supabase CLI trước khi thử. Kiểm tra thể lệ có link nhóm, chuyển hướng URL cũ, chặn upload, bài công bố Khoảnh khắc, khảo sát Forms và việc giữ bản Top khi Sheet gặp lỗi.
-6. Vercel Production chạy các file mới trong `supabase/migrations/` theo thứ tự và ghi vào lịch sử migration của Supabase. Build dừng nếu bước này lỗi. Khi thêm migration mới, giữ tương thích với bản đang phục vụ vì SQL được áp dụng trước khi Vercel chuyển sang bản mới. BTC điền link nhóm trung tâm, kiểm tra quyền truy cập và đồng bộ Top tuần đầu. [Lịch sử migration Supabase](https://supabase.com/docs/guides/deployment/database-migrations)
+6. Vercel Production chạy các file mới trong `supabase/migrations/` theo thứ tự và ghi vào lịch sử migration của Supabase. Build dừng nếu bước này lỗi. Khi thêm migration mới, giữ tương thích với bản đang phục vụ vì SQL được áp dụng trước khi Vercel chuyển sang bản mới. BTC điền link nhóm trung tâm, kiểm tra quyền truy cập và đồng bộ bảng Top của đợt đầu. [Lịch sử migration Supabase](https://supabase.com/docs/guides/deployment/database-migrations)
 
 ## Quy trình BTC
 
-- Trong **Chiến dịch và lịch**, nhập thể lệ chung và link nhóm trung tâm một lần. Đặt lịch, ngân sách, chi tiết giải Top, link Forms và chi tiết hoạt động cho từng tuần. Website hiển thị Kahoot ở tuần 1, Lucky Draw ở tuần 2 và Đơn có BGĐ tham gia ở tuần 3. BTC có thể cập nhật điều kiện, lịch chơi và kết quả của hoạt động ngay trong tuần tương ứng.
-- Trong **Top tuần**, bấm **Đồng bộ Top tuần** sau khi cập nhật cột `published`. Mốc `week_start` dùng ngày thứ Hai của tuần lịch chứa ngày bắt đầu tuần thi. Để gỡ Top của một tuần, chọn tuần và bấm **Gỡ Top tuần này**. Tuần đã gỡ có thể đồng bộ lại qua **Công bố lại tuần này**.
-- BTC trao **Top tuần** và **Khảo sát nhận Gold** sau mỗi tuần. Nhập tên hiển thị và số Gold khảo sát đã đối soát vào tuần tương ứng trong **Chiến dịch và lịch**. Website hiển thị kết quả bên dưới bảng **Top tuần** khi tuần đã kết thúc. Microsoft Forms quản lý quyền trả lời. BTC giữ nội dung phản hồi trong Forms.
-- Trong **Công bố giải**, soạn một bài Khoảnh khắc cho cả chiến dịch. Nhập giải Gold, đối soát người nhận và chọn đưa giải vào bài. Website cho phép công bố một bài chung tại `/khoanh-khac` sau khi cả ba tuần kết thúc. BTC trao Gold qua quy trình chiến dịch.
+- Trong **Chiến dịch và lịch**, nhập thể lệ chung và link nhóm trung tâm một lần. Đặt lịch, ngân sách, chi tiết giải Top, link Forms và chi tiết hoạt động cho từng đợt. Mỗi đợt kéo dài 1–2 tuần. Website hiển thị Kahoot ở đợt 1, Lucky Draw ở đợt 2 và Đơn có BGĐ tham gia ở đợt 3. BTC có thể cập nhật điều kiện, lịch chơi và kết quả của hoạt động ngay trong đợt tương ứng.
+- Trong **Top theo đợt**, BTC có thể cập nhật Google Sheets và bấm **Đồng bộ Top theo đợt** mỗi ngày. Giữ cùng mốc `week_start` trong suốt đợt và đánh dấu `published` cho các dòng muốn hiển thị. Website hiện thời điểm đồng bộ gần nhất. Để gỡ một bảng đã công bố, chọn đợt rồi bấm **Gỡ bảng Top**. Dùng **Công bố lại bảng Top** để khôi phục.
+- BTC trao **Top theo đợt** và **Khảo sát nhận Gold** sau mỗi đợt. Nhập tên hiển thị và số Gold khảo sát đã đối soát vào đợt tương ứng trong **Chiến dịch và lịch**. Website hiển thị kết quả bên dưới bảng **Top theo đợt** khi đợt đã kết thúc. Microsoft Forms quản lý quyền trả lời. BTC giữ nội dung phản hồi trong Forms.
+- Trong **Công bố giải**, soạn một bài Khoảnh khắc cho cả chiến dịch. Nhập giải Gold, đối soát người nhận và chọn đưa giải vào bài. Website cho phép công bố một bài chung tại `/khoanh-khac` sau khi cả ba đợt kết thúc. BTC trao Gold qua quy trình chiến dịch.
 - Trong **Tổng quan**, đối chiếu lượt xem và lượt bấm với phản hồi Forms và số giao dịch trong báo cáo FoxEco được phép. Dữ liệu dự thi cũ được lưu trữ. Lệnh `npm run maintenance:cleanup` chỉ dọn số liệu giới hạn yêu cầu đã cũ.
 
 ### Cách chốt giải
 
-- Mỗi tuần có **13 suất, tổng 1.300 Gold**. BTC trao giải Top cho tối đa 5 người có nhiều đơn hợp lệ đã hoàn tất nhất, chọn 3 phản hồi có tình huống và góp ý cụ thể từ Forms, rồi đối soát 5 suất của hoạt động tuần. Mỗi suất là 100 Gold.
-- Đối soát Top từ dữ liệu FoxEco. Lấy cả đơn Giao hàng đã giao xong và chuyến Đi chung xe đã đến nơi, tính từ giờ mở đến trước giờ kết thúc tuần theo giờ Việt Nam. Loại bản ghi trùng, dữ liệu thử, bản nháp và giao dịch đã hủy. Mỗi đơn hoặc chuyến ghi nhận một lượt cho người giúp và một lượt cho người được giúp. Dùng loại giao dịch, mã đơn hoặc mã chuyến và mã nhân viên để gộp đúng người và loại trùng.
+- Mỗi đợt có **13 suất, tổng 1.300 Gold**. BTC trao giải Top cho tối đa 5 người có nhiều đơn hợp lệ đã hoàn tất nhất, chọn 3 phản hồi có tình huống và góp ý cụ thể từ Forms, rồi đối soát 5 suất của hoạt động của đợt. Mỗi suất là 100 Gold.
+- Đối soát Top từ dữ liệu FoxEco. Lấy cả đơn Giao hàng đã giao xong và chuyến Đi chung xe đã đến nơi, tính từ giờ mở đến trước giờ kết thúc đợt theo giờ Việt Nam. Loại bản ghi trùng, dữ liệu thử, bản nháp và giao dịch đã hủy. Mỗi đơn hoặc chuyến ghi nhận một lượt cho người giúp và một lượt cho người được giúp. Dùng loại giao dịch, mã đơn hoặc mã chuyến và mã nhân viên để gộp đúng người và loại trùng.
 - Sắp từ số đơn nhiều đến ít. Nếu bằng số đơn, ưu tiên người hoàn tất đơn hợp lệ cuối cùng sớm hơn. Nếu mốc này trùng nhau, BTC bốc thăm trong nhóm đồng hạng và lưu kết quả. Công bố tên hiển thị, hạng và số đơn qua Sheet. Giữ mã đơn, mã nhân viên và thời điểm đối soát trong dữ liệu nội bộ.
-- Tuần 1 dùng bảng xếp hạng Kahoot đã đối soát. Tuần 2 chốt danh sách đủ điều kiện trước khi bốc thăm. Tuần 3 xác minh đơn có BGĐ tham gia. BTC công bố điều kiện vào danh sách Lucky Draw và tiêu chí đơn hợp lệ trước khi mở tuần tương ứng. Nếu có hơn 5 đơn hợp lệ, BTC công bố trước cách chọn 5 suất.
-- Khi tuần 3 kết thúc, lưu số bình chọn trên diễn đàn để đối soát **1 giải bình chọn 200 Gold**. BTC chọn **3 câu chuyện hay nhất, mỗi giải 300 Gold**. Công bố chung 4 suất trong một bài. Quỹ Khoảnh khắc là **1.100 Gold** cấp cho cả chiến dịch.
+- Đợt 1 dùng bảng xếp hạng Kahoot đã đối soát. Đợt 2 chốt danh sách đủ điều kiện trước khi bốc thăm. Đợt 3 xác minh đơn có BGĐ tham gia. BTC công bố điều kiện vào danh sách Lucky Draw và tiêu chí đơn hợp lệ trước khi mở đợt tương ứng. Nếu có hơn 5 đơn hợp lệ, BTC công bố trước cách chọn 5 suất.
+- Khi đợt 3 kết thúc, lưu số bình chọn trên diễn đàn để đối soát **1 giải bình chọn 200 Gold**. BTC chọn **3 câu chuyện hay nhất, mỗi giải 300 Gold**. Công bố chung 4 suất trong một bài. Quỹ Khoảnh khắc là **1.100 Gold** cấp cho cả chiến dịch.
 - Trước khi công bố, đối chiếu 43 suất với tổng 5.000 Gold. Khi có đồng hạng hoặc một người đủ điều kiện nhiều hạng mục, áp dụng quy tắc BTC đã công bố. Lưu nguồn đối soát cùng danh sách người nhận để dùng khi trao Gold.
 
-## Sheet mẫu cho Top tuần
+## Sheet mẫu cho Top theo đợt
 
 Dùng Google Sheets riêng tư. Bật Google Sheets API trong project Google Cloud của tài khoản đọc và chia sẻ từng file ở mức **Viewer** cho email tài khoản đọc. Để mặc định quyền truy cập chung là **Restricted**. Chuyển file Excel thành Google Sheets trước khi cấu hình. [Google Sheets API](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get)
 
-Dán dữ liệu giả dưới đây từ ô A1 rồi thay bằng kết quả đối soát. Dùng ngày thứ Hai của tuần lịch chứa ngày bắt đầu tuần thi theo giờ Việt Nam cho `week_start`. Hạng liên tiếp từ 1. `valid_orders` là tổng số đơn Giao hàng và chuyến Đi chung xe hợp lệ của mỗi người, nhập số nguyên dương và xếp giảm dần. Dùng checkbox hoặc TRUE/FALSE cho `published`. Các tuần xếp hạng bài trước đây vẫn đọc được với các cột `title`, `forum_post_url` và `score`. Nếu dùng chung một tab, giữ tiêu đề trong cột A–H và điền `valid_orders` cho các dòng Top đơn.
+Dán dữ liệu giả dưới đây từ ô A1 rồi thay bằng kết quả đối soát. Dùng ngày thứ Hai của tuần lịch chứa ngày bắt đầu đợt theo giờ Việt Nam cho `week_start`. Ví dụ, đợt bắt đầu ngày 02/12/2026 và kéo dài sang tuần tiếp theo vẫn dùng `2026-11-30` cho mọi lần đồng bộ. Hạng liên tiếp từ 1. `valid_orders` là tổng số đơn Giao hàng và chuyến Đi chung xe hợp lệ của mỗi người tính từ đầu đợt, nhập số nguyên dương và xếp giảm dần. Dùng checkbox hoặc TRUE/FALSE cho `published`. Các tuần xếp hạng bài trước đây vẫn đọc được với các cột `title`, `forum_post_url` và `score`. Nếu dùng chung một tab, giữ tiêu đề trong cột A–H và điền `valid_orders` cho các dòng Top đơn.
 
 ```tsv
 week_start	rank	display_name	valid_orders	published
@@ -84,7 +84,7 @@ week_start	rank	display_name	valid_orders	published
 2026-11-30	3	An (mẫu)	5	FALSE
 ```
 
-Minh họa và ảnh được tạo bằng ImageGen. Trang chủ dùng `public/foxeco-mascot-ride.webp`, `public/foxeco-parcel.webp` và `public/foxeco-scooter.webp`. Trang hướng dẫn dùng ảnh đồng nghiệp `public/foxeco-hero.webp`.
+Favicon dùng ảnh hai chú cáo do BTC cung cấp. Các ảnh minh họa được tạo bằng ImageGen. Trang chủ dùng `public/foxeco-mascot-ride.webp`, `public/foxeco-parcel.webp` và `public/foxeco-scooter.webp`. Trang hướng dẫn dùng ảnh đồng nghiệp `public/foxeco-hero.webp`.
 
 <details>
 <summary>Prompt tạo ảnh và minh họa</summary>

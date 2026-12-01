@@ -13,7 +13,7 @@ export function MinigameRules({ rules, groupUrl }: { rules: string; groupUrl?: s
   return <section className="page-section rules-article" aria-labelledby="the-le">
     <div className="rules-heading">
       <span className="feature-icon" aria-hidden="true"><BookOpen size={23} /></span>
-      <h2 id="the-le">Thể lệ chung cho cả 3 tuần</h2>
+      <h2 id="the-le">Thể lệ chung cho cả 3 đợt</h2>
     </div>
     <div className="rules-grid">
       {sections.map(({ title, paragraphs }, index) => {

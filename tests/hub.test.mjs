@@ -27,6 +27,7 @@ const { database } = await import("../src/lib/db.ts");
 const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, recordEvent } = await import("../src/lib/content.ts");
 const { deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
 const { forumUrl, sampleForumHost } = await import("../src/lib/forum.ts");
+const { roundTopKey, topPeriods } = await import("../src/lib/top-periods.ts");
 const { parseWeeklySheet } = await import("../src/lib/weekly-sheet.ts");
 const { getWeeklyTop, syncWeeklyTop, topWeeks, withdrawWeeklyTop } = await import("../src/lib/weekly-top.ts");
 const db = database();
@@ -74,6 +75,23 @@ test("Quy tắc đầu tuần theo giờ Việt Nam", () => {
   assert.equal(currentWeek(new Date("2026-11-29T17:00:00.000Z")), "2026-11-30");
   assert.equal(validWeek("2026-02-30"), null);
   assert.equal(validWeek("2026-11-30"), "2026-11-30");
+});
+
+test("Leaderboard keeps one key through a two-week round and preserves archives", () => {
+  const scheduled = {
+    ...round, pilot_week: 1, starts_at: new Date("2026-11-30T08:00:00+07:00"),
+    ends_at: new Date("2026-12-14T08:00:00+07:00"),
+  };
+  const secondWeek = new Date("2026-12-09T12:00:00+07:00");
+  assert.equal(roundTopKey(scheduled), "2026-11-30");
+  const archive = "2026-11-23";
+  const periods = topPeriods([scheduled], [archive], null, secondWeek);
+  assert.equal(periods.key, "2026-11-30");
+  assert.equal(periods.round, scheduled);
+  assert.deepEqual(periods.options.map(option => option.value), ["2026-11-30", archive]);
+  assert.equal(periods.options[0].label, "Đợt 1 · 30/11/2026 – 14/12/2026");
+  assert.equal(topPeriods([scheduled], [archive], archive, secondWeek).key, archive);
+  assert.equal(topPeriods([], [], null, secondWeek).key, null);
 });
 
 test("Campaign rules keep the introductory copy and paragraphs with their authored headings", () => {
@@ -235,22 +253,22 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
   const schedule = await getRounds();
   assert.deepEqual(schedule.map(item => item.pilot_week), [1, 2, 3]);
   const weekForm = form({
-    id: seededRound, pilot_week: 1, name: "Tuần 1", budget: 1300,
+    id: seededRound, pilot_week: 1, name: "Đợt 1", budget: 1300,
     start: asLocalInput(round.starts_at), end: asLocalInput(round.ends_at),
     goal: "", announcement: "Kahoot", survey: "https://forms.office.com/r/demo",
-    awards: "Giải Top tuần 1\nCơ cấu giải do BTC công bố",
+    awards: "Giải Top đợt 1\nCơ cấu giải do BTC công bố",
     survey_results: "Người nhận mẫu · 100 Gold", published: "on",
   });
   await saveRound(weekForm, demoAdminId);
   const overBudgetWeek = form(Object.fromEntries(weekForm));
   overBudgetWeek.set("budget", "1400");
   await assert.rejects(saveRound(overBudgetWeek, demoAdminId), /quỹ Khoảnh khắc vượt quỹ chiến dịch/);
-  assert.equal((await getRounds())[0].awards, "Giải Top tuần 1\nCơ cấu giải do BTC công bố");
+  assert.equal((await getRounds())[0].awards, "Giải Top đợt 1\nCơ cấu giải do BTC công bố");
   assert.equal((await getRounds())[0].survey_results, "");
   assert.equal((await getRounds(true))[0].survey_results, "Người nhận mẫu · 100 Gold");
   const duplicate = form(Object.fromEntries(weekForm));
   duplicate.delete("id");
-  await assert.rejects(saveRound(duplicate, demoAdminId), /trùng với tuần 1/);
+  await assert.rejects(saveRound(duplicate, demoAdminId), /trùng với đợt 1/);
 
   const roundForm = form({
     name: "Đợt nháp thử", budget: 0, start: "2031-01-01T08:00", end: "2031-01-09T08:00",
@@ -273,14 +291,28 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
 
   const group = form({
     title: "FoxEco", summary: "Minigame ISC", status: "published", budget: 5000,
-    shared_rules: "Thể lệ dùng cho cả 3 tuần.",
+    shared_rules: "Thể lệ dùng cho cả 3 đợt.",
     participation_group_url: "http://group.example.test/foxeco",
   });
   await assert.rejects(saveCampaign(group, demoAdminId), /HTTPS/);
   group.set("participation_group_url", "https://group.example.test/central");
   await saveCampaign(group, demoAdminId);
   assert.equal((await getCampaign()).participation_group_url, "https://group.example.test/central");
-  assert.equal((await getCampaign()).shared_rules, "Thể lệ dùng cho cả 3 tuần.");
+  assert.equal((await getCampaign()).shared_rules, "Thể lệ dùng cho cả 3 đợt.");
+
+  const third = schedule[2];
+  const startsAt = new Date(third.starts_at);
+  const fourteenDays = 14 * 24 * 3_600_000;
+  const longRound = form({
+    id: third.id, pilot_week: 3, name: "Đợt 3", budget: 1300, published: "on",
+    goal: "", announcement: "", survey: "",
+    start: asLocalInput(startsAt), end: asLocalInput(new Date(startsAt.valueOf() + fourteenDays)),
+  });
+  await saveRound(longRound, demoAdminId);
+  const extended = (await getRounds())[2];
+  assert.equal(new Date(extended.ends_at) - new Date(extended.starts_at), fourteenDays);
+  longRound.set("end", asLocalInput(new Date(startsAt.valueOf() + fourteenDays + 60_000)));
+  await assert.rejects(saveRound(longRound, demoAdminId), /tối đa 14 ngày/);
 
   const article = form({ title: "Kết quả Khoảnh khắc", body: "", published: "on" });
   await assert.rejects(saveAwardsArticle(article, demoAdminId), /Thêm nội dung bài viết/);
@@ -291,7 +323,7 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
   assert.equal((await getResults())[0].gold_amount, 200);
   assert.equal((await getCampaign()).awards_article_published_at, null);
   article.set("body", "Chúc mừng các đồng nghiệp đạt giải!");
-  await assert.rejects(saveAwardsArticle(article, demoAdminId), /cả 3 tuần kết thúc/);
+  await assert.rejects(saveAwardsArticle(article, demoAdminId), /cả 3 đợt kết thúc/);
   await db.query(`
     update foxeco.rounds set starts_at = starts_at - interval '30 days', ends_at = ends_at - interval '30 days'
     where pilot_week is not null`);

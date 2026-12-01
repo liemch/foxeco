@@ -21,7 +21,7 @@ function AwaitingAwards() {
       </div>)}
     </section>
     <div className="page-section"><Empty icon={Trophy}>
-      <p>BTC công bố giải Khoảnh khắc một lần, sau khi cả 3 tuần minigame kết thúc.</p>
+      <p>BTC công bố giải Khoảnh khắc một lần, sau khi cả 3 đợt minigame kết thúc.</p>
       <Link href="/minigame#the-le" className="text-link">Xem cách chia sẻ câu chuyện <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>
     </Empty></div>
   </div>;

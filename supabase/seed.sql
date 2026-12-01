@@ -1,5 +1,5 @@
 update foxeco.campaigns set status = 'published', participation_group_url = 'https://group.example.test/foxeco',
-  shared_rules = 'Chia sẻ câu chuyện giao hàng hoặc đi chung xe. Theo dõi hướng dẫn của BTC trong nhóm trung tâm và góp ý chân thật qua khảo sát của từng tuần.'
+  shared_rules = 'Chia sẻ câu chuyện giao hàng hoặc đi chung xe. Theo dõi hướng dẫn của BTC trong nhóm trung tâm và góp ý chân thật qua khảo sát của từng đợt.'
 where id = '76d1eca0-8f42-4d08-ac30-39865dfa27a1';
 
 insert into foxeco.admin_users (user_id)
@@ -12,7 +12,7 @@ with today as (
 insert into foxeco.rounds
   (id, campaign_id, name, pilot_week, starts_at, ends_at, gold_budget, published_at, survey_url)
 select
-  data.id::uuid, '76d1eca0-8f42-4d08-ac30-39865dfa27a1', 'Tuần ' || data.n, data.n,
+  data.id::uuid, '76d1eca0-8f42-4d08-ac30-39865dfa27a1', 'Đợt ' || data.n, data.n,
   today.monday + make_interval(days => (data.n - 1) * 7),
   today.monday + make_interval(days => data.n * 7),
   data.budget, clock_timestamp(),

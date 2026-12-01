@@ -77,7 +77,7 @@ export function parseWeeklySheet(values: unknown) {
     if (hasValue(rawScore) && score == null) throw invalid("score");
 
     const entries = weeks.get(week) ?? new Map<number, TopEntry>();
-    if (entries.has(rank)) throw new UserError(`Dòng ${index + 2}: trùng hạng ${rank} trong tuần ${week}.`);
+    if (entries.has(rank)) throw new UserError(`Dòng ${index + 2}: trùng hạng ${rank} cho mốc ${week}.`);
     const entry: TopEntry = { rank, title: title ?? displayName, display_name: displayName, forum_post_url: url, score };
     if (validOrders != null) entry.valid_orders = validOrders;
     entries.set(rank, entry);
@@ -90,7 +90,7 @@ export function parseWeeklySheet(values: unknown) {
       for (const [index, entry] of sorted.entries()) {
         const previous = sorted[index - 1]?.valid_orders;
         if (entry.valid_orders == null || entry.rank !== index + 1 || (previous != null && previous < entry.valid_orders)) {
-          throw new UserError(`Tuần ${week}: Top đơn cần đủ số đơn hợp lệ, hạng liên tiếp từ 1 và số đơn xếp từ nhiều đến ít.`);
+          throw new UserError(`Mốc ${week}: Top đơn cần đủ số đơn hợp lệ, hạng liên tiếp từ 1 và số đơn xếp từ nhiều đến ít.`);
         }
       }
     }
@@ -143,15 +143,15 @@ async function accessToken(email: string, key: string) {
   return result.access_token;
 }
 
-export async function readWeeklySheet() {
+export async function readWeeklySheet(sample?: { key: string; firstKey: string }) {
   if (usesSampleTop()) {
-    const week = currentWeek();
+    const week = sample?.key ?? currentWeek();
     return [
       [...columns],
       [week, 2, "", "Nam (mẫu)", "", "", true, 8],
       [week, 1, "", "Linh (mẫu)", "", "", true, 12],
       [week, 3, "Bài nháp dùng để kiểm thử", "An (mẫu)", "", null, false],
-      [dateAfter(week, -7), 1, "Hẹn nhau ở sảnh", "An (mẫu)", `https://${sampleForumHost}/bai/3`, 8, true],
+      [dateAfter(sample?.firstKey ?? week, -7), 1, "Hẹn nhau ở sảnh", "An (mẫu)", `https://${sampleForumHost}/bai/3`, 8, true],
     ];
   }
   const id = process.env.FOX_GOOGLE_SHEET_ID?.trim();
@@ -159,7 +159,7 @@ export async function readWeeklySheet() {
   const email = process.env.FOX_GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim();
   const key = process.env.FOX_GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY?.trim();
   if (!id || !/^[\w-]+$/.test(id) || !tab || !email || !key) {
-    throw new UserError("Chưa cấu hình đầy đủ Google Sheets cho Top tuần.");
+    throw new UserError("Chưa cấu hình đầy đủ Google Sheets cho Top theo đợt.");
   }
   const token = await accessToken(email, key);
   const range = "'" + tab.replaceAll("'", "''") + "'!A:H";

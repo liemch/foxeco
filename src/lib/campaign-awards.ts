@@ -9,11 +9,11 @@ export const weekActivities = {
   },
   2: {
     title: "Lucky Draw",
-    selection: "BTC bốc thăm 5 người từ danh sách đủ điều kiện của tuần 2. Điều kiện tham gia sẽ được công bố trước khi tuần bắt đầu.",
+    selection: "BTC bốc thăm 5 người từ danh sách đủ điều kiện của đợt 2. Điều kiện tham gia sẽ được công bố trước khi đợt bắt đầu.",
   },
   3: {
     title: "Đơn có BGĐ tham gia",
-    selection: "BTC xác minh đơn Giao hàng và chuyến Đi chung xe có Ban Giám đốc tham gia để xét 5 suất. Điều kiện và cách chọn sẽ được công bố trước khi tuần bắt đầu.",
+    selection: "BTC xác minh đơn Giao hàng và chuyến Đi chung xe có Ban Giám đốc tham gia để xét 5 suất. Điều kiện và cách chọn sẽ được công bố trước khi đợt bắt đầu.",
   },
 } as const;
 
@@ -22,7 +22,7 @@ export const momentPrizes = [
     title: "Bài có lượt bình chọn cao nhất",
     count: 1,
     gold: 200,
-    selection: "BTC ghi nhận lượt bình chọn trên diễn đàn lúc kết thúc tuần 3 và đối soát trước khi công bố.",
+    selection: "BTC ghi nhận lượt bình chọn trên diễn đàn lúc kết thúc đợt 3 và đối soát trước khi công bố.",
   },
   {
     title: "Câu chuyện hay nhất do BTC chọn",

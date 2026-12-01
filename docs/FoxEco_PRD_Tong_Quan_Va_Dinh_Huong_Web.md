@@ -1,11 +1,11 @@
 # PRD tổng quan FoxEco và định hướng website
 
-FoxEco là ứng dụng tương trợ nội bộ cho CBNV FPT Telecom. Hai trải nghiệm chính là **Giao hàng** và **Đi chung xe**. **FoxEco Đồng Hành** là website độc lập để giới thiệu hai tính năng và theo dõi minigame tại ISC. Người xem thể lệ, Khoảnh khắc và Top tuần truy cập website trực tiếp. Người thực hiện giao dịch đăng nhập FoxPro bằng SSO nội bộ, còn BTC dùng tài khoản quản trị đã được cấp để cập nhật website.
+FoxEco là ứng dụng tương trợ nội bộ cho CBNV FPT Telecom. Hai trải nghiệm chính là **Giao hàng** và **Đi chung xe**. **FoxEco Đồng Hành** là website độc lập để giới thiệu hai tính năng và theo dõi minigame tại ISC. Người xem thể lệ, Khoảnh khắc và Top theo đợt truy cập website trực tiếp. Người thực hiện giao dịch đăng nhập FoxPro bằng SSO nội bộ, còn BTC dùng tài khoản quản trị đã được cấp để cập nhật website.
 
 ## Tài liệu yêu cầu
 
 - **Ứng dụng.** `FoxEco v1.1_PRD v1.0 - Di Chung Xe.docx`, phần 1–5 về mục tiêu, đối tượng và quy trình, phần 6–8 về yêu cầu và tiêu chí, phần 9 và 11 về chất lượng và nghiệm thu. Bản Word gốc được lưu cùng tài liệu dự án ngoài repo.
-- **Website.** [CR-01](FoxEco_CR-01_Dien_Dan_FPT_Top_Tuan.md) quy định luồng minigame hiện hành, bao gồm thể lệ, nhóm trung tâm, khảo sát, bài công bố Khoảnh khắc và Top tuần. Dùng PRD ứng dụng để viết nội dung hướng dẫn, và dùng CR-01 cho quy trình của website.
+- **Website.** [CR-01](FoxEco_CR-01_Dien_Dan_FPT_Top_Tuan.md) quy định luồng minigame hiện hành, bao gồm thể lệ, nhóm trung tâm, khảo sát, bài công bố Khoảnh khắc và Top theo đợt. Dùng PRD ứng dụng để viết nội dung hướng dẫn, và dùng CR-01 cho quy trình của website.
 
 ## Ai sử dụng FoxEco
 
@@ -14,8 +14,8 @@ FoxEco là ứng dụng tương trợ nội bộ cho CBNV FPT Telecom. Hai trả
 | Người cần đi nhờ | Tìm đồng nghiệp cùng tuyến và hẹn giờ đón | Đi chung xe → Tôi cần đi nhờ, hoặc tìm tin nhận chở trong Bảng tin |
 | Người nhận chở | Chia sẻ chỗ trống trên tuyến thường đi và chọn người đi cùng | Đi chung xe → Tôi nhận chở đồng nghiệp, hoặc tìm tin cần đi nhờ trong Bảng tin |
 | Người gửi hàng hoặc nhận giao | Nhờ mang giúp kiện hàng hoặc nhận giao trên tuyến phù hợp | Giao hàng → Tôi cần gửi hàng hoặc Tôi nhận giao hàng |
-| Người tham gia minigame | Tìm thể lệ, mở nhóm, theo dõi Top tuần và kết quả | Trang Minigame, Top tuần và Khoảnh khắc trên website |
-| BTC | Điều hành đợt thi, đồng bộ Top tuần và công bố giải | Trang quản trị website |
+| Người tham gia minigame | Tìm thể lệ, mở nhóm, theo dõi Top theo đợt và kết quả | Trang Minigame, Top theo đợt và Khoảnh khắc trên website |
+| BTC | Điều hành đợt thi, đồng bộ Top theo đợt và công bố giải | Trang quản trị website |
 
 ## Hành trình đi chung xe trong FoxPro
 
@@ -44,10 +44,10 @@ Các trạng thái chính của tin gồm `OPEN`, `MATCHED`, `CLOSED`, `CANCELLE
 | `/huong-dan` | Giới thiệu FoxEco và dẫn đến hai trang chi tiết | Mỗi thẻ mở đúng trang chi tiết, cả ở trang chủ lẫn trang giới thiệu |
 | `/huong-dan/giao-hang` | Giới thiệu gửi hàng, nhận giao và giao nhận | Nêu hai vai trò và các bước giao nhận |
 | `/huong-dan/di-chung-xe` | Giới thiệu đi nhờ và nhận chở | Nêu hai vai trò, bước gửi yêu cầu và điều kiện chia sẻ thông tin liên hệ |
-| `/minigame` | Hiển thị lịch ba tuần, thể lệ chung, khảo sát theo tuần, nhóm trung tâm và hoạt động phụ | Tuần 1 có Kahoot Cùng nhau hiểu về FoxEco. Tuần 2 và 3 hiển thị chờ công bố hoạt động. Lịch và biểu mẫu hiển thị khi BTC công bố |
-| `/top-tuan` | Hiển thị Top và kết quả khảo sát theo tuần | BTC trao giải hai hạng mục sau mỗi tuần. Khi nguồn đồng bộ lỗi, trang tiếp tục hiển thị bản Top đã công bố |
-| `/khoanh-khac` | Hiển thị một bài công bố giải cho cả chiến dịch | Công bố sau khi cả ba tuần kết thúc. URL nộp bài trước CR-01 chuyển về trang minigame hoặc tuần liên quan |
-| `/admin` | BTC quản lý chiến dịch, thể lệ, đồng bộ Top tuần và công bố giải | Chỉ tài khoản BTC có quyền vận hành. Nhãn và tiêu đề theo thương hiệu mới |
+| `/minigame` | Hiển thị lịch ba đợt, mỗi đợt từ một đến hai tuần, thể lệ chung, khảo sát theo đợt, nhóm trung tâm và hoạt động phụ | Đợt 1 có Kahoot Cùng nhau hiểu về FoxEco, đợt 2 có Lucky Draw và đợt 3 có Đơn có BGĐ tham gia. Lịch và biểu mẫu hiển thị khi BTC công bố |
+| `/top-tuan` | Hiển thị Top và kết quả khảo sát theo đợt | BTC có thể đồng bộ Google Sheets hằng ngày. Số đơn cộng dồn trong cả đợt và giải được chốt khi đợt kết thúc. Khi nguồn đồng bộ lỗi, trang tiếp tục hiển thị bản Top đã công bố |
+| `/khoanh-khac` | Hiển thị một bài công bố giải cho cả chiến dịch | Công bố sau khi cả ba đợt kết thúc. URL nộp bài trước CR-01 chuyển về trang minigame hoặc đợt liên quan |
+| `/admin` | BTC quản lý chiến dịch, thể lệ, đồng bộ Top theo đợt và công bố giải | Chỉ tài khoản BTC có quyền vận hành. Nhãn và tiêu đề theo thương hiệu mới |
 
 ## Đo hiệu quả pilot
 

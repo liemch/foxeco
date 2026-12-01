@@ -7,7 +7,7 @@ import { BookOpen, Menu, PawPrint, X } from "lucide-react";
 import { brandAccent, siteName } from "@/lib/brand";
 
 const links = [
-  ["/", "Trang chủ"], ["/minigame", "Minigame"], ["/khoanh-khac", "Khoảnh khắc"], ["/top-tuan", "Top tuần"],
+  ["/", "Trang chủ"], ["/minigame", "Minigame"], ["/khoanh-khac", "Khoảnh khắc"], ["/top-tuan", "Top theo đợt"],
 ] as const;
 
 export function PendingNavigation() {

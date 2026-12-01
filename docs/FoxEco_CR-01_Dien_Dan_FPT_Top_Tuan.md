@@ -10,7 +10,7 @@ CR này cập nhật kế hoạch `FoxEco_Plan_Web_Pilot.md`. Hub hiển thị l
 
 ## Nguồn Top tuần
 
-Chiến dịch ba tuần dùng [cơ chế Top đơn hợp lệ và Sheet Top đơn](../README.md#cách-chốt-giải). Đặc tả bên dưới vẫn áp dụng cho lịch sử xếp hạng bài viết.
+Chiến dịch ba đợt dùng [cơ chế Top đơn hợp lệ và Sheet Top đơn](../README.md#cách-chốt-giải). Đặc tả bên dưới vẫn áp dụng cho lịch sử xếp hạng bài viết.
 
 Mặc định danh sách trên Google Drive là **Google Sheets** do BTC quản lý; nếu hiện là Excel, thống nhất chuyển thành Google Sheets trước khi triển khai. Hub chỉ hiển thị danh sách được BTC công bố, không tự tính điểm từ lượt tim, không đọc diễn đàn, không suy ra người nhận Gold từ Top tuần.
 

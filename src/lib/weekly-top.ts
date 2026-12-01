@@ -1,5 +1,8 @@
 import { UserError } from "./config";
+import { getRounds } from "./content";
 import { database, type Query } from "./db";
+import { usesSampleTop } from "./forum";
+import { roundTopKey, topPeriods } from "./top-periods";
 import { parseWeeklySheet, readWeeklySheet, type TopEntry } from "./weekly-sheet";
 
 type TopSnapshot = { week_start: string; entries: TopEntry[]; updated_at: Date; withdrawn_at: Date | null };
@@ -23,16 +26,22 @@ async function changeTop<T>(run: (query: Query) => Promise<T>) {
     // Serialize Sheet reads with publishing and withdrawal so an older read cannot overwrite a later action.
     const [lock] = await query<{ acquired: boolean }>(
       "select pg_try_advisory_xact_lock(hashtext('foxeco.forum_weekly_top')) acquired");
-    if (!lock.acquired) throw new UserError("Top tuần đang được cập nhật. Vui lòng thử lại sau.");
+    if (!lock.acquired) throw new UserError("Bảng Top đang được cập nhật. Vui lòng thử lại sau.");
     return run(query);
   });
 }
 
 export async function syncWeeklyTop(actor: string, restoreWeek?: string) {
   return changeTop(async query => {
-    const weeks = parseWeeklySheet(await readWeeklySheet());
+    let sample: { key: string; firstKey: string } | undefined;
+    if (usesSampleTop()) {
+      const rounds = await getRounds(false, query);
+      const { key } = topPeriods(rounds, [], null);
+      if (key && rounds[0]) sample = { key, firstKey: roundTopKey(rounds[0]) };
+    }
+    const weeks = parseWeeklySheet(await readWeeklySheet(sample));
     if (restoreWeek && !weeks.has(restoreWeek)) {
-      throw new UserError("Tuần này chưa có dòng published = TRUE trong Google Sheets.");
+      throw new UserError("Đợt này chưa có dòng published = TRUE trong Google Sheets.");
     }
     const [updated] = await query<{ count: number }>(`
       with saved as (
@@ -57,6 +66,6 @@ export async function withdrawWeeklyTop(week: string, actor: string) {
     const [row] = await query(`
       update foxeco.forum_weekly_top set withdrawn_at=statement_timestamp(), withdrawn_by=$2
       where week_start=$1 and withdrawn_at is null returning week_start`, [week, actor]);
-    if (!row) throw new UserError("Tuần này chưa có Top đang công bố.");
+    if (!row) throw new UserError("Đợt này chưa có Top đang công bố.");
   });
 }

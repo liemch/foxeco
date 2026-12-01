@@ -4,39 +4,35 @@ import { CalendarDays, ClipboardList, ExternalLink, Trophy } from "lucide-react"
 import { PendingNavigation } from "@/components/nav";
 import { Empty, PageHeading } from "@/components/ui";
 import { topPrize } from "@/lib/campaign-awards";
-import { currentWeek, formatDate, validWeek, weekLabel } from "@/lib/config";
+import { formatDate, validWeek } from "@/lib/config";
 import { getRounds } from "@/lib/content";
 import { forumUrl } from "@/lib/forum";
+import { topPeriods } from "@/lib/top-periods";
 import { getWeeklyTop, topWeeks } from "@/lib/weekly-top";
 
-export const metadata: Metadata = { title: "Top tuần" };
+export const metadata: Metadata = { title: "Top theo đợt" };
 export const dynamic = "force-dynamic";
 
 export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan">) {
-  const current = currentWeek();
   const param = (await searchParams).week;
   const chosen = validWeek(typeof param === "string" ? param : undefined);
   const [saved, rounds] = await Promise.all([topWeeks(), getRounds()]);
-  const schedule = rounds.map(round => ({ round, week: currentWeek(new Date(round.starts_at)) }));
-  const surveyWeeks = schedule.filter(({ round }) => round.survey_results);
-  const latest = [...saved, ...surveyWeeks.map(item => item.week)].sort().at(-1);
-  const week = chosen ?? latest ?? current;
-  const top = await getWeeklyTop(week);
-  const weeks = [...new Set([current, week, ...saved, ...schedule.map(item => item.week)])].sort().reverse();
-  const surveyResults = surveyWeeks.filter(item => item.week === week);
+  const { key, options, round } = topPeriods(rounds, saved, chosen);
+  const top = key ? await getWeeklyTop(key) : null;
 
   return <div className="shell page narrow">
-    <PageHeading icon={Trophy} tone="sun" title="Top tuần FoxEco"
-      description={`Mỗi tuần, tối đa ${topPrize.count} người có nhiều đơn hợp lệ nhất nhận ${topPrize.gold} Gold mỗi suất. Đơn gồm cả Giao hàng đã giao xong và Đi chung xe đã đến nơi, tính cho người giúp lẫn người được giúp.`} />
+    <PageHeading icon={Trophy} tone="sun" title="Top theo đợt"
+      description={`Mỗi đợt, tối đa ${topPrize.count} người có nhiều đơn hợp lệ nhất nhận ${topPrize.gold} Gold mỗi suất. Đơn gồm cả Giao hàng đã giao xong và Đi chung xe đã đến nơi, tính cho người giúp lẫn người được giúp.`} />
+    <p className="top-rule-link muted">BTC có thể cập nhật bảng Top hằng ngày bằng cách đồng bộ Google Sheets. Số đơn được cộng dồn trong cả đợt và BTC chốt giải khi đợt kết thúc.</p>
     <p className="top-rule-link"><Link href="/minigame#don-hop-le" className="text-link">Xem cách xét đơn hợp lệ<PendingNavigation /></Link></p>
     <section className="surface rank-head">
-      <form action="/top-tuan" className="filter-bar">
-        <label><CalendarDays size={17} /> Chọn tuần<select key={week} name="week" defaultValue={week}>
-          {weeks.map(day => <option value={day} key={day}>{weekLabel(day)} · {day.slice(0,4)}{day === current ? " (hiện tại)" : ""}</option>)}
+      {key ? <form action="/top-tuan" className="filter-bar">
+        <label><CalendarDays size={17} /> Chọn đợt<select key={key} name="week" defaultValue={key}>
+          {options.map(({ value, label }) => <option value={value} key={value}>{label}</option>)}
         </select></label>
         <button type="submit" className="button outline">Xem</button>
-      </form>
-      {top && <p className="muted">{top.entries[0]?.valid_orders == null && "Top bài viết · "}Cập nhật {formatDate(top.updated_at, true)}</p>}
+      </form> : <p className="muted">BTC sẽ cập nhật lịch từng đợt.</p>}
+      {top && <p className="muted">{top.entries[0]?.valid_orders == null && "Top bài viết · "}Đồng bộ gần nhất {formatDate(top.updated_at, true)}</p>}
     </section>
     {top ? <ol className="rank-list">{top.entries.map(entry => {
       const orders = entry.valid_orders;
@@ -53,13 +49,13 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
         {orders != null ? <span className="rank-score">{orders.toLocaleString("vi-VN")} đơn</span>
           : entry.score != null && <span className="rank-score">{entry.score.toLocaleString("vi-VN")} điểm</span>}
       </li>;
-    })}</ol> : <Empty icon={Trophy}>Bảng Top sẽ hiện ở đây sau khi BTC đối soát đơn và chốt kết quả tuần này.</Empty>}
+    })}</ol> : <Empty icon={Trophy}>Bảng Top sẽ hiện ở đây khi BTC công bố dữ liệu của đợt.</Empty>}
     <section className="page-section surface round-detail" aria-labelledby="survey-results">
       <h2 id="survey-results">Kết quả khảo sát nhận Gold</h2>
-      {surveyResults.length ? surveyResults.map(({ round }) => <p key={round.id} className="multiline">{round.survey_results}</p>)
-        : <p className="muted">BTC sẽ cập nhật người nhận Gold sau khi đối soát kết quả tuần này.</p>}
+      {round?.survey_results ? <p className="multiline">{round.survey_results}</p>
+        : <p className="muted">BTC sẽ cập nhật người nhận Gold sau khi đối soát kết quả của đợt.</p>}
       <div className="actions"><Link href="/minigame#lich-tuan" className="button outline">
-        <ClipboardList size={17} aria-hidden="true" /> Xem khảo sát theo tuần<PendingNavigation />
+        <ClipboardList size={17} aria-hidden="true" /> Xem khảo sát theo đợt<PendingNavigation />
       </Link></div>
     </section>
   </div>;
