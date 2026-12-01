@@ -268,10 +268,24 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .rule-card-heading h3 { color: var(--rule-ink); font-size: clamp(20px, 2.1vw, 26px); }
 .rule-card-body { max-width: 70ch; color: #3e4c43; }
 .rule-card-body p { white-space: pre-wrap; overflow-wrap: anywhere; }
-.rule-card-body p + p { margin-top: 12px; }
+.rule-card-body > * + * { margin-top: 12px; }
+.rule-list { display: grid; gap: 7px; padding-inline-start: 19px; list-style: disc; overflow-wrap: anywhere; }
+.rule-list li::marker { color: var(--rule-ink); }
 .rules-group { margin-top: 14px; }
 .rules-group .muted { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border: 1px dashed #c9d7bf; border-radius: 13px; background: #f4f8ed; }
 .rules-group svg { flex: none; }
+.minigame-about {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px 16px;
+  padding: clamp(16px, 2.2vw, 25px);
+  border-color: #dbe7ce;
+  background: linear-gradient(100deg, #eef5e6, #fffdf7);
+}
+.minigame-about h2 { color: var(--forest); font-size: clamp(22px, 2.8vw, 31px); }
+.minigame-about p { margin-top: 4px; color: var(--muted); }
+.minigame-about .button { justify-self: start; }
 
 .eligible-orders { padding: clamp(16px, 3vw, 30px); border: 1px solid #dbe6d3; border-radius: 24px; background: #eef4e7; }
 .eligible-orders .section-heading > p { margin-top: 5px; color: var(--muted); }
@@ -302,6 +316,13 @@ details > p { margin: 8px 0 0 14px; }
 .guide-photo { width: 100%; height: auto; max-height: 270px; object-fit: cover; border-radius: 16px; }
 .guide-illustration { width: 100%; height: auto; max-height: 270px; object-fit: contain; }
 .guide p { color: var(--muted); margin-top: 8px; }
+.guide-scenario { padding: clamp(17px, 2.5vw, 26px); background: #fffaf1; }
+.guide-scenario + .guide-scenario { background: #f5f0fb; }
+.guide-scenario .feature-icon { background: #ffe2b7; color: #774824; }
+.guide-scenario + .guide-scenario .feature-icon { background: #eee1f7; color: #5d3f80; }
+.guide-scenario h3 { margin: 11px 0 8px; color: var(--forest); font-size: clamp(21px, 2.5vw, 27px); }
+.guide-scenario p { color: var(--muted); }
+.guide-scenario p + p { margin-top: 9px; }
 .guide-steps { list-style: decimal; margin: 8px 0 10px; padding-inline-start: 22px; color: var(--muted); }
 .guide-steps li { margin-bottom: 5px; }
 .empty, .loading { color: var(--muted); border: 1px dashed #c5d6c4; background: #f1f6ed; border-radius: 15px; padding: 26px; display: flex; align-items: center; gap: 14px; }
@@ -433,6 +454,8 @@ thead { background: #eef4ec; color: var(--forest); }
   .minigame-cover-copy { padding-bottom: 10px; }
   .minigame-cover-art { min-height: 0; }
   .minigame-cover-art::after { background: linear-gradient(var(--hero), transparent 22%); }
+  .minigame-about { grid-template-columns: auto minmax(0, 1fr); }
+  .minigame-about .button { grid-column: 2; }
   .prizes-grid, .rules-grid, .order-checks { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 @media (max-width: 460px) {

@@ -34,7 +34,7 @@ function CampaignForm({ campaign }: { campaign: Campaign }) {
     <label>Mô tả<textarea name="summary" rows={3} maxLength={1000} defaultValue={campaign.summary || defaultMinigameCopy.summary} /></label>
     <label>Thể lệ chung cho cả 3 tuần
       <textarea name="shared_rules" rows={5} maxLength={4000} defaultValue={campaign.shared_rules || defaultMinigameCopy.sharedRules} aria-describedby="rules-format" />
-      <small id="rules-format">Viết mỗi mục theo dạng “1. Tiêu đề”, rồi xuống dòng để nhập nội dung. Chừa một dòng trống trước mỗi mục mới.</small>
+      <small id="rules-format">Viết mỗi mục theo dạng “1. Tiêu đề” và chừa một dòng trống trước mục mới. Mỗi ý trong danh sách bắt đầu bằng dấu gạch ngang rồi đến nội dung.</small>
     </label>
     <div className="form-grid"><label>Hiển thị chiến dịch<select name="status" defaultValue={campaign.status}>
       <option value="draft">Nháp</option><option value="published">Công khai</option><option value="closed">Đã kết thúc</option>

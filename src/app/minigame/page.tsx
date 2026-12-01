@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CalendarDays, ClipboardList, Gamepad2, PackageCheck, Trophy, UsersRound } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, ClipboardList, Gamepad2, PackageCheck, PawPrint, Trophy, UsersRound } from "lucide-react";
 import { Gold, RoundBadge, RoundDate } from "@/components/ui";
 import { MinigamePrizes } from "@/components/minigame-prizes";
 import { MinigameRules } from "@/components/minigame-rules";
@@ -20,6 +20,7 @@ const pageLinks = [
   { href: "#the-le", title: "Thể lệ", Icon: BookOpen },
   { href: "#don-hop-le", title: "Cách xét Top đơn", Icon: PackageCheck },
   { href: "#lich-tuan", title: "Lịch 3 tuần", Icon: CalendarDays },
+  { href: "#tim-hieu-foxeco", title: "Tìm hiểu FoxEco", Icon: PawPrint },
 ] as const;
 
 const orderChecks = [
@@ -69,6 +70,14 @@ export default async function Minigame() {
     {active && <RecordView round={active.id} />}
     <MinigamePrizes />
     <MinigameRules rules={publicCampaign?.shared_rules || defaultMinigameCopy.sharedRules} groupUrl={groupUrl} />
+    <section className="page-section surface minigame-about" aria-labelledby="tim-hieu-foxeco">
+      <span className="feature-icon" aria-hidden="true"><PawPrint size={24} /></span>
+      <div>
+        <h2 id="tim-hieu-foxeco">Tìm hiểu FoxEco</h2>
+        <p>Mang giúp một tập hồ sơ hay tìm người đi làm cùng tuyến. Xem cách đồng nghiệp giúp nhau qua hai tình huống quen thuộc.</p>
+      </div>
+      <Link href="/huong-dan" className="button outline">Khám phá FoxEco <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>
+    </section>
 
     <section className="page-section eligible-orders" aria-labelledby="don-hop-le">
       <div className="section-heading">

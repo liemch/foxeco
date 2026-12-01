@@ -23,7 +23,14 @@ export function MinigameRules({ rules, groupUrl }: { rules: string; groupUrl?: s
             <span aria-hidden="true"><Icon size={21} /></span>
             <h3>{title}</h3>
           </header>}
-          {paragraphs.length > 0 && <div className="rule-card-body">{paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}</div>}
+          {paragraphs.length > 0 && <div className="rule-card-body">
+            {paragraphs.map((paragraph, paragraphIndex) => {
+              const items = paragraph.split("\n").map(line => /^[ \t]*-[ \t]+(\S.*)$/.exec(line)?.[1]);
+              return items.every(Boolean)
+                ? <ul className="rule-list" key={paragraphIndex}>{items.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                : <p key={paragraphIndex}>{paragraph}</p>;
+            })}
+          </div>}
         </div>;
       })}
     </div>
