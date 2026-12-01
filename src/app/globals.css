@@ -101,14 +101,19 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .hero .primary { background: #ffb969; color: #482810; border-color: #e59950; box-shadow: 0 4px 0 #9e541639; }
 .hero .primary:hover { background: #ffc784; }
 
-.featured { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; padding: 19px 23px; margin: 23px 0 0; background: linear-gradient(105deg, #fff8df, #fffdf7 70%); border: 1px solid #edd89d; border-radius: 21px; box-shadow: 0 4px 0 #f0e1ba75; }
 .feature-icon { flex-shrink: 0; width: 50px; height: 50px; display: inline-grid; place-items: center; background: #e3eed0; color: #2b593a; border-radius: 15px; }
-.featured .feature-icon { background: #ffe4a2; color: #734318; transform: rotate(-6deg); }
-.featured h3 { margin-top: 5px; margin-bottom: 3px; font-size: 23px; }
-.featured-action { display: flex; align-items: center; gap: 16px; padding-left: 21px; border-left: 1px dashed #d9b96c; }
-.featured-prize { display: grid; gap: 1px; }
-.featured-prize > span:first-child { color: #67532e; font-size: 13px; }
-.featured-prize .gold { font-size: 19px; }
+.minigame-status {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px 16px; align-items: center;
+  margin-bottom: 15px; padding: 12px 17px; border: 1px solid #dce7d4; border-radius: 19px;
+  background: #f4f7ef; color: var(--forest);
+}
+.minigame-status-open { border-color: #a9c893; background: linear-gradient(105deg, #e5f0d8, #f8fcf5 74%); }
+.minigame-status-upcoming { border-color: #ecdaac; background: #fff9eb; }
+.minigame-status-upcoming .feature-icon { background: #fbe8b6; color: #745417; }
+.minigame-status-copy { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.minigame-status-copy strong { font-size: clamp(17px, 2.2vw, 21px); line-height: 1.2; }
+.minigame-status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.minigame-status-actions svg { flex: none; }
 .round-date, .gold { display: inline-flex; align-items: center; gap: 7px; }
 .round-date { font-size: 14px; color: var(--muted); }
 .round-date svg, .gold svg { flex-shrink: 0; }
@@ -297,6 +302,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .pilot-week[data-week="1"] { border-top: 4px solid #e0b14e; background: linear-gradient(180deg, #fff8e5 0, #fff 165px); }
 .pilot-week[data-week="2"] { border-top: 4px solid #aa8bd2; background: linear-gradient(180deg, #f7efff 0, #fff 165px); }
 .pilot-week[data-week="3"] { border-top: 4px solid #82a76b; background: linear-gradient(180deg, #eef5e6 0, #fff 165px); }
+.pilot-week[aria-current="true"] { outline: 2px solid #6e9858; outline-offset: 2px; }
 .pilot-week h3 { margin: 12px 0 5px; color: var(--forest); font-size: 28px; }
 .pilot-week > p { margin: 0; }
 .pilot-week > .multiline { margin-top: 10px; }
@@ -429,9 +435,8 @@ thead { background: #eef4ec; color: var(--forest); }
   .hero-art::after { background: linear-gradient(var(--hero), transparent 16%); }
   .hero-sparkle { width: 30px; height: 30px; }
   .eyebrow { margin-bottom: 13px; }
-  .featured { padding: 13px; gap: 10px; grid-template-columns: auto minmax(0, 1fr); }
-  .featured-action { grid-column: 1 / -1; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 0 0; border-left: 0; border-top: 1px dashed #d9b96c; }
-  .featured h3 { font-size: 20px; }
+  .minigame-status { grid-template-columns: auto minmax(0, 1fr); gap: 8px 11px; padding: 11px 13px; }
+  .minigame-status-actions { grid-column: 2; }
   .feature-icon { width: 43px; height: 43px; border-radius: 12px; }
   .home-section { margin-top: 33px; }
   .feature-grid, .pilot-weeks, .tile-grid { grid-template-columns: 1fr; }
@@ -462,7 +467,7 @@ thead { background: #eef4ec; color: var(--forest); }
   .hero .button { padding-inline: 9px; }
   .hero p { max-width: 32ch; }
   .feature-icon svg { width: 21px; }
-  .featured .round-date { font-size: 13px; }
+  .minigame-status .round-date { font-size: 13px; }
   .illustrated-card { min-height: 179px; }
   .illustrated-copy p { font-size: 15px; }
   .form-grid { grid-template-columns: 1fr; gap: 10px; }

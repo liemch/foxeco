@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CalendarDays, Camera, Coins, type LucideIcon } from "lucide-react";
 import { formatDate } from "@/lib/config";
-import { roundStatus, type Round } from "@/lib/content";
+import type { Round, roundStatus } from "@/lib/content";
 
 export function PageHeading({ title, description, action, icon: Icon, tone = "mint" }: {
   title: string; description?: string; action?: ReactNode; icon?: LucideIcon; tone?: "mint" | "violet" | "peach" | "sun";
@@ -17,8 +17,7 @@ export function Empty({ children, icon: Icon = Camera }: { children: ReactNode; 
   return <div className="empty"><Icon size={28} /> <div>{children}</div></div>;
 }
 
-export function RoundBadge({ round }: { round: Round }) {
-  const status = roundStatus(round);
+export function RoundBadge({ status }: { status: ReturnType<typeof roundStatus> }) {
   return <span className={`status ${status}`}><span />{{ open: "Đang diễn ra", upcoming: "Sắp mở", ended: "Đã kết thúc" }[status]}</span>;
 }
 

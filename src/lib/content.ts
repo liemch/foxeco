@@ -46,6 +46,19 @@ export function pilotHasEnded(rounds: Round[], now = new Date()) {
   return pilotWeeks.every(week => rounds.some(round => round.pilot_week === week && roundStatus(round, now) === "ended"));
 }
 
+export type MinigamePhase =
+  | { kind: "open" | "upcoming"; round: Round }
+  | { kind: "unpublished" | "between" | "ended"; round?: undefined };
+
+export function minigamePhase(rounds: Round[], closed: boolean, now = new Date()): MinigamePhase {
+  if (closed || pilotHasEnded(rounds, now)) return { kind: "ended" };
+  const active = rounds.find(round => roundStatus(round, now) === "open");
+  if (active) return { kind: "open", round: active };
+  const next = rounds.find(round => roundStatus(round, now) === "upcoming");
+  if (next) return { kind: "upcoming", round: next };
+  return { kind: rounds.length ? "between" : "unpublished" };
+}
+
 export async function getResults(admin = false) {
   return database().query<Result>(`
     select rr.* from foxeco.round_results rr

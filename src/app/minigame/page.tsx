@@ -5,11 +5,12 @@ import { ArrowRight, BookOpen, CalendarDays, ClipboardList, Gamepad2, PackageChe
 import { Gold, RoundBadge, RoundDate } from "@/components/ui";
 import { MinigamePrizes } from "@/components/minigame-prizes";
 import { MinigameRules } from "@/components/minigame-rules";
+import { MinigameStatus } from "@/components/minigame-status";
 import { PendingNavigation } from "@/components/nav";
 import { RecordView } from "@/components/record-view";
 import { activityPrize, feedbackPrize, topPrize, weekActivities, weeklyPrizeBudget } from "@/lib/campaign-awards";
 import { defaultMinigameCopy } from "@/lib/campaign-copy";
-import { getCampaign, getRounds, pilotWeeks, roundStatus } from "@/lib/content";
+import { getCampaign, getRounds, minigamePhase, pilotWeeks, roundStatus } from "@/lib/content";
 import { webUrl } from "@/lib/config";
 import { roundTopKey } from "@/lib/top-periods";
 
@@ -51,8 +52,12 @@ export default async function Minigame() {
   const [rounds, campaign] = await Promise.all([getRounds(), getCampaign()]);
   const publicCampaign = campaign && campaign.status !== "draft" ? campaign : undefined;
   const groupUrl = webUrl(publicCampaign?.participation_group_url ?? undefined)?.href;
-  const active = rounds.find(round => roundStatus(round) === "open");
+  const now = new Date();
+  const closed = publicCampaign?.status === "closed";
+  const phase = minigamePhase(rounds, closed, now);
+  const active = phase.kind === "open" ? phase.round : undefined;
   return <div className="shell page minigame-page" id="lich">
+    <MinigameStatus phase={phase} onMinigamePage />
     <header className="minigame-cover">
       <div className="minigame-cover-copy">
         <h1>{publicCampaign?.title || defaultMinigameCopy.title}</h1>
@@ -100,9 +105,11 @@ export default async function Minigame() {
           const round = rounds.find(item => item.pilot_week === week);
           const activity = weekActivities[week];
           const topUrl = round && `/top-tuan?week=${roundTopKey(round)}`;
-          return <article id={round?.id ?? `tuan-${week}`} data-week={week} key={week} className="surface round-detail pilot-week">
+          const isCurrent = active?.pilot_week === week;
+          return <article id={round?.id ?? `tuan-${week}`} data-week={week} key={week} className="surface round-detail pilot-week"
+            aria-current={isCurrent ? "true" : undefined}>
             <div className="round-top">
-              {round ? <RoundBadge round={round} /> : <span className="status">Chờ công bố lịch</span>}
+              {round ? <RoundBadge status={closed ? "ended" : roundStatus(round, now)} /> : <span className="status">Chờ công bố lịch</span>}
               <Gold amount={weeklyPrizeBudget} />
             </div>
             <h3>Đợt {week}</h3>

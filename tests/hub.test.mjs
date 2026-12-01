@@ -24,7 +24,7 @@ const { asLocalInput, campaignId, currentWeek, dateAfter, demoAdminId, isDemo, v
 const { groupCampaignRules } = await import("../src/lib/campaign-copy.ts");
 const { momentPrizeBudget, totalPrizeBudget, totalPrizeCount, weeklyPrizeBudget } = await import("../src/lib/campaign-awards.ts");
 const { database } = await import("../src/lib/db.ts");
-const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, recordEvent } = await import("../src/lib/content.ts");
+const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, minigamePhase, recordEvent } = await import("../src/lib/content.ts");
 const { deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
 const { forumUrl, sampleForumHost } = await import("../src/lib/forum.ts");
 const { roundTopKey, topPeriods } = await import("../src/lib/top-periods.ts");
@@ -92,6 +92,24 @@ test("Leaderboard keeps one key through a two-week round and preserves archives"
   assert.equal(periods.options[0].label, "Đợt 1 · 30/11/2026 – 14/12/2026");
   assert.equal(topPeriods([scheduled], [archive], archive, secondWeek).key, archive);
   assert.equal(topPeriods([], [], null, secondWeek).key, null);
+});
+
+test("Minigame highlights the published round at its start and switches at its end", () => {
+  const schedule = [
+    { ...round, pilot_week: 1, starts_at: new Date("2026-12-01T08:00:00+07:00"), ends_at: new Date("2026-12-15T08:00:00+07:00") },
+    { ...round, pilot_week: 2, starts_at: new Date("2026-12-16T08:00:00+07:00"), ends_at: new Date("2026-12-23T08:00:00+07:00") },
+    { ...round, pilot_week: 3, starts_at: new Date("2026-12-23T08:00:00+07:00"), ends_at: new Date("2026-12-30T08:00:00+07:00") },
+  ];
+  const before = new Date("2026-12-01T07:59:59+07:00");
+  assert.deepEqual(minigamePhase([], false, before), { kind: "unpublished" });
+  assert.deepEqual(minigamePhase(schedule, false, before), { kind: "upcoming", round: schedule[0] });
+  assert.deepEqual(minigamePhase(schedule, false, schedule[0].starts_at), { kind: "open", round: schedule[0] });
+  assert.deepEqual(minigamePhase(schedule, false, new Date("2026-12-12T08:00:00+07:00")), { kind: "open", round: schedule[0] });
+  assert.deepEqual(minigamePhase(schedule.slice(0, 1), false, schedule[0].ends_at), { kind: "between" });
+  assert.deepEqual(minigamePhase(schedule, false, schedule[0].ends_at), { kind: "upcoming", round: schedule[1] });
+  assert.deepEqual(minigamePhase(schedule, false, schedule[1].ends_at), { kind: "open", round: schedule[2] });
+  assert.deepEqual(minigamePhase(schedule, false, schedule[2].ends_at), { kind: "ended" });
+  assert.deepEqual(minigamePhase(schedule, true, schedule[0].starts_at), { kind: "ended" });
 });
 
 test("Campaign rules keep the introductory copy and paragraphs with their authored headings", () => {

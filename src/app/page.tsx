@@ -1,18 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Camera, PawPrint, Sparkles, Trophy } from "lucide-react";
+import { ArrowUpRight, BookOpen, CalendarDays, Camera, PawPrint, Sparkles } from "lucide-react";
 import { FeatureLinks } from "@/components/feature-links";
+import { MinigameStatus } from "@/components/minigame-status";
 import { PendingNavigation } from "@/components/nav";
-import { weeklyPrizeBudget } from "@/lib/campaign-awards";
-import { getRounds, roundStatus } from "@/lib/content";
-import { RoundBadge, RoundDate, Gold } from "@/components/ui";
+import { getCampaign, getRounds, minigamePhase } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const rounds = await getRounds();
-  const featured = rounds.find(round => roundStatus(round) === "open") ?? rounds.find(round => roundStatus(round) === "upcoming");
+  const [rounds, campaign] = await Promise.all([getRounds(), getCampaign()]);
+  const phase = minigamePhase(rounds, campaign?.status === "closed");
   return <div className="shell home">
+    <MinigameStatus phase={phase} />
     <section className="hero" aria-labelledby="hero-heading">
       <div className="hero-content">
         <div className="eyebrow"><PawPrint size={17} aria-hidden="true" /> Cộng đồng FoxEco tại ISC</div>
@@ -41,13 +41,6 @@ export default async function Home() {
         <Link href="/top-tuan" className="join-tile"><span className="feature-icon"><Sparkles size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Top theo đợt và giải khảo sát</h3><p>Xem ai có nhiều đơn hợp lệ nhất và ai nhận giải Góp ý hay.</p><PendingNavigation /></Link>
         <Link href="/khoanh-khac" className="join-tile"><span className="feature-icon"><Camera size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Giải Khoảnh khắc</h3><p>Những câu chuyện được trao giải sẽ được công bố khi cả 3 đợt khép lại.</p><PendingNavigation /></Link>
       </div>
-      {featured && <div className="featured" role="group" aria-label="Đợt minigame nổi bật">
-        <span className="feature-icon"><Trophy size={27} aria-hidden="true" /></span>
-        <div className="featured-copy"><RoundBadge round={featured} /><h3>Đợt {featured.pilot_week}</h3><RoundDate round={featured} /></div>
-        <div className="featured-action"><div className="featured-prize"><span>Quỹ thưởng đợt</span><Gold amount={weeklyPrizeBudget} /></div>
-          <Link className="button outline" href={`/minigame#${featured.id}`}>Xem lịch đợt <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>
-        </div>
-      </div>}
     </section>
   </div>;
 }
