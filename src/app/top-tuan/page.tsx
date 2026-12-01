@@ -23,7 +23,7 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
 
   return <div className="shell page narrow">
     <CampaignCover topic="top-theo-dot" title="Top theo đợt"
-      description={`Mỗi đợt, tối đa ${topPrize.count} người có nhiều đơn hợp lệ nhất nhận ${topPrize.gold} Gold mỗi suất. Tính cả Giao hàng và Đi chung xe đã hoàn thành, cho người giúp lẫn người được giúp.`} />
+      description={`Mỗi đợt, tối đa ${topPrize.count} người có số lượt hợp lệ cao nhất nhận ${topPrize.gold} Gold mỗi suất. Tính cả Giao hàng và Đi chung xe đã hoàn thành, cho người giúp lẫn người được giúp.`} />
     {key && <section className="rank-head" aria-label="Bộ lọc bảng Top">
       <form action="/top-tuan" className="filter-bar">
         <label>Chọn đợt<select key={key} name="week" defaultValue={key}>
@@ -34,23 +34,23 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
       {top && <p className="muted">{top.entries[0]?.valid_orders == null && "Top bài viết · "}Đồng bộ gần nhất {formatDate(top.updated_at, true)}</p>}
     </section>}
     {top ? <ol className="rank-list">{top.entries.map(entry => {
-      const orders = entry.valid_orders;
-      const href = orders == null ? forumUrl(entry.forum_post_url ?? "") : null;
-      const title = orders == null ? entry.title : entry.display_name;
+      const validCount = entry.valid_orders;
+      const href = validCount == null ? forumUrl(entry.forum_post_url ?? "") : null;
+      const title = validCount == null ? entry.title : entry.display_name;
       return <li className="rank-row" key={entry.rank} data-rank={entry.rank}>
         <span className="rank-number" aria-label={`Hạng ${entry.rank}`}>{entry.rank}</span>
         <div className="rank-copy">
           <h2>{href ? <a className="text-link" href={href} target="_blank" rel="noopener noreferrer">
             {title} <ExternalLink size={15} aria-hidden="true" />
           </a> : title}</h2>
-          {orders == null && <p className="muted">{entry.display_name}</p>}
+          {validCount == null && <p className="muted">{entry.display_name}</p>}
         </div>
-        {orders != null ? <span className="rank-score">{orders.toLocaleString("vi-VN")} đơn</span>
+        {validCount != null ? <span className="rank-score">{validCount.toLocaleString("vi-VN")} lượt</span>
           : entry.score != null && <span className="rank-score">{entry.score.toLocaleString("vi-VN")} điểm</span>}
       </li>;
     })}</ol> : <Empty icon={Trophy}>{key ? "BTC chưa công bố bảng Top của đợt này." : "Bảng Top sẽ hiện sau khi BTC công bố lịch và đồng bộ số liệu."}</Empty>}
     <div className="rank-note">
-      <p className="muted">BTC có thể đồng bộ Google Sheets hằng ngày. Số đơn cộng dồn trong cả đợt và giải được chốt khi đợt kết thúc.</p>
+      <p className="muted">BTC có thể đồng bộ Google Sheets hằng ngày. Số lượt cộng dồn trong cả đợt và giải được chốt khi đợt kết thúc.</p>
       <Link href="/minigame#don-hop-le" className="text-link">Xem cách xét đơn hợp lệ <ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>
     </div>
     <section className="page-section surface round-detail" aria-labelledby="survey-results">

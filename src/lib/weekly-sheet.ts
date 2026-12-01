@@ -90,7 +90,7 @@ export function parseWeeklySheet(values: unknown) {
       for (const [index, entry] of sorted.entries()) {
         const previous = sorted[index - 1]?.valid_orders;
         if (entry.valid_orders == null || entry.rank !== index + 1 || (previous != null && previous < entry.valid_orders)) {
-          throw new UserError(`Mốc ${week}: Top đơn cần đủ số đơn hợp lệ, hạng liên tiếp từ 1 và số đơn xếp từ nhiều đến ít.`);
+          throw new UserError(`Mốc ${week}: Top đơn cần đủ số lượt hợp lệ, hạng liên tiếp từ 1 và số lượt xếp từ nhiều đến ít.`);
         }
       }
     }

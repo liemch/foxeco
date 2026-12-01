@@ -41,8 +41,8 @@ const orderChecks = [
     text: "Mỗi đơn hoặc chuyến hợp lệ được cộng một lượt cho người giúp và một lượt cho người được giúp. Mỗi người được tính một lần cho cùng một mã đơn hoặc mã chuyến.",
   },
   {
-    title: "Xếp hạng theo số đơn hợp lệ",
-    text: `BTC xếp từ nhiều đến ít và trao tối đa ${topPrize.count} suất, mỗi suất ${topPrize.gold} Gold. Khi bằng số đơn, ưu tiên người đạt mốc đó sớm hơn. Nếu mốc bằng nhau, BTC bốc thăm giữa những người đồng hạng và lưu kết quả đối soát.`,
+    title: "Xếp hạng theo số lượt hợp lệ",
+    text: `BTC xếp từ nhiều đến ít và trao tối đa ${topPrize.count} suất, mỗi suất ${topPrize.gold} Gold. Khi bằng số lượt, ưu tiên người đạt mốc đó sớm hơn. Nếu mốc bằng nhau, BTC bốc thăm giữa những người đồng hạng và lưu kết quả đối soát.`,
   },
 ] as const;
 
@@ -139,7 +139,7 @@ export default async function Minigame() {
     <section className="page-section eligible-orders" aria-labelledby="don-hop-le">
       <div className="section-heading">
         <h2 id="don-hop-le">Cách xét Top đơn theo đợt</h2>
-        <p>BTC cộng dồn số đơn trong cả đợt và chốt giải sau khi đợt kết thúc.</p>
+        <p>BTC cộng dồn số lượt trong cả đợt và chốt giải sau khi đợt kết thúc.</p>
       </div>
       <ol className="order-checks">
         {orderChecks.map(({ title, text }) => <li key={title}>

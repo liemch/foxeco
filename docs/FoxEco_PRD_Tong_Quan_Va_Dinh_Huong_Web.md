@@ -45,7 +45,7 @@ Các trạng thái chính của tin gồm `OPEN`, `MATCHED`, `CLOSED`, `CANCELLE
 | `/huong-dan/giao-hang` | Giới thiệu gửi hàng, nhận giao và giao nhận | Nêu hai vai trò và các bước giao nhận |
 | `/huong-dan/di-chung-xe` | Giới thiệu đi nhờ và nhận chở | Nêu hai vai trò, bước gửi yêu cầu và điều kiện chia sẻ thông tin liên hệ |
 | `/minigame` | Hiển thị lịch ba đợt, mỗi đợt từ một đến hai tuần, thể lệ chung, khảo sát theo đợt, link TechHub và hoạt động phụ | Đợt 1 có Lucky Draw và nhận bài Khoảnh khắc trong mục Cải tiến mỗi ngày trên TechHub, gắn tag FoxEco và thêm #ISC cuối bài. Đợt 2 và 3 hiển thị Coming soon trước khi lịch, biểu mẫu và hoạt động được công bố |
-| `/top-tuan` | Hiển thị Top và kết quả khảo sát theo đợt | BTC có thể đồng bộ Google Sheets hằng ngày. Số đơn cộng dồn trong cả đợt và giải được chốt khi đợt kết thúc. Khi nguồn đồng bộ lỗi, trang tiếp tục hiển thị bản Top đã công bố |
+| `/top-tuan` | Hiển thị Top và kết quả khảo sát theo đợt | BTC có thể đồng bộ Google Sheets hằng ngày. Số lượt cộng dồn trong cả đợt và giải được chốt khi đợt kết thúc. Khi nguồn đồng bộ lỗi, trang tiếp tục hiển thị bản Top đã công bố |
 | `/khoanh-khac` | Hiển thị một bài công bố giải Khoảnh khắc | Công bố cùng kết quả khi Đợt 1 kết thúc. URL nộp bài trước CR-01 chuyển về trang minigame hoặc đợt liên quan |
 | `/admin` | BTC quản lý chiến dịch, thể lệ, đồng bộ Top theo đợt và công bố giải | Chỉ tài khoản BTC có quyền vận hành. Nhãn và tiêu đề theo thương hiệu mới |
 

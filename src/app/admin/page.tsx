@@ -196,7 +196,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         <p className="muted">{usesSampleTop()
           ? "Nguồn đồng bộ đang dùng dữ liệu mẫu."
           : "Website công bố các dòng được đánh dấu TRUE trong cột published của Google Sheets."}</p>
-        <p className="muted">Đối soát cả đơn Giao hàng đã giao xong và chuyến Đi chung xe đã đến nơi cho người giúp lẫn người được giúp. BTC có thể cập nhật và đồng bộ số liệu cộng dồn của cùng một đợt mỗi ngày. Nhập kết quả khảo sát tại mục Chiến dịch và lịch.</p>
+        <p className="muted">Đối soát cả đơn Giao hàng đã giao xong và chuyến Đi chung xe đã đến nơi cho người giúp lẫn người được giúp. BTC có thể cập nhật và đồng bộ số lượt cộng dồn của cùng một đợt mỗi ngày. Nhập kết quả khảo sát tại mục Chiến dịch và lịch.</p>
         <ActionForm action={adminAction}>
           <input type="hidden" name="intent" value="syncTop" />
           <Submit>Đồng bộ Top theo đợt</Submit>
@@ -215,7 +215,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           <p className="muted">Cập nhật {formatDate(rank.updated_at, true)}{rank.withdrawn_at ? ` · Đã gỡ ${formatDate(rank.withdrawn_at, true)}` : ""}</p>
           <ol className="admin-ranking">{rank.entries.map(entry => <li key={entry.rank}>
             <span>{entry.rank}. {entry.valid_orders != null ? entry.display_name : `${entry.title} · ${entry.display_name}`}</span>
-            {entry.valid_orders != null ? <strong>{entry.valid_orders.toLocaleString("vi-VN")} đơn</strong>
+            {entry.valid_orders != null ? <strong>{entry.valid_orders.toLocaleString("vi-VN")} lượt</strong>
               : entry.score != null && <strong>{entry.score.toLocaleString("vi-VN")} điểm</strong>}
           </li>)}</ol>
           <ActionForm action={adminAction} key={key + String(rank.withdrawn_at)}>

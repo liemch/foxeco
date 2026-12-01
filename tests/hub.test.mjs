@@ -185,7 +185,7 @@ test("Weekly order Top publishes only verified counts and names at the assigned 
   assert.throws(() => parseWeeklySheet([header, [week, 1, "Linh", 0, true]]), /valid_orders/);
   assert.throws(() => parseWeeklySheet([header, [week, 1, "Linh", 2.5, true]]), /valid_orders/);
   assert.throws(() => parseWeeklySheet([header, second]), /hạng liên tiếp từ 1/);
-  assert.throws(() => parseWeeklySheet([header, first, [week, 2, "Nam", 13, true]]), /số đơn xếp từ nhiều đến ít/);
+  assert.throws(() => parseWeeklySheet([header, first, [week, 2, "Nam", 13, true]]), /số lượt xếp từ nhiều đến ít/);
 });
 
 test("BTC syncs the private Sheet, keeps snapshots on failures, and withdraws weeks explicitly", async () => {
