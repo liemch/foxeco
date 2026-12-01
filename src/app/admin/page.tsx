@@ -71,6 +71,7 @@ function RoundForm({ round, week }: { round?: Round; week: PilotWeek }) {
       <textarea name="survey_results" rows={3} maxLength={2000} placeholder="Chỉ nhập tên hiển thị và số Gold đã đối soát" defaultValue={round?.survey_results} />
     </label>
     <label className="check-label"><input type="checkbox" name="published" defaultChecked={!!round?.published_at} /> Công bố lịch và nội dung đợt</label>
+    {week !== 1 && <p className="muted">Đợt này sẽ hiện trên web sau khi Đợt 1 kết thúc và lịch được công bố.</p>}
     <Submit>Lưu đợt {week}</Submit>
   </ActionForm>
     {round && !round.published_at && <ActionForm action={adminAction}>
@@ -153,7 +154,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
   const params = await searchParams;
   const tab = tabs.find(([item]) => item === params.tab)?.[0] ?? "tong-quan";
-  const rounds = tab === "lich" || tab === "giai" ? await getRounds(true) : tab === "top" ? await getRounds() : [];
+  const rounds = tab === "lich" || tab === "giai" || tab === "top" ? await getRounds(true) : [];
   const pilotRounds = rounds.filter(round => round.pilot_week !== null);
   const campaign = tab === "lich" || tab === "giai" ? await getCampaign() : undefined;
   const results = tab === "giai" ? (await getResults(true)).filter(result => pilotRounds.some(round => round.id === result.round_id)) : [];

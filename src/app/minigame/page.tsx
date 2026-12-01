@@ -19,13 +19,13 @@ export const dynamic = "force-dynamic";
 
 const pageLinks = [
   ["#ket-qua", "Cơ cấu giải"],
-  ["#lich-tuan", "Lịch 3 đợt"],
+  ["#lich-tuan", "Lịch Minigame"],
   ["#the-le", "Thể lệ"],
   ["#don-hop-le", "Cách xét Top đơn"],
   ["#tim-hieu-foxeco", "Tìm hiểu FoxEco"],
 ] as const;
 
-const activityIcons = { 1: "kahoot", 2: "lucky-draw", 3: "bgd" } as const;
+const activityIcons = { 1: "lucky-draw", 2: "kahoot", 3: "bgd" } as const;
 
 const orderChecks = [
   {
@@ -54,6 +54,7 @@ export default async function Minigame() {
   const closed = publicCampaign?.status === "closed";
   const phase = minigamePhase(rounds, closed, now);
   const active = phase.kind === "open" ? phase.round : undefined;
+  const visibleWeeks = pilotWeeks.filter(week => week === 1 || rounds.some(round => round.pilot_week === week));
   return <div className="shell page minigame-page" id="lich">
     <MinigameStatus phase={phase} onMinigamePage />
     <header className="minigame-cover">
@@ -69,11 +70,12 @@ export default async function Minigame() {
     <MinigamePrizes />
     <section className="page-section schedule" aria-labelledby="lich-tuan">
       <div className="section-heading">
-        <h2 id="lich-tuan">Lịch 3 đợt</h2>
+        <h2 id="lich-tuan">Lịch Minigame</h2>
         <p>Mỗi đợt kéo dài từ 1 đến 2 tuần theo lịch BTC công bố. Giải Góp ý hay dành cho phản hồi chân thật, có tình huống cụ thể.</p>
+        {visibleWeeks.length === 1 && <p>Thông tin các đợt tiếp theo sẽ hiện sau khi Đợt 1 kết thúc và BTC công bố lịch.</p>}
       </div>
       <div className="pilot-weeks">
-        {pilotWeeks.map(week => {
+        {visibleWeeks.map(week => {
           const round = rounds.find(item => item.pilot_week === week);
           const activity = weekActivities[week];
           const topUrl = round && `/top-tuan?week=${roundTopKey(round)}`;

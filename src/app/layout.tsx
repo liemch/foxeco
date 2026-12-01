@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { template: `%s · ${siteName}`, default: `${siteName} · Đi chung xe và giao hàng cùng đồng nghiệp` },
-  description: "Kể chuyện đi chung xe, giúp đồng nghiệp giao hàng và góp ý cho FoxEco. Xem lịch minigame, Kahoot, Top theo đợt và khảo sát nhận Gold tại ISC.",
+  description: "Kể chuyện đi chung xe, giúp đồng nghiệp giao hàng và góp ý cho FoxEco. Xem lịch minigame, Lucky Draw, Top theo đợt và khảo sát nhận Gold tại ISC.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

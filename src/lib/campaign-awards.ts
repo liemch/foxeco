@@ -4,12 +4,12 @@ export const activityPrize = { count: 5, gold: 100 };
 
 export const weekActivities = {
   1: {
-    title: "Kahoot · Cùng nhau hiểu về FoxEco",
-    selection: "BTC trao giải cho 5 người đứng đầu bảng kết quả Kahoot đã đối soát.",
+    title: "Lucky Draw",
+    selection: "BTC bốc thăm 5 người từ danh sách đủ điều kiện của Đợt 1. Xem thông báo của BTC để biết điều kiện tham gia.",
   },
   2: {
-    title: "Lucky Draw",
-    selection: "BTC bốc thăm 5 người từ danh sách đủ điều kiện của đợt 2. Điều kiện tham gia sẽ được công bố trước khi đợt bắt đầu.",
+    title: "Kahoot · Cùng nhau hiểu về FoxEco",
+    selection: "BTC trao giải cho 5 người đứng đầu bảng kết quả Kahoot đã đối soát.",
   },
   3: {
     title: "Đơn có BGĐ tham gia",
@@ -22,7 +22,7 @@ export const momentPrizes = [
     title: "Bài có lượt bình chọn cao nhất",
     count: 1,
     gold: 200,
-    selection: "BTC ghi nhận lượt bình chọn trên diễn đàn lúc kết thúc đợt 3 và đối soát trước khi công bố.",
+    selection: "BTC ghi nhận lượt bình chọn trên diễn đàn khi chiến dịch kết thúc và đối soát trước khi công bố.",
   },
   {
     title: "Câu chuyện hay nhất do BTC chọn",

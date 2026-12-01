@@ -266,14 +266,56 @@ test("BTC syncs the private Sheet, keeps snapshots on failures, and withdraws we
   }
 });
 
+test("Later rounds and their rankings stay private until Round 1 ends and BTC publishes them", async () => {
+  const [first, second, third] = await getRounds(true);
+  const secondKey = roundTopKey(second);
+  const thirdKey = roundTopKey(third);
+  const orders = JSON.stringify([{ rank: 1, display_name: "Người thi mẫu", valid_orders: 7 }]);
+  const legacy = JSON.stringify([{ rank: 1, display_name: "Người thi mẫu", title: "Bài thử", score: 5 }]);
+  await db.query(`
+    insert into foxeco.forum_weekly_top (week_start, entries, updated_by)
+    values ($1, $3, $5), ($2, $4, $5)`, [secondKey, thirdKey, orders, legacy, demoAdminId]);
+  try {
+    const visibleRounds = await getRounds();
+    assert.deepEqual(visibleRounds.map(item => item.pilot_week), [1]);
+    assert.equal(await getWeeklyTop(secondKey), null);
+    assert.equal(await getWeeklyTop(thirdKey), null);
+    assert.equal((await getWeeklyTop(secondKey, true)).entries[0].valid_orders, 7);
+    const visibleTopKeys = await topWeeks();
+    assert.ok(!visibleTopKeys.includes(secondKey) && !visibleTopKeys.includes(thirdKey));
+    const picked = topPeriods(visibleRounds, visibleTopKeys, secondKey);
+    assert.equal(picked.key, roundTopKey(first));
+    assert.ok(!picked.options.some(option => option.value === secondKey || option.value === thirdKey));
+    await recordEvent(second.id, "survey_click");
+    assert.equal((await getAnalytics()).find(item => item.id === second.id).survey_clicks, "0");
+
+    await db.query(`
+      update foxeco.rounds
+      set starts_at = least(starts_at, statement_timestamp() - interval '2 days'),
+          ends_at = statement_timestamp() - interval '1 second'
+      where id = $1`, [first.id]);
+    assert.deepEqual((await getRounds()).map(item => item.pilot_week), [1, 2, 3]);
+    assert.equal((await getWeeklyTop(secondKey)).entries[0].valid_orders, 7);
+    assert.equal((await getWeeklyTop(thirdKey)).entries[0].title, "Bài thử");
+
+    await db.query("update foxeco.rounds set published_at = null where id = $1", [second.id]);
+    assert.deepEqual((await getRounds()).map(item => item.pilot_week), [1, 3]);
+    assert.equal(await getWeeklyTop(secondKey), null);
+  } finally {
+    await db.query("update foxeco.rounds set starts_at = $2, ends_at = $3 where id = $1", [first.id, first.starts_at, first.ends_at]);
+    await db.query("update foxeco.rounds set published_at = $2 where id = $1", [second.id, second.published_at]);
+    await db.query("delete from foxeco.forum_weekly_top where week_start in ($1, $2)", [secondKey, thirdKey]);
+  }
+});
+
 test("BTC manages the calendar, Forms metrics, and a verified award within the budget", async () => {
   assert.deepEqual([weeklyPrizeBudget, momentPrizeBudget, totalPrizeBudget, totalPrizeCount], [1300, 1100, 5000, 43]);
-  const schedule = await getRounds();
+  const schedule = await getRounds(true);
   assert.deepEqual(schedule.map(item => item.pilot_week), [1, 2, 3]);
   const weekForm = form({
     id: seededRound, pilot_week: 1, name: "Đợt 1", budget: 1300,
     start: asLocalInput(round.starts_at), end: asLocalInput(round.ends_at),
-    goal: "", announcement: "Kahoot", survey: "https://forms.office.com/r/demo",
+    goal: "", announcement: "Lucky Draw", survey: "https://forms.office.com/r/demo",
     awards: "Giải Top đợt 1\nCơ cấu giải do BTC công bố",
     survey_results: "Người nhận mẫu · 100 Gold", published: "on",
   });
@@ -327,7 +369,7 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
     start: asLocalInput(startsAt), end: asLocalInput(new Date(startsAt.valueOf() + fourteenDays)),
   });
   await saveRound(longRound, demoAdminId);
-  const extended = (await getRounds())[2];
+  const extended = (await getRounds(true))[2];
   assert.equal(new Date(extended.ends_at) - new Date(extended.starts_at), fourteenDays);
   longRound.set("end", asLocalInput(new Date(startsAt.valueOf() + fourteenDays + 60_000)));
   await assert.rejects(saveRound(longRound, demoAdminId), /tối đa 14 ngày/);

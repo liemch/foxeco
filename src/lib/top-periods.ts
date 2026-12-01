@@ -15,8 +15,9 @@ export function topPeriods(rounds: Round[], saved: string[], chosen: string | nu
   const active = schedule.find(round => roundStatus(round, now) === "open");
   const upcoming = schedule.find(round => roundStatus(round, now) === "upcoming");
   const latest = [...saved, ...schedule.filter(round => roundStatus(round, now) === "ended").map(roundTopKey)].sort().at(-1);
-  const key = chosen ?? (active ? roundTopKey(active) : latest ?? (upcoming ? roundTopKey(upcoming) : null));
-  const keys = [...new Set([...byKey.keys(), ...saved, ...(key ? [key] : [])])].sort().reverse();
+  const keys = [...new Set([...byKey.keys(), ...saved])].sort().reverse();
+  const selected = chosen && keys.includes(chosen) ? chosen : null;
+  const key = selected ?? (active ? roundTopKey(active) : latest ?? (upcoming ? roundTopKey(upcoming) : null));
   const options = keys.map(value => {
     const round = byKey.get(value);
     const label = round

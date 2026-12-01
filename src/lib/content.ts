@@ -24,7 +24,14 @@ export async function getCampaign() {
 export const pilotWeeks = [1, 2, 3] as const;
 export type PilotWeek = typeof pilotWeeks[number];
 
-export const published = "r.published_at <= statement_timestamp() and c.status in ('published','closed')";
+export const published = `
+  r.published_at <= statement_timestamp() and c.status in ('published','closed')
+  and (r.pilot_week is null or r.pilot_week = 1 or exists (
+    select 1 from foxeco.rounds first_round
+    where first_round.campaign_id = r.campaign_id and first_round.pilot_week = 1
+      and first_round.published_at <= statement_timestamp()
+      and first_round.ends_at <= statement_timestamp()
+  ))`;
 const publicPilotWeek = published + " and r.pilot_week is not null";
 
 export async function getRounds(admin = false, query: Query = database().query) {

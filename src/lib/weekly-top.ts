@@ -1,5 +1,5 @@
-import { UserError } from "./config";
-import { getRounds } from "./content";
+import { campaignId, timezone, UserError } from "./config";
+import { getRounds, published } from "./content";
 import { database, type Query } from "./db";
 import { usesSampleTop } from "./forum";
 import { roundTopKey, topPeriods } from "./top-periods";
@@ -7,17 +7,34 @@ import { parseWeeklySheet, readWeeklySheet, type TopEntry } from "./weekly-sheet
 
 type TopSnapshot = { week_start: string; entries: TopEntry[]; updated_at: Date; withdrawn_at: Date | null };
 
+const linkedRound = `
+  from foxeco.rounds r join foxeco.campaigns c on c.id = r.campaign_id
+  where r.campaign_id = $1 and r.pilot_week is not null
+    and date_trunc('week', r.starts_at at time zone '${timezone}')::date = snapshot.week_start`;
+
+const availableTop = `
+  from foxeco.forum_weekly_top snapshot
+  where ($2::date is null or snapshot.week_start = $2::date)
+    and ($3::boolean or (snapshot.withdrawn_at is null and (
+      exists (select 1 ${linkedRound} and ${published})
+      or (
+        snapshot.entries -> 0 ->> 'valid_orders' is null
+        and snapshot.week_start <= date_trunc('week', statement_timestamp() at time zone '${timezone}')::date
+        and not exists (select 1 ${linkedRound})
+      )
+    )))`;
+
 export async function topWeeks(includeWithdrawn = false) {
   const rows = await database().query<{ week_start: string }>(`
-    select to_char(week_start, 'YYYY-MM-DD') week_start from foxeco.forum_weekly_top
-    ${includeWithdrawn ? "" : "where withdrawn_at is null"} order by foxeco.forum_weekly_top.week_start desc`);
+    select to_char(snapshot.week_start, 'YYYY-MM-DD') week_start
+    ${availableTop} order by snapshot.week_start desc`, [campaignId, null, includeWithdrawn]);
   return rows.map(row => row.week_start);
 }
 
 export async function getWeeklyTop(week: string, includeWithdrawn = false) {
   const [row] = await database().query<TopSnapshot>(`
-    select to_char(week_start, 'YYYY-MM-DD') week_start, entries, updated_at, withdrawn_at
-    from foxeco.forum_weekly_top where week_start=$1 ${includeWithdrawn ? "" : "and withdrawn_at is null"}`, [week]);
+    select to_char(snapshot.week_start, 'YYYY-MM-DD') week_start, entries, updated_at, withdrawn_at
+    ${availableTop}`, [campaignId, week, includeWithdrawn]);
   return row ?? null;
 }
 
