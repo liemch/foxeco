@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Camera, PawPrint, Sparkles, Trophy } from "lucide-react";
+import { FeatureLinks } from "@/components/feature-links";
 import { PendingNavigation } from "@/components/nav";
 import { getRounds, roundStatus } from "@/lib/content";
 import { RoundBadge, RoundDate, Gold } from "@/components/ui";
@@ -29,20 +30,7 @@ export default async function Home() {
 
     <section className="home-section" aria-labelledby="features-heading">
       <div className="section-heading"><h2 id="features-heading">Đồng nghiệp giúp nhau cùng tuyến</h2></div>
-      <div className="feature-grid illustrated-grid">
-        <Link href="/huong-dan#gui-hang" className="feature-card illustrated-card feature-sun">
-          <div className="illustrated-copy"><h3>Giao hàng</h3><p>Nhờ gửi hàng hoặc nhận mang giúp đồng nghiệp cùng tuyến.</p>
-            <span className="illustrated-link">Cách giao hàng <ArrowRight size={15} aria-hidden="true" /></span></div>
-          <Image src="/foxeco-parcel.webp" alt="" width={380} height={380} className="feature-art" />
-          <PendingNavigation />
-        </Link>
-        <Link href="/huong-dan#di-chung-xe" className="feature-card illustrated-card feature-violet">
-          <div className="illustrated-copy"><h3>Đi chung xe</h3><p>Đăng tin cần đi nhờ hoặc nhận chở đồng nghiệp trên đường đi làm, về nhà.</p>
-            <span className="illustrated-link">Cách đi chung xe <ArrowRight size={15} aria-hidden="true" /></span></div>
-          <Image src="/foxeco-scooter.webp" alt="" width={380} height={380} className="feature-art" />
-          <PendingNavigation />
-        </Link>
-      </div>
+      <FeatureLinks />
     </section>
 
     <section className="home-section" aria-labelledby="join-heading">

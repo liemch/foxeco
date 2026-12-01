@@ -191,9 +191,10 @@ details > p { margin: 8px 0 0 14px; }
 .notice svg { margin-top: 2px; flex-shrink: 0; }
 .guide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); align-items: center; gap: 23px; }
 .guide-photo { width: 100%; height: auto; max-height: 270px; object-fit: cover; border-radius: 16px; }
+.guide-illustration { width: 100%; height: auto; max-height: 270px; object-fit: contain; }
 .guide p { color: var(--muted); margin-top: 8px; }
-.ride-steps { list-style: decimal; margin: 8px 0 10px; padding-inline-start: 22px; color: var(--muted); }
-.ride-steps li { margin-bottom: 5px; }
+.guide-steps { list-style: decimal; margin: 8px 0 10px; padding-inline-start: 22px; color: var(--muted); }
+.guide-steps li { margin-bottom: 5px; }
 .empty, .loading { color: var(--muted); border: 1px dashed #c5d6c4; background: #f1f6ed; border-radius: 15px; padding: 26px; display: flex; align-items: center; gap: 14px; }
 .empty svg { color: #4b7850; flex-shrink: 0; }
 .empty h1 { font-size: 24px; }

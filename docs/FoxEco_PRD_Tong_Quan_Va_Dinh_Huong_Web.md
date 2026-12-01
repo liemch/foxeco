@@ -41,7 +41,9 @@ Các trạng thái chính của tin gồm `OPEN`, `MATCHED`, `CLOSED`, `CANCELLE
 | Điểm vào | Hành vi trên website | Tiêu chí chấp nhận |
 | --- | --- | --- |
 | `/` | Giới thiệu minigame, Giao hàng và Đi chung xe | Tiêu đề và thương hiệu hiển thị FoxEco Đồng Hành. Hai nút ở đầu trang dẫn đến Minigame và Tìm hiểu FoxEco |
-| `/huong-dan` | Giới thiệu cách Giao hàng và Đi chung xe hoạt động | Cả hai thẻ từ trang chủ tới đúng mục. Phần Đi chung xe nêu hai vai trò, bước gửi yêu cầu và điều kiện chia sẻ liên hệ |
+| `/huong-dan` | Giới thiệu FoxEco và dẫn đến hai trang chi tiết | Mỗi thẻ mở đúng trang chi tiết, cả ở trang chủ lẫn trang giới thiệu |
+| `/huong-dan/giao-hang` | Giới thiệu gửi hàng, nhận giao và giao nhận | Nêu hai vai trò và các bước giao nhận |
+| `/huong-dan/di-chung-xe` | Giới thiệu đi nhờ và nhận chở | Nêu hai vai trò, bước gửi yêu cầu và điều kiện chia sẻ thông tin liên hệ |
 | `/minigame` | Hiển thị lịch, thể lệ, nhóm trung tâm, khảo sát Forms và quỹ thưởng | Người xem vào trực tiếp. Nút nhóm dẫn tới link đã cấu hình. Forms quản lý quyền trả lời |
 | `/top-tuan` | Hiển thị các mục đã công bố từ Google Sheets theo tuần | Xem được lịch sử. Khi nguồn đồng bộ lỗi, trang tiếp tục hiển thị bản BTC đã công bố |
 | `/khoanh-khac` | Hiển thị bài công bố giải và Gold đã đối soát | Bài viết lấy nội dung BTC duyệt. URL nộp bài trước CR-01 chuyển về trang minigame hoặc đợt liên quan |
