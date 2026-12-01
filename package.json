@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
+    "db:migrate": "node scripts/migrate.mjs",
     "start": "next start",
     "check": "next typegen && tsc --noEmit",
     "test": "node --test --test-isolation=none tests/*.test.mjs",

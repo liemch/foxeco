@@ -34,11 +34,12 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
    values ('<auth-user-uuid>');
    ```
 
-4. Chọn Node.js 22 trở lên, preset Next.js và lệnh `npm run build`. Có thể dùng `vercel link` rồi `vercel deploy` trong thư mục này để thử Preview khi chưa có Git remote. Khi nối Git để tự triển khai, dùng nhánh Preview cho dữ liệu mẫu và nhánh Production khi môi trường thật sẵn sàng. Điền riêng các biến dưới đây cho hai môi trường. [Triển khai bằng Vercel CLI](https://vercel.com/docs/projects/deploy-from-cli)
+4. Chọn Node.js 22 trở lên, preset Next.js và bật **Automatically expose System Environment Variables** trên Vercel. Lệnh build trong `vercel.json` tự chạy migration trước Next.js ở Production. Điền riêng các biến dưới đây cho hai môi trường. [Cấu hình build Vercel](https://vercel.com/docs/builds/configure-a-build)
 
    | Biến | Công dụng |
    |---|---|
    | `DATABASE_URL` | Kết nối PostgreSQL phía máy chủ với role đã cấp `foxeco_runtime`. |
+   | `FOX_MIGRATION_DATABASE_URL` | Biến bí mật cho **Production**. Chọn **Session pooler** trong mục Connect của cùng project Supabase, dùng cổng 5432 và tài khoản có quyền áp dụng migration. |
    | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Cấu hình Supabase Auth cho BTC. |
    | `SUPABASE_SECRET_KEY` | Khóa máy chủ cho ảnh lưu trữ từ luồng dự thi cũ. |
    | `FOX_SESSION_SECRET` | Bí mật ngẫu nhiên ít nhất 32 ký tự, riêng từng môi trường và ổn định giữa các bản deploy. |
@@ -51,8 +52,8 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
 
    Các biến `DATABASE_URL`, `SUPABASE_SECRET_KEY`, `FOX_SESSION_SECRET` và khóa tài khoản Google lưu trong Environment Variables của Vercel. Thư mục `.local/` chứa ảnh và cơ sở dữ liệu demo được loại khỏi gói Vercel CLI. Biến `FOX_LOCAL_DEMO` chỉ dùng trên máy.
 
-5. Áp dụng migration CR-01 cho Preview cùng đợt triển khai ứng dụng. Deploy và thử với dữ liệu giả, dùng một Sheet riêng nếu cần kiểm thử quyền Viewer qua Google thật. Kiểm tra thể lệ có link nhóm, chuyển hướng URL nộp bài cũ, chặn upload, bài công bố Khoảnh khắc, bản Top nháp, lỗi trùng hạng hoặc mất quyền và khảo sát Forms.
-6. Khi phát hành Production, áp dụng migration CR-01 rồi triển khai ứng dụng trong cùng đợt phát hành. BTC điền link nhóm trung tâm, kiểm tra quyền truy cập bằng tài khoản CBNV và đồng bộ tuần đầu trong admin. Nếu Sheets gặp sự cố, Hub vẫn hiển thị bản Top gần nhất đã lưu.
+5. Với Preview, dùng Supabase và dữ liệu mẫu riêng. Áp dụng các migration cho project Preview bằng Supabase CLI trước khi thử. Kiểm tra thể lệ có link nhóm, chuyển hướng URL cũ, chặn upload, bài công bố Khoảnh khắc, khảo sát Forms và việc giữ bản Top khi Sheet gặp lỗi.
+6. Vercel Production chạy các file mới trong `supabase/migrations/` theo thứ tự và ghi vào lịch sử migration của Supabase. Build dừng nếu bước này lỗi. Khi thêm migration mới, giữ tương thích với bản đang phục vụ vì SQL được áp dụng trước khi Vercel chuyển sang bản mới. BTC điền link nhóm trung tâm, kiểm tra quyền truy cập và đồng bộ Top tuần đầu. [Lịch sử migration Supabase](https://supabase.com/docs/guides/deployment/database-migrations)
 
 ## Quy trình BTC
 
