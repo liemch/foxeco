@@ -84,7 +84,26 @@ week_start	rank	display_name	valid_orders	published
 2026-11-30	3	An (mẫu)	5	FALSE
 ```
 
-Logo, favicon và ảnh `public/foxeco-cover.webp` ở Trang chủ dùng hình hai chú cáo do BTC cung cấp. Các thẻ Giao hàng và Đi chung xe dùng ảnh mở đầu của video demo trong `public/video/`.
+### Tranh minh họa
+
+Logo và favicon dùng hình hai chú cáo do BTC cung cấp. Banner, ảnh thẻ tính năng và ảnh đại diện video dùng bộ tranh được tạo bằng ImageGen tích hợp, lưu trong `public/illustrations/`.
+
+<details>
+<summary>Prompt của bộ tranh FoxEco</summary>
+
+Thêm phần phong cách chung sau dòng mô tả loại ảnh của mỗi prompt.
+
+Original editorial picture-book illustration for FoxEco Kết Nối, a warm, playful Vietnamese workplace community site. Hand-painted opaque gouache plus subtle two-color risograph ink texture on warm paper. Clear, chunky silhouettes and dark espresso drawn outlines, cheeky tightly designed orange-fox characters with white cheeks, dark ear tips, expressive eyebrows, small paws. Charming and humorous like a hand-illustrated local zine, with refined art direction. Palette of fox orange, sun-yellow, baked cream, espresso, a little dusty teal. Bold, flat compositional shapes, soft grain, restrained detail, clear even at tiny thumbnails. No writing, no captions, no lettering, no logo, no watermark, no picture frame. No plastic 3D shading or photorealism.
+
+**Banner Trang chủ.** Use case: illustration-story. Asset type: square hero illustration on right half of FoxEco website masthead. On a cheerful orange ground, two happy fox coworkers in golden-yellow rounded scooter helmets share one retro jade-green scooter. The driver beams and glances ahead, the passenger waves at a familiar coworker offscreen. A small securely strapped kraft parcel rides on the rear rack. Scooter in a readable three-quarter front view, diagonal from left rear to right front, both fox faces clearly visible, two wheels and bodies anatomically plausible. Burnt citrus/orange background, a few large simple road and leafy-courtyard shapes in the corners inspired by Vietnam, one sweep of cream curved track under the wheels, no repeated sparks or artificial bokeh. The main characters, handlebars and helmets fit safely inside the middle 78% both horizontally and vertically for a 5:4 mobile crop. Hero composition has strong scale, a bold silhouette and no need to leave room for text. Square canvas.
+
+**Đi chung xe.** Use case: illustration-story. Asset type: wide Giao thông / Đi chung xe feature thumbnail and video cover. Scene of two orange fox coworkers at a morning pickup point by a leafy Vietnam office entrance, one sitting astride their stationary jade-green scooter in a mustard yellow helmet, offering a second mustard helmet to a smiling fox colleague standing by the other side. Main story is the friendly helmet handoff before the ride. Fox seated has only one pair of paws, fox standing has only one pair of paws. Background of pale sky-blue and dusty teal with cream pavement and one little amber sunrise accent. Side view arranged left to right, subjects span the middle of the wide frame, important details near the center, enough empty margin to crop vertically to 16:9. Strong broad color areas, playful expressions, landscape widescreen 16:9 composition.
+
+**Giao hàng.** Use case: illustration-story. Asset type: wide Giao hàng feature thumbnail and successful delivery video cover. Two cheerful orange fox coworkers completing a delivery, one in a yellow scooter helmet and teal scarf handing a single small taped kraft parcel to another fox who has come to greet them at a Vietnamese office lobby. Look at each other, distinct natural gesture, both characters have exactly one pair of paws, tops of heads and box clear, every important feature in the middle of the frame, no ambiguous duplicate parcel. Secondary background simple terracotta column, warm butter-yellow color and pale cream lobby wall with a small green plant. A simple gracious gesture, cheerful and immediately recognizable when small. Landscape widescreen 16:9 composition with safe margin for a vertical crop.
+
+**Hoàn hàng.** Use case: illustration-story. Asset type: wide thumbnail for the video Xử lý khi không giao được hàng (informative return-of-parcel tutorial). A cheerful orange fox coworker still wearing a mustard scooter helmet has safely returned a single taped kraft parcel to the original sender. The sender, an orange fox wearing a dusty teal crossbody work satchel, receives it with a relieved smile and gives a friendly nod. The box is prominent, readily distinguishable from the bags. A simple looping directional arrow drawn in ochre on a wall in the far background alludes to the return journey, secondary to the scene. Pale clay pink color block and off-white backdrop with a quiet architectural arch and warm ink on paper. Characters from upper knees up, no extra paws, spare side margins, landscape 16:9 composition with central safe margin. This is a different scene from a successful delivery, returning at dusk at a simple office doorway, gentle humor and no stressed expressions.
+
+</details>
 
 <details>
 <summary>Prompt của bộ ảnh minh họa trước đây</summary>

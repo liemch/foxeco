@@ -30,7 +30,7 @@ export default async function Home() {
         </div>
       </div>
       <div className="hero-art">
-        <Image src="/foxeco-cover.webp" alt="Hai chú cáo FoxEco đội mũ bảo hiểm, cùng đi trên một chiếc xe" fill priority
+        <Image src="/illustrations/foxeco-hero.webp" alt="Hai chú cáo FoxEco đi chung xe, chở theo một kiện hàng" fill priority
           sizes="(max-width: 760px) 92vw, (max-width: 1250px) 41vw, 480px" />
       </div>
     </section>

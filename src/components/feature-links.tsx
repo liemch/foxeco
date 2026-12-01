@@ -10,7 +10,7 @@ const features = [
     title: "Giao hàng",
     description: "Cần gửi hồ sơ sang văn phòng khác? Thử tìm đồng nghiệp sắp ghé qua.",
     label: "Cách giao hàng",
-    image: "/video/giao-hang-thanh-cong.webp",
+    image: "/illustrations/giao-hang-thanh-cong.webp",
   },
   {
     id: "di-chung-xe",
@@ -18,7 +18,7 @@ const features = [
     title: "Đi chung xe",
     description: "Còn chỗ trên xe hay cần đi nhờ? Tìm đồng nghiệp có cùng tuyến.",
     label: "Cách đi chung xe",
-    image: "/video/di-chung-xe.webp",
+    image: "/illustrations/di-chung-xe.webp",
   },
 ] as const;
 
@@ -27,7 +27,7 @@ export function FeatureLinks() {
     {features.map(({ id, href, title, description, label, image }) => (
       <div className="feature-link-group" key={id} id={id}>
         <Link href={href} className="feature-card">
-          <Image src={image} alt="" width={960} height={540} sizes="(max-width: 760px) 43vw, 245px" className="feature-art" />
+          <Image src={image} alt="" width={1120} height={630} sizes="(max-width: 760px) 43vw, 245px" className="feature-art" />
           <div className="feature-copy">
             <h3>{title}</h3>
             <p>{description}</p>

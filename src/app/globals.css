@@ -369,8 +369,6 @@ thead { background: #f2ebe0; color: var(--ink); }
   .hero-content { padding: clamp(19px, 5vw, 40px); }
   .hero h1 { font-size: clamp(44px, 9.3vw, 69px); }
   .hero p { margin: 15px 0; }
-  .hero-art { aspect-ratio: 5 / 4; }
-  .hero-art img { object-position: center 55%; }
   .home-links, .feature-grid, .prizes-grid, .rules-grid, .order-checks { grid-template-columns: minmax(0, 1fr); }
   .home-links { gap: 4px; }
   .prize-card-weekly { border-inline-start: 0; border-top: 1px solid var(--line); }
