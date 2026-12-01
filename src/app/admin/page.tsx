@@ -6,6 +6,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { PendingNavigation } from "@/components/nav";
 import { Empty, Gold, PageHeading } from "@/components/ui";
 import { getAdmin } from "@/lib/auth";
+import { siteName } from "@/lib/brand";
 import { asLocalInput, currentWeek, formatDate, isDemo, validWeek, weekLabel } from "@/lib/config";
 import { type Campaign, type Round, type Result, getAnalytics, getCampaign, getResults, getRounds } from "@/lib/content";
 import { database } from "@/lib/db";
@@ -108,8 +109,8 @@ async function Dashboard() {
   };
   return <div className="admin-stack">
     <section className="surface admin-section"><h2>Thống kê theo đợt</h2>
-      <p className="muted">Lượt xem và lượt bấm do Hub ghi nhận. Lấy phản hồi hợp lệ trong Forms và số liệu giao dịch từ nguồn FoxEco được phép.</p>
-      <div className="table-scroll"><table><thead><tr><th>Đợt thi</th><th>Lượt xem Hub</th><th>Lượt bấm khảo sát</th></tr></thead>
+      <p className="muted">Đối chiếu số liệu website với phản hồi hợp lệ trong Forms và báo cáo giao dịch từ nguồn FoxEco được phép.</p>
+      <div className="table-scroll"><table><thead><tr><th>Đợt thi</th><th>Lượt xem thể lệ</th><th>Lượt bấm khảo sát</th></tr></thead>
         <tbody>{stats.map(row => <tr key={row.id}><th>{row.name}</th><td>{row.views}</td><td>{row.survey_clicks}</td></tr>)}
           {!stats.length && <tr><td colSpan={3}>Chưa có đợt thi.</td></tr>}</tbody>
       </table></div>
@@ -124,7 +125,7 @@ async function Dashboard() {
 export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const actor = await getAdmin();
   if (!actor) return <div className="shell page login">
-    <PageHeading title="Đăng nhập BTC" description="Dùng tài khoản đã được cấp để quản trị FoxEco Hub." />
+    <PageHeading title="Đăng nhập BTC" description={`Dùng tài khoản đã được cấp để quản trị ${siteName}.`} />
     <ActionForm action={authAction} className="surface admin-form login-form">
       <span className="feature-icon"><LockKeyhole size={24} /></span>
       <label>Email<input type="email" name="email" required autoComplete="username" maxLength={254} /></label>
@@ -168,7 +169,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         <h2>Đồng bộ Top tuần</h2>
         <p className="muted">{usesSampleTop()
           ? "Nguồn đồng bộ đang dùng dữ liệu mẫu."
-          : "Hub công bố các dòng được đánh dấu TRUE trong cột published của Google Sheets."}</p>
+          : "Website công bố các dòng được đánh dấu TRUE trong cột published của Google Sheets."}</p>
         <ActionForm action={adminAction}>
           <input type="hidden" name="intent" value="syncTop" />
           <Submit>Đồng bộ Top tuần</Submit>

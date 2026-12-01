@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, PawPrint, PenLine, X } from "lucide-react";
+import { BookOpen, Menu, PawPrint, X } from "lucide-react";
+import { brandAccent, siteName } from "@/lib/brand";
 
 const links = [
   ["/", "Trang chủ"], ["/minigame", "Minigame"], ["/khoanh-khac", "Khoảnh khắc"], ["/top-tuan", "Top tuần"],
@@ -15,9 +16,9 @@ export function PendingNavigation() {
 }
 
 export function Brand() {
-  return <Link href="/" className="brand" aria-label="FoxEco Hub, trang chủ">
+  return <Link href="/" className="brand" aria-label={`${siteName}, trang chủ`}>
     <span className="brand-mark"><PawPrint aria-hidden="true" size={21} strokeWidth={2.5} /></span>
-    <span>FoxEco <span className="brand-accent">Hub</span></span>
+    <span>FoxEco <span className="brand-accent">{brandAccent}</span></span>
     <PendingNavigation />
   </Link>;
 }
@@ -35,8 +36,8 @@ export function Header() {
         const active = href === "/" ? path === href : path.startsWith(href);
         return <Link href={href} key={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}>{label}<PendingNavigation /></Link>;
       })}
-      <Link href="/minigame#lich" className="button primary mobile-cta" onClick={() => setOpen(false)}><PenLine size={17} /> Cách tham gia<PendingNavigation /></Link>
+      <Link href="/huong-dan" className="button primary mobile-cta" onClick={() => setOpen(false)} aria-current={path === "/huong-dan" ? "page" : undefined}><BookOpen size={17} aria-hidden="true" /> Tìm hiểu FoxEco<PendingNavigation /></Link>
     </nav>
-    <Link href="/minigame#lich" className="button primary header-cta"><PenLine size={17} /> Cách tham gia<PendingNavigation /></Link>
+    <Link href="/huong-dan" className="button primary header-cta" aria-current={path === "/huong-dan" ? "page" : undefined}><BookOpen size={17} aria-hidden="true" /> Tìm hiểu FoxEco<PendingNavigation /></Link>
   </div></header>;
 }

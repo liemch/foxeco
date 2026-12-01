@@ -1,31 +1,34 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ExternalLink, Package, Smartphone, UsersRound } from "lucide-react";
-import { foxProLinks } from "@/lib/config";
+import { BookOpen, LockKeyhole, Package, UsersRound } from "lucide-react";
 import { PageHeading } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Hướng dẫn FoxPro" };
+export const metadata: Metadata = { title: "Tìm hiểu FoxEco" };
 
 export default function GuidePage() {
-  const { deep, guide } = foxProLinks();
   return <div className="shell page">
-    <PageHeading icon={Smartphone} title="Mở FoxEco trên FoxPro" description="Gửi Hàng và Đi Chung Xe được thực hiện trong FoxEco trên ứng dụng FoxPro." />
+    <PageHeading icon={BookOpen} title="Tìm hiểu FoxEco" />
     <div className="surface guide">
-      <div className="guide-steps">
-        <ol><li>Mở ứng dụng FoxPro trên điện thoại.</li><li>Tìm và mở FoxEco trong ứng dụng.</li><li>Chọn Gửi Hàng hoặc Đi Chung Xe để bắt đầu.</li></ol>
-        <div className="actions">
-          {deep && <a href={deep} className="button primary">Mở FoxEco <ExternalLink size={16} /></a>}
-          {guide && <a href={guide} className="button outline" target="_blank" rel="noreferrer">Xem hướng dẫn chính thức <ExternalLink size={16} /></a>}
-        </div>
-        {!guide && !deep && <p className="muted">BTC sẽ cập nhật liên kết chính thức khi có.</p>}
+      <div>
+        <h2>Có đồng nghiệp cùng tuyến</h2>
+        <p>FoxEco là tính năng tương trợ nội bộ của FPT Telecom trên FoxPro. Đồng nghiệp cùng tuyến có thể mang giúp một kiện hàng hoặc đi làm, về nhà cùng nhau.</p>
       </div>
       <Image src="/foxeco-hero.webp" alt="Hai đồng nghiệp trao nhau một kiện hàng cạnh xe máy" width={650} height={433} className="guide-photo" />
     </div>
     <div className="feature-grid page-grid">
       <section id="gui-hang" className="feature-card feature-mint"><span className="feature-icon"><Package /></span>
-        <div><h2>Gửi Hàng</h2><p>Vào mục Gửi Hàng để đăng nhu cầu gửi hoặc xem tin có thể hỗ trợ. Theo dõi trạng thái giao nhận trong FoxEco.</p></div></section>
+        <div><h2>Giao hàng</h2><p>Người đăng chọn <strong>Tôi cần gửi hàng</strong> hoặc <strong>Tôi nhận giao hàng</strong>. Hai bên có thể tìm tin phù hợp và theo dõi giao nhận trong FoxEco.</p></div></section>
       <section id="di-chung-xe" className="feature-card feature-sun"><span className="feature-icon"><UsersRound /></span>
-        <div><h2>Đi Chung Xe</h2><p>Vào mục Đi Chung Xe để đăng tuyến đi hoặc tìm chuyến phù hợp. Trao đổi và theo dõi chuyến trong FoxEco.</p></div></section>
+        <div>
+          <h2>Đi chung xe</h2>
+          <ol className="ride-steps">
+            <li>Chọn <strong>Tôi cần đi nhờ</strong> hoặc <strong>Tôi nhận chở đồng nghiệp</strong>.</li>
+            <li>Đăng tuyến và giờ đi, hoặc mở Bảng tin để gửi yêu cầu trên tin phù hợp.</li>
+            <li>Khi yêu cầu được chấp nhận, hai bên liên hệ để hẹn điểm đón và xác nhận chuyến trong FoxEco.</li>
+          </ol>
+          <div className="notice"><LockKeyhole size={17} aria-hidden="true" /> Thông tin liên hệ và biển số chỉ được chia sẻ giữa hai bên sau khi yêu cầu được chấp nhận.</div>
+        </div>
+      </section>
     </div>
   </div>;
 }

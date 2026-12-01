@@ -1,8 +1,9 @@
-# FoxEco Hub
+# FoxEco Đồng Hành
 
-Website minigame FoxEco tại ISC. Hub hiển thị thể lệ từng đợt cùng link nhóm trung tâm. BTC đồng bộ Top tuần từ Google Sheets và công bố giải Khoảnh khắc trong một bài viết trên Hub. Giao dịch Gửi Hàng, Đi Chung Xe và việc trao Gold diễn ra ngoài Hub.
+FoxEco là ứng dụng tương trợ nội bộ trên FoxPro, nơi đồng nghiệp có thể đi chung xe hoặc giúp nhau giao hàng. FoxEco Đồng Hành là website minigame tại ISC, có trang giới thiệu FoxEco để người đọc tìm hiểu hai tính năng ngay trên web. Website hoạt động độc lập với ứng dụng.
 
-[Kế hoạch CR-01](docs/FoxEco_CR-01_Dien_Dan_FPT_Top_Tuan.md)
+- [PRD tổng quan sản phẩm và định hướng website](docs/FoxEco_PRD_Tong_Quan_Va_Dinh_Huong_Web.md)
+- [CR-01 về thể lệ, Khoảnh khắc và Top tuần](docs/FoxEco_CR-01_Dien_Dan_FPT_Top_Tuan.md)
 
 ## Chạy thử trên máy
 
@@ -43,8 +44,6 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
    | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Cấu hình Supabase Auth cho BTC. |
    | `SUPABASE_SECRET_KEY` | Khóa máy chủ cho ảnh lưu trữ từ luồng dự thi cũ. |
    | `FOX_SESSION_SECRET` | Bí mật ngẫu nhiên ít nhất 32 ký tự, riêng từng môi trường và ổn định giữa các bản deploy. |
-   | `FOXPRO_GUIDE_URL`, `FOXPRO_DEEP_LINK` | URL HTTPS hướng dẫn hoặc deep link đã được đội FoxPro duyệt. Có thể để trống để hiển thị hướng dẫn thao tác trong Hub. |
-   | `FOXPRO_DEEP_LINK_SCHEME` | Chỉ khai báo khi đội FoxPro cấp một URL có scheme app riêng. |
    | `FOX_FPT_FORUM_HOSTS` | Danh sách hostname cho các link bài viết trong Top tuần, phân cách bằng dấu phẩy. |
    | `FOX_GOOGLE_SHEET_ID`, `FOX_GOOGLE_SHEET_TAB` | ID giữa `/d/` và `/edit` trong URL Google Sheets và tên tab. |
    | `FOX_GOOGLE_SERVICE_ACCOUNT_EMAIL`, `FOX_GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | Email và khóa PEM của tài khoản chỉ có quyền Viewer trên Sheet. Dùng khóa nhiều dòng hoặc chuỗi chứa `\n`. |
@@ -57,9 +56,9 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
 
 ## Quy trình BTC
 
-- Trong **Chiến dịch và lịch**, nhập **Link nhóm trung tâm** một lần cho chiến dịch. Soạn thể lệ, đặt giờ Việt Nam, ngân sách và link Microsoft Forms cho từng đợt. Hub hiện link nhóm ngay trong phần thể lệ. Khảo sát có nút riêng và Forms quản lý quyền trả lời.
-- Trong **Top tuần**, bấm **Đồng bộ Top tuần** sau khi cập nhật cột `published`. Hub kiểm tra dữ liệu trước khi cập nhật các tuần có bài công bố. Trang Top hiển thị thời điểm cập nhật và cho phép chọn lịch sử. Để gỡ cả tuần, chọn tuần và bấm **Gỡ Top tuần này**. Tuần đã gỡ có thể được đồng bộ riêng qua **Công bố lại tuần này**.
-- Trong **Công bố giải**, biên tập tiêu đề và nội dung bài viết Khoảnh khắc. Nhập từng giải Gold, đối soát người nhận và chọn đưa giải vào bài. Chọn công bố bài viết để đăng kết quả tại `/khoanh-khac`. BTC trao Gold qua quy trình ngoài Hub.
+- Trong **Chiến dịch và lịch**, nhập **Link nhóm trung tâm** một lần cho chiến dịch. Soạn thể lệ, đặt giờ Việt Nam, ngân sách và link Microsoft Forms cho từng đợt. Website hiện link nhóm ngay trong phần thể lệ. Khảo sát có nút riêng và Forms quản lý quyền trả lời.
+- Trong **Top tuần**, bấm **Đồng bộ Top tuần** sau khi cập nhật cột `published`. Website kiểm tra dữ liệu trước khi cập nhật các tuần có bài công bố. Trang Top hiển thị thời điểm cập nhật và cho phép chọn lịch sử. Để gỡ cả tuần, chọn tuần và bấm **Gỡ Top tuần này**. Tuần đã gỡ có thể được đồng bộ riêng qua **Công bố lại tuần này**.
+- Trong **Công bố giải**, biên tập tiêu đề và nội dung bài viết Khoảnh khắc. Nhập từng giải Gold, đối soát người nhận và chọn đưa giải vào bài. Chọn công bố bài viết để đăng kết quả tại `/khoanh-khac`. BTC trao Gold qua quy trình chiến dịch.
 - Trong **Tổng quan**, đối chiếu lượt xem và lượt bấm với phản hồi Forms và số giao dịch trong báo cáo FoxEco được phép. Dữ liệu dự thi cũ được lưu trữ. Lệnh `npm run maintenance:cleanup` chỉ dọn số liệu giới hạn yêu cầu đã cũ.
 
 ## Sheet mẫu cho Top tuần

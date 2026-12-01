@@ -28,20 +28,6 @@ export function formsUrl(value: string) {
     ? url.toString() : null;
 }
 
-export function foxProLinks() {
-  const raw = process.env.FOXPRO_DEEP_LINK;
-  const configuredScheme = process.env.FOXPRO_DEEP_LINK_SCHEME?.toLowerCase();
-  let deep = webUrl(raw)?.href ?? null;
-  if (!deep && raw && configuredScheme && /^[a-z][a-z0-9+.-]*$/.test(configuredScheme) &&
-      !["javascript", "vbscript", "data", "blob", "file", "http", "about"].includes(configuredScheme)) {
-    try {
-      const candidate = new URL(raw);
-      if (candidate.protocol === configuredScheme + ":" && !candidate.username && !candidate.password) deep = candidate.href;
-    } catch { /* Use the published guidance when a link has not been configured. */ }
-  }
-  return { deep, guide: webUrl(process.env.FOXPRO_GUIDE_URL)?.href ?? null };
-}
-
 export function formatDate(value: Date | string, includeTime = false) {
   return new Intl.DateTimeFormat("vi-VN", {
     timeZone: timezone,

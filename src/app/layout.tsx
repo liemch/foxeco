@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Brand, Header, PendingNavigation } from "@/components/nav";
+import { siteName } from "@/lib/brand";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { template: "%s · FoxEco Hub", default: "FoxEco Hub · Sân chơi FoxEco tại ISC" },
-  description: "Xem lịch và thể lệ minigame, công bố giải Khoảnh khắc và Top tuần FoxEco.",
+  title: { template: `%s · ${siteName}`, default: `${siteName} · Đi chung xe và giao hàng cùng đồng nghiệp` },
+  description: "Theo dõi minigame, Top tuần và kết quả Khoảnh khắc tại ISC. Tìm hiểu cách đồng nghiệp đi chung xe và giúp nhau giao hàng.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -14,9 +15,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <Header />
     <main id="main">{children}</main>
     <footer className="site-footer"><div className="shell footer-inner">
-      <Brand /><span>Sân chơi FoxEco tại ISC</span>
+      <Brand />
       <nav aria-label="Liên kết cuối trang">
-        <Link href="/huong-dan">Hướng dẫn FoxPro<PendingNavigation /></Link>
+        <Link href="/huong-dan">Tìm hiểu FoxEco<PendingNavigation /></Link>
         <Link href="/admin">Quản trị BTC<PendingNavigation /></Link>
       </nav>
     </div></footer>
