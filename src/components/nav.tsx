@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Menu, PawPrint, X } from "lucide-react";
+import { BookOpen, Menu, X } from "lucide-react";
+import brandMark from "../../public/foxeco-mark.webp";
 import { brandAccent, siteName } from "@/lib/brand";
 
 const links = [
@@ -17,7 +19,7 @@ export function PendingNavigation() {
 
 export function Brand() {
   return <Link href="/" className="brand" aria-label={`${siteName}, trang chủ`}>
-    <span className="brand-mark"><PawPrint aria-hidden="true" size={21} strokeWidth={2.5} /></span>
+    <Image src={brandMark} className="brand-mark" alt="" width={42} height={42} loading="eager" unoptimized />
     <span>FoxEco <span className="brand-accent">{brandAccent}</span></span>
     <PendingNavigation />
   </Link>;

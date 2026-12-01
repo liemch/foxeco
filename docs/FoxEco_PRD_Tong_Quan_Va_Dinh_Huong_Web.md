@@ -1,6 +1,6 @@
 # PRD tổng quan FoxEco và định hướng website
 
-FoxEco là ứng dụng tương trợ nội bộ cho CBNV FPT Telecom. Hai trải nghiệm chính là **Giao hàng** và **Đi chung xe**. **FoxEco Đồng Hành** là website độc lập để giới thiệu hai tính năng và theo dõi minigame tại ISC. Người xem thể lệ, Khoảnh khắc và Top theo đợt truy cập website trực tiếp. Người thực hiện giao dịch đăng nhập FoxPro bằng SSO nội bộ, còn BTC dùng tài khoản quản trị đã được cấp để cập nhật website.
+FoxEco là ứng dụng tương trợ nội bộ cho CBNV FPT Telecom. Hai trải nghiệm chính là **Giao hàng** và **Đi chung xe**. **FoxEco Kết Nối** là website độc lập để giới thiệu hai tính năng và theo dõi minigame tại ISC. Người xem thể lệ, Khoảnh khắc và Top theo đợt truy cập website trực tiếp. Người thực hiện giao dịch đăng nhập FoxPro bằng SSO nội bộ, còn BTC dùng tài khoản quản trị đã được cấp để cập nhật website.
 
 ## Tài liệu yêu cầu
 
@@ -40,7 +40,7 @@ Các trạng thái chính của tin gồm `OPEN`, `MATCHED`, `CLOSED`, `CANCELLE
 
 | Điểm vào | Hành vi trên website | Tiêu chí chấp nhận |
 | --- | --- | --- |
-| `/` | Giới thiệu minigame, Giao hàng và Đi chung xe | Tiêu đề và thương hiệu hiển thị FoxEco Đồng Hành. Hai nút ở đầu trang dẫn đến Minigame và Tìm hiểu FoxEco |
+| `/` | Giới thiệu minigame, Giao hàng và Đi chung xe | Tiêu đề và thương hiệu hiển thị FoxEco Kết Nối. Hai nút ở đầu trang dẫn đến Minigame và Tìm hiểu FoxEco |
 | `/huong-dan` | Giới thiệu FoxEco và dẫn đến hai trang chi tiết | Mỗi thẻ mở đúng trang chi tiết, cả ở trang chủ lẫn trang giới thiệu |
 | `/huong-dan/giao-hang` | Giới thiệu gửi hàng, nhận giao và giao nhận | Nêu hai vai trò và các bước giao nhận |
 | `/huong-dan/di-chung-xe` | Giới thiệu đi nhờ và nhận chở | Nêu hai vai trò, bước gửi yêu cầu và điều kiện chia sẻ thông tin liên hệ |

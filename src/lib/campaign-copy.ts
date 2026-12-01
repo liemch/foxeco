@@ -1,5 +1,7 @@
+import { siteName } from "./brand";
+
 export const defaultMinigameCopy = {
-  title: "Sân chơi FoxEco Đồng Hành",
+  title: `Sân chơi ${siteName}`,
   summary: "Một chuyến xe có thêm bạn hay một kiện hàng được đồng nghiệp mang giúp đều có thể thành chuyện hay. Trong 3 đợt, cùng kể lại trải nghiệm và góp ý để FoxEco tiện hơn cho mọi người.",
   sharedRules: [
     "1. Kể một chuyện thật\nKể lần bạn đi chung xe, gửi hàng hoặc mang đồ giúp đồng nghiệp. Chi tiết nào khiến bạn nhớ nhất?\n\nĐăng trong đợt tham gia theo hướng dẫn ở nhóm trung tâm. Giữ riêng số điện thoại, biển số và địa chỉ khi chia sẻ bài hoặc ảnh.",

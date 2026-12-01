@@ -1,6 +1,6 @@
-# FoxEco Đồng Hành
+# FoxEco Kết Nối
 
-FoxEco là ứng dụng tương trợ nội bộ trên FoxPro, nơi đồng nghiệp có thể đi chung xe hoặc giúp nhau giao hàng. FoxEco Đồng Hành là website minigame tại ISC, có trang giới thiệu FoxEco để người đọc tìm hiểu hai tính năng ngay trên web. Website hoạt động độc lập với ứng dụng.
+FoxEco là ứng dụng tương trợ nội bộ trên FoxPro, nơi đồng nghiệp có thể đi chung xe hoặc giúp nhau giao hàng. FoxEco Kết Nối là website minigame tại ISC, có trang giới thiệu FoxEco để người đọc tìm hiểu hai tính năng ngay trên web. Website hoạt động độc lập với ứng dụng.
 
 - [PRD tổng quan sản phẩm và định hướng website](docs/FoxEco_PRD_Tong_Quan_Va_Dinh_Huong_Web.md)
 - [CR-01 về thể lệ, Khoảnh khắc và Top tuần](docs/FoxEco_CR-01_Dien_Dan_FPT_Top_Tuan.md)
@@ -84,7 +84,7 @@ week_start	rank	display_name	valid_orders	published
 2026-11-30	3	An (mẫu)	5	FALSE
 ```
 
-Favicon dùng ảnh hai chú cáo do BTC cung cấp. Các ảnh minh họa được tạo bằng ImageGen. Trang chủ dùng `public/foxeco-mascot-ride.webp`, `public/foxeco-parcel.webp` và `public/foxeco-scooter.webp`. Trang hướng dẫn dùng ảnh đồng nghiệp `public/foxeco-hero.webp`.
+Logo và favicon dùng ảnh hai chú cáo do BTC cung cấp. Các ảnh minh họa được tạo bằng ImageGen. Trang chủ dùng `public/foxeco-mascot-ride.webp`, `public/foxeco-parcel.webp` và `public/foxeco-scooter.webp`. Trang hướng dẫn dùng ảnh đồng nghiệp `public/foxeco-hero.webp`.
 
 <details>
 <summary>Prompt tạo ảnh và minh họa</summary>
