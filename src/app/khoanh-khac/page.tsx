@@ -15,7 +15,7 @@ function AwaitingAwards() {
   return <div className="shell page narrow">
     <CampaignCover topic="khoanh-khac" title="Khoảnh khắc FoxEco"
       description="Trong Đợt 1, đăng câu chuyện Đi chung xe hoặc Giao hàng kèm ít nhất một ảnh trải nghiệm thật. Đăng trong mục Cải tiến mỗi ngày trên TechHub, gắn tag FoxEco và thêm #ISC ở cuối bài. BTC công bố giải cùng kết quả Đợt 1."
-      action={<Link href="/minigame#the-le" className="button primary">Thể lệ đăng bài trên TechHub <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>} />
+      action={<Link href="/minigame#the-le-1" className="button primary">Thể lệ đăng bài trên TechHub <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>} />
     <section className="round-detail prize-ledger" aria-labelledby="co-cau-khoanh-khac">
       <div className="round-top"><h2 id="co-cau-khoanh-khac">Cơ cấu giải Khoảnh khắc</h2><Gold amount={momentPrizeBudget} /></div>
       {momentPrizes.map(prize => <article key={prize.title} className="moment-prize">

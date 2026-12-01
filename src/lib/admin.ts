@@ -1,12 +1,40 @@
 import { database, type Query } from "./db";
-import { momentPrizeBudget } from "./campaign-awards";
+import { momentPrizeBudget, roundPrizeBudget, type RoundPrizePlan } from "./campaign-awards";
 import { campaignId, cleanString, formsUrl, techHubUrl, UserError, uuid } from "./config";
 import { firstRoundHasEnded, getRounds, pilotWeeks, type PilotWeek } from "./content";
 
 function amount(form: FormData, key: string) {
-  const value = cleanString(form, key, 10, 1);
-  if (!/^\d{1,9}$/.test(value)) throw new UserError("Gold cần là số nguyên không âm.");
+  return wholeNumber(cleanString(form, key, 10, 1));
+}
+
+function wholeNumber(value: FormDataEntryValue | undefined) {
+  if (typeof value !== "string" || !/^\d{1,9}$/.test(value)) throw new UserError("Số suất và Gold cần là số nguyên không âm.");
   return Number(value);
+}
+
+function readRoundPrizes(form: FormData): RoundPrizePlan | null {
+  if (!form.has("top_prize_count")) return null;
+  const top = { count: amount(form, "top_prize_count"), gold: amount(form, "top_prize_gold") };
+  const feedback = { count: amount(form, "feedback_prize_count"), gold: amount(form, "feedback_prize_gold") };
+  const titles = form.getAll("game_prize_title");
+  const counts = form.getAll("game_prize_count");
+  const amounts = form.getAll("game_prize_gold");
+  if (titles.length !== counts.length || titles.length !== amounts.length) {
+    throw new UserError("Điền đủ tên giải, số suất và Gold cho từng giải game.");
+  }
+  const game = titles.map((value, index) => {
+    const title = typeof value === "string" ? value.trim() : "";
+    if (!title || [...title].length > 100 || title.includes("\u0000")) {
+      throw new UserError("Tên mỗi giải game cần từ 1 đến 100 ký tự.");
+    }
+    const count = wholeNumber(counts[index]);
+    if (!count) throw new UserError("Giải game cần ít nhất một suất.");
+    return { title, count, gold: wholeNumber(amounts[index]) };
+  });
+  if ([top, feedback, ...game].some(prize => prize.count > 0 && prize.gold === 0)) {
+    throw new UserError("Giải có suất cần nhập số Gold lớn hơn 0.");
+  }
+  return { top, feedback, game };
 }
 
 function vietnamTime(form: FormData, name: string) {
@@ -84,6 +112,7 @@ export async function saveRound(form: FormData, actor: string) {
   const goal = cleanString(form, "goal", 1000);
   const rules = form.has("rules") ? cleanString(form, "rules", 4000) : null;
   const awards = form.has("awards") ? cleanString(form, "awards", 1500) : null;
+  const prizePlan = readRoundPrizes(form);
   const announcement = cleanString(form, "announcement", 500);
   const survey = cleanString(form, "survey", 2048);
   const surveyResults = form.has("survey_results") ? cleanString(form, "survey_results", 2000) : null;
@@ -96,11 +125,15 @@ export async function saveRound(form: FormData, actor: string) {
   const publish = form.get("published") === "on";
   await database().transaction(async query => {
     const campaign = await campaignLock(query);
-    const [existing] = id ? await query<{ pilot_week: PilotWeek | null; gold_budget: number }>(
-      "select pilot_week,gold_budget from foxeco.rounds where id=$1 and campaign_id=$2", [id,campaignId]) : [];
+    const [existing] = id ? await query<{ pilot_week: PilotWeek | null; gold_budget: number; prize_plan: RoundPrizePlan | null }>(
+      "select pilot_week,gold_budget,prize_plan from foxeco.rounds where id=$1 and campaign_id=$2", [id,campaignId]) : [];
     if (id && !existing) throw new UserError("Không tìm thấy đợt thi.");
     const pilotWeek = week ?? existing?.pilot_week ?? null;
     if (pilotWeek !== null) {
+      const planned = prizePlan ?? existing?.prize_plan;
+      if (planned && roundPrizeBudget(planned) > budget) {
+        throw new UserError("Tổng Gold của các giải vượt ngân sách của đợt.");
+      }
       if (endsAt.valueOf() - startsAt.valueOf() > 14 * 24 * 3_600_000) {
         throw new UserError("Một đợt thi có thời lượng tối đa 14 ngày.");
       }
@@ -128,15 +161,17 @@ export async function saveRound(form: FormData, actor: string) {
         if (Number(allocated.total) > budget) throw new UserError("Ngân sách thấp hơn tổng Gold đã nhập cho đợt.");
       }
     }
-    const params = [campaignId,name,goal,rules,announcement,url,startsAt.toISOString(),endsAt.toISOString(),budget,publish,pilotWeek,surveyResults,awards];
+    const params = [campaignId,name,goal,rules,announcement,url,startsAt.toISOString(),endsAt.toISOString(),budget,publish,
+      pilotWeek,surveyResults,awards,prizePlan ? JSON.stringify(prizePlan) : null];
     const [row] = id ? await query<{ id: string }>(`
       update foxeco.rounds set name=$2,goal=$3,rules=coalesce($4,rules),announcement=$5,survey_url=$6,
         starts_at=$7,ends_at=$8,gold_budget=$9,pilot_week=$11,survey_results=coalesce($12,survey_results),awards=coalesce($13,awards),
-        published_at=(case when $10::boolean then coalesce(published_at,clock_timestamp()) end)
-      where id=$14 and campaign_id=$1 returning id`, [...params,id])
+        published_at=(case when $10::boolean then coalesce(published_at,clock_timestamp()) end),
+        prize_plan=coalesce($14::jsonb,prize_plan)
+      where id=$15 and campaign_id=$1 returning id`, [...params,id])
       : await query<{ id: string }>(`
-        insert into foxeco.rounds (campaign_id,name,goal,rules,announcement,survey_url,starts_at,ends_at,gold_budget,published_at,pilot_week,survey_results,awards)
-        values ($1,$2,$3,coalesce($4,''),$5,$6,$7,$8,$9,case when $10::boolean then clock_timestamp() end,$11,coalesce($12,''),coalesce($13,''))
+        insert into foxeco.rounds (campaign_id,name,goal,rules,announcement,survey_url,starts_at,ends_at,gold_budget,published_at,pilot_week,survey_results,awards,prize_plan)
+        values ($1,$2,$3,coalesce($4,''),$5,$6,$7,$8,$9,case when $10::boolean then clock_timestamp() end,$11,coalesce($12,''),coalesce($13,''),$14::jsonb)
         returning id`, params);
     if (!row) throw new UserError("Không tìm thấy đợt thi.");
     await audit(query, actor, row.id, id ? "round_updated" : "round_created");

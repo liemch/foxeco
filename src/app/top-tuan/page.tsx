@@ -4,7 +4,7 @@ import { ArrowRight, ExternalLink, Trophy } from "lucide-react";
 import { CampaignCover } from "@/components/campaign-cover";
 import { PendingNavigation } from "@/components/nav";
 import { Empty } from "@/components/ui";
-import { topPrize } from "@/lib/campaign-awards";
+import { resolveRoundPrizePlan } from "@/lib/campaign-awards";
 import { formatDate, validWeek } from "@/lib/config";
 import { getRounds } from "@/lib/content";
 import { forumUrl } from "@/lib/forum";
@@ -20,10 +20,14 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
   const [saved, rounds] = await Promise.all([topWeeks(), getRounds()]);
   const { key, options, round } = topPeriods(rounds, saved, chosen);
   const top = key ? await getWeeklyTop(key) : null;
+  const plan = resolveRoundPrizePlan(round?.pilot_week ?? 0, round?.prize_plan);
+  const criteria = "Tính cả Giao hàng và Đi chung xe đã hoàn thành, cho người giúp lẫn người được giúp.";
+  const description = plan.top.count > 0
+    ? `Đợt ${round?.pilot_week} trao tối đa ${plan.top.count} suất Top, mỗi suất ${plan.top.gold} Gold. ${criteria}`
+    : `Bảng xếp hạng theo số lượt hợp lệ của đợt. ${criteria}`;
 
   return <div className="shell page narrow">
-    <CampaignCover topic="top-theo-dot" title="Top theo đợt"
-      description={`Mỗi đợt, tối đa ${topPrize.count} người có số lượt hợp lệ cao nhất nhận ${topPrize.gold} Gold mỗi suất. Tính cả Giao hàng và Đi chung xe đã hoàn thành, cho người giúp lẫn người được giúp.`} />
+    <CampaignCover topic="top-theo-dot" title="Top theo đợt" description={description} />
     {key && <section className="rank-head" aria-label="Bộ lọc bảng Top">
       <form action="/top-tuan" className="filter-bar">
         <label>Chọn đợt<select key={key} name="week" defaultValue={key}>
@@ -50,16 +54,16 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
       </li>;
     })}</ol> : <Empty icon={Trophy}>{key ? "BTC chưa công bố bảng Top của đợt này." : "Bảng Top sẽ hiện sau khi BTC công bố lịch và đồng bộ số liệu."}</Empty>}
     <div className="rank-note">
-      <p className="muted">BTC có thể đồng bộ Google Sheets hằng ngày. Số lượt cộng dồn trong cả đợt và giải được chốt khi đợt kết thúc.</p>
+      <p className="muted">BTC có thể đồng bộ Google Sheets hằng ngày. Số lượt cộng dồn trong cả đợt.{plan.top.count > 0 && " BTC chốt giải khi đợt kết thúc."}</p>
       <Link href="/minigame#don-hop-le" className="text-link">Xem cách xét đơn hợp lệ <ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>
     </div>
-    <section className="page-section surface round-detail" aria-labelledby="survey-results">
-      <h2 id="survey-results">Kết quả khảo sát nhận Gold</h2>
+    {(plan.feedback.count > 0 || round?.survey_url || round?.survey_results) && <section className="page-section surface round-detail" aria-labelledby="survey-results">
+      <h2 id="survey-results">{plan.feedback.count > 0 ? "Kết quả khảo sát nhận Gold" : "Kết quả khảo sát"}</h2>
       {round?.survey_results ? <p className="multiline">{round.survey_results}</p>
-        : <p className="muted">BTC sẽ cập nhật người nhận Gold sau khi đối soát kết quả của đợt.</p>}
+        : <p className="muted">BTC sẽ công bố kết quả khảo sát sau khi đối soát.</p>}
       <div className="actions"><Link href="/minigame#lich-tuan" className="button outline">
         Xem khảo sát theo đợt <ArrowRight size={16} aria-hidden="true" /><PendingNavigation />
       </Link></div>
-    </section>
+    </section>}
   </div>;
 }

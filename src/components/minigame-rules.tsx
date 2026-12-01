@@ -1,17 +1,19 @@
 import { ArrowUpRight } from "lucide-react";
 import { groupCampaignRules } from "@/lib/campaign-copy";
 
-export function MinigameRules({ rules, techHubHref }: { rules: string; techHubHref: string }) {
+export function MinigameRules({ week, rules, techHubHref }: { week: number; rules: string; techHubHref?: string }) {
   const sections = groupCampaignRules(rules);
-  return <section className="page-section rules-article" aria-labelledby="the-le">
+  const id = `the-le-${week}`;
+  return <section className="round-rules rules-article" aria-labelledby={id}>
     <div className="section-heading rules-heading">
-      <h2 id="the-le">Thể lệ chung cho cả 3 đợt</h2>
-      <a className="button primary" href={techHubHref} target="_blank" rel="noopener noreferrer">Mở TechHub <ArrowUpRight size={17} aria-hidden="true" /></a>
+      <h4 id={id}>Thể lệ Đợt {week}</h4>
+      {techHubHref && <a className="button primary" href={techHubHref} target="_blank" rel="noopener noreferrer">Mở TechHub <ArrowUpRight size={17} aria-hidden="true" /></a>}
     </div>
+    {sections.length === 0 && <p className="muted">BTC sẽ cập nhật thể lệ đợt này.</p>}
     <div className="rules-grid">
       {sections.map(({ title, paragraphs }, index) => {
         return <div key={index} className={title ? "rule-card" : "rule-card rule-card-wide"}>
-          {title && <h3>{title}</h3>}
+          {title && <h5>{title}</h5>}
           {paragraphs.length > 0 && <div className="rule-card-body">
             {paragraphs.map((paragraph, paragraphIndex) => {
               const items = paragraph.split("\n").map(line => /^[ \t]*-[ \t]+(\S.*)$/.exec(line)?.[1]);

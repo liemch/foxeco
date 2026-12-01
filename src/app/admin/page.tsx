@@ -4,11 +4,12 @@ import { CalendarDays, LayoutDashboard, LockKeyhole, LogOut, Settings2, Trophy }
 import { adminAction, authAction, logout } from "@/app/actions";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PendingNavigation } from "@/components/nav";
+import { RoundPrizeFields } from "@/components/round-prize-fields";
 import { Empty, Gold, PageHeading } from "@/components/ui";
 import { getAdmin } from "@/lib/auth";
 import { siteName } from "@/lib/brand";
-import { momentPrizeBudget, momentPrizes, weekActivities, weeklyPrizeBudget } from "@/lib/campaign-awards";
-import { defaultMinigameCopy } from "@/lib/campaign-copy";
+import { momentPrizeBudget, momentPrizes, resolveRoundPrizePlan, roundGameTitle, roundPrizeBudget } from "@/lib/campaign-awards";
+import { defaultMinigameCopy, roundRules } from "@/lib/campaign-copy";
 import { asLocalInput, formatDate, isDemo, validWeek } from "@/lib/config";
 import { type Campaign, type PilotWeek, type Round, type Result, getAnalytics, getCampaign, getResults, getRounds, pilotWeeks } from "@/lib/content";
 import { database } from "@/lib/db";
@@ -33,10 +34,6 @@ function CampaignForm({ campaign }: { campaign: Campaign }) {
       <label>Quỹ Gold<input required type="number" min="0" max="999999999" name="budget" defaultValue={campaign.gold_budget} /></label>
     </div>
     <label>Mô tả<textarea name="summary" rows={3} maxLength={1000} defaultValue={campaign.summary || defaultMinigameCopy.summary} /></label>
-    <label>Thể lệ chung cho cả 3 đợt
-      <textarea name="shared_rules" rows={5} maxLength={4000} defaultValue={campaign.shared_rules || defaultMinigameCopy.sharedRules} aria-describedby="rules-format" />
-      <small id="rules-format">Viết mỗi mục theo dạng “1. Tiêu đề” và chừa một dòng trống trước mục mới. Mỗi ý trong danh sách bắt đầu bằng dấu gạch ngang rồi đến nội dung.</small>
-    </label>
     <div className="form-grid"><label>Hiển thị chiến dịch<select name="status" defaultValue={campaign.status}>
       <option value="draft">Nháp</option><option value="published">Công khai</option><option value="closed">Đã kết thúc</option>
     </select></label></div>
@@ -48,31 +45,37 @@ function CampaignForm({ campaign }: { campaign: Campaign }) {
   </ActionForm>;
 }
 
-function RoundForm({ round, week }: { round?: Round; week: PilotWeek }) {
+function RoundForm({ round, week, legacyRules }: { round?: Round; week: PilotWeek; legacyRules?: string }) {
+  const plan = resolveRoundPrizePlan(week, round?.prize_plan);
   return <div className="admin-stack"><ActionForm action={adminAction} className="admin-form">
     <input type="hidden" name="intent" value="round" />
     <input type="hidden" name="pilot_week" value={week} />
-    <input type="hidden" name="name" value={`Đợt ${week}`} />
     {round && <input type="hidden" name="id" value={round.id} />}
+    <label>Tên game<input name="name" required maxLength={100} defaultValue={roundGameTitle(week, round?.name)} /></label>
     <div className="form-grid">
-      <label>Ngân sách Gold của đợt<input name="budget" type="number" min="0" max="999999999" required defaultValue={round?.gold_budget ?? weeklyPrizeBudget} /></label>
+      <label>Ngân sách Gold của đợt<input name="budget" type="number" min="0" max="999999999" required defaultValue={round?.gold_budget ?? roundPrizeBudget(plan)} /></label>
       <label>Bắt đầu <small>(giờ Việt Nam)</small><input name="start" type="datetime-local" required defaultValue={round ? asLocalInput(round.starts_at) : undefined} /></label>
       <label>Kết thúc <small>(giờ Việt Nam, tối đa 14 ngày)</small><input name="end" type="datetime-local" required defaultValue={round ? asLocalInput(round.ends_at) : undefined} /></label>
     </div>
     <label>Nội dung bổ sung trong đợt<textarea name="goal" rows={2} maxLength={1000} defaultValue={round?.goal} /></label>
-    <label>Chi tiết giải Top theo đợt
-      <textarea name="awards" rows={3} maxLength={1500} placeholder="Cơ cấu giải, số Gold, tiêu chí chọn bài hoặc lịch trao giải" defaultValue={round?.awards} />
+    <label>Thể lệ Đợt {week}
+      <textarea name="rules" rows={6} maxLength={4000} defaultValue={roundRules(week, round?.rules, legacyRules)} aria-describedby={`rules-format-${week}`} />
+      <small id={`rules-format-${week}`}>Ghi cách tham gia và tiêu chí xét giải. Viết mỗi mục theo dạng “1. Tiêu đề” và chừa một dòng trống trước mục mới. Bắt đầu mỗi ý trong danh sách bằng “- ”.</small>
     </label>
-    <label>Chi tiết hoạt động {weekActivities[week].title}<textarea name="announcement" rows={3} maxLength={500}
-      placeholder="Điều kiện tham gia, lịch chơi hoặc kết quả đã đối soát" defaultValue={round?.announcement} /></label>
-    <label>Link Microsoft Forms cho Khảo sát nhận Gold
+    <RoundPrizeFields key={JSON.stringify(plan.game)} plan={plan} />
+    <label>Chi tiết giải Top theo đợt
+      <textarea name="awards" rows={3} maxLength={1500} placeholder="Điều kiện bổ sung hoặc lịch trao giải Top" defaultValue={round?.awards} />
+    </label>
+    <label>Thông báo hoặc kết quả game<textarea name="announcement" rows={3} maxLength={500}
+      placeholder="Lịch chơi, lịch trao giải hoặc kết quả đã đối soát" defaultValue={round?.announcement} /></label>
+    <label>Link Microsoft Forms cho khảo sát
       <input name="survey" type="url" maxLength={2048} placeholder="https://forms.office.com/…" defaultValue={round?.survey_url ?? ""} />
     </label>
     <label>Kết quả khảo sát được công bố sau khi đợt kết thúc
       <textarea name="survey_results" rows={3} maxLength={2000} placeholder="Chỉ nhập tên hiển thị và số Gold đã đối soát" defaultValue={round?.survey_results} />
     </label>
     <label className="check-label"><input type="checkbox" name="published" defaultChecked={!!round?.published_at} /> Công bố lịch và nội dung đợt</label>
-    {week !== 1 && <p className="muted">Đợt này sẽ hiện trên web sau khi Đợt 1 kết thúc và lịch được công bố.</p>}
+    {week !== 1 && <p className="muted">Đợt này sẽ hiện trên web sau khi Đợt 1 kết thúc và BTC công bố đợt.</p>}
     <Submit>Lưu đợt {week}</Submit>
   </ActionForm>
     {round && !round.published_at && <ActionForm action={adminAction}>
@@ -177,9 +180,10 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
       {campaign && <CampaignForm campaign={campaign} />}
       {pilotWeeks.map(week => {
         const round = pilotRounds.find(item => item.pilot_week === week);
+        const game = roundGameTitle(week, round?.name);
         return <details className="surface admin-section" key={week}>
-          <summary>Đợt {week} <span className="status">{round?.published_at ? "Đã công bố" : round ? "Nháp" : "Chưa có lịch"}</span></summary>
-          <RoundForm round={round} week={week} />
+          <summary>Đợt {week}{game && ` · ${game}`} <span className="status">{round?.published_at ? "Đã công bố" : round ? "Nháp" : "Chưa có lịch"}</span></summary>
+          <RoundForm round={round} week={week} legacyRules={campaign?.shared_rules} />
         </details>;
       })}
       {rounds.length > pilotRounds.length && <details className="surface admin-section">

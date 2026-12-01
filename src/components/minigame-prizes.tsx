@@ -4,17 +4,13 @@ import { ArrowRight } from "lucide-react";
 import { PendingNavigation } from "@/components/nav";
 import { Gold } from "@/components/ui";
 import {
-  activityPrize, feedbackPrize, momentPrizeBudget, momentPrizes,
-  topPrize, weeklyPrizeBudget,
+  momentPrizeBudget, momentPrizes, roundPrizeBudget, roundPrizeItems, type RoundPrizePlan,
 } from "@/lib/campaign-awards";
 
-const weeklyCategories = [
-  { title: "Top đơn hợp lệ", ...topPrize },
-  { title: "Góp ý hay", ...feedbackPrize },
-  { title: "Hoạt động của đợt", ...activityPrize },
-];
-
-export function MinigamePrizes({ campaignFund }: { campaignFund: number }) {
+export function MinigamePrizes({ campaignFund, week, plan, roundHref }: {
+  campaignFund: number; week: number; plan: RoundPrizePlan; roundHref: string;
+}) {
+  const prizes = roundPrizeItems(plan);
   return <section className="page-section minigame-prizes" id="ket-qua" aria-labelledby="giai-thuong">
     <div className="section-heading prizes-heading">
       <h2 id="giai-thuong">Cơ cấu và lịch trao giải</h2>
@@ -42,21 +38,21 @@ export function MinigamePrizes({ campaignFund }: { campaignFund: number }) {
         </Link>
       </article>
 
-      <article className="prize-card prize-card-weekly">
+      {prizes.length > 0 && <article className="prize-card prize-card-weekly">
         <header className="prize-card-header">
-          <div><h3>Giải theo đợt</h3><p>Trao sau mỗi đợt thi</p></div>
-          <Gold amount={weeklyPrizeBudget} />
+          <div><h3>Giải Đợt {week}</h3><p>BTC chốt giải khi đợt kết thúc.</p></div>
+          <Gold amount={roundPrizeBudget(plan)} />
         </header>
         <ul className="prize-breakdown">
-          {weeklyCategories.map(prize => <li key={prize.title}>
+          {prizes.map((prize, index) => <li key={index}>
             <span>{prize.title}</span>
             <strong>{prize.count} suất × {prize.gold} Gold</strong>
           </li>)}
         </ul>
-        <a href="#lich-tuan" className="prize-link">
-          Xem lịch từng đợt <ArrowRight size={17} aria-hidden="true" />
+        <a href={roundHref} className="prize-link">
+          Xem Đợt {week} <ArrowRight size={17} aria-hidden="true" />
         </a>
-      </article>
+      </article>}
     </div>
   </section>;
 }

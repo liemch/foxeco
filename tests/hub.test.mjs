@@ -21,8 +21,8 @@ for (const name of ["FOX_LOCAL_DEMO", "VERCEL", "DATABASE_URL", "NEXT_PUBLIC_SUP
 process.env.FOX_DEMO_DB_PATH = "memory://";
 
 const { asLocalInput, campaignId, currentWeek, dateAfter, demoAdminId, isDemo, validWeek } = await import("../src/lib/config.ts");
-const { groupCampaignRules } = await import("../src/lib/campaign-copy.ts");
-const { defaultCampaignPrizeFund, momentPrizeBudget, momentPrizes, topPrize, weeklyPrizeBudget } = await import("../src/lib/campaign-awards.ts");
+const { groupCampaignRules, roundRules } = await import("../src/lib/campaign-copy.ts");
+const { defaultCampaignPrizeFund, defaultRoundPrizePlan, momentPrizeBudget, momentPrizes, resolveRoundPrizePlan, roundPrizeBudget, roundPrizeItems } = await import("../src/lib/campaign-awards.ts");
 const { database } = await import("../src/lib/db.ts");
 const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, minigamePhase, recordEvent } = await import("../src/lib/content.ts");
 const { deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
@@ -310,8 +310,8 @@ test("Later rounds and their rankings stay private until Round 1 ends and BTC pu
 
 test("BTC manages the calendar, Forms metrics, and a verified award within the budget", async () => {
   assert.equal(defaultCampaignPrizeFund, 5000);
-  assert.deepEqual(topPrize, { count: 3, gold: 100 });
-  assert.deepEqual([weeklyPrizeBudget, momentPrizeBudget], [1100, 500]);
+  assert.deepEqual(defaultRoundPrizePlan.top, { count: 3, gold: 100 });
+  assert.deepEqual([roundPrizeBudget(defaultRoundPrizePlan), momentPrizeBudget], [1100, 500]);
   assert.deepEqual(momentPrizes.flatMap(prize => Array(prize.count).fill(prize.gold)), [100, 200, 200]);
   const schedule = await getRounds(true);
   assert.deepEqual(schedule.map(item => item.pilot_week), [1, 2, 3]);
@@ -354,7 +354,7 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
 
   const group = form({
     title: "FoxEco", summary: "Minigame ISC", status: "published", budget: 5000,
-    shared_rules: "Thể lệ dùng cho cả 3 đợt.",
+    shared_rules: "Thể lệ Đợt 1 đã công bố.",
     participation_group_url: "http://techhub.fpt.net/foxeco",
   });
   await assert.rejects(saveCampaign(group, demoAdminId), /HTTPS/);
@@ -363,7 +363,23 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
   group.set("participation_group_url", "https://techhub.fpt.net/central");
   await saveCampaign(group, demoAdminId);
   assert.equal((await getCampaign()).participation_group_url, "https://techhub.fpt.net/central");
-  assert.equal((await getCampaign()).shared_rules, "Thể lệ dùng cho cả 3 đợt.");
+  assert.equal((await getCampaign()).shared_rules, "Thể lệ Đợt 1 đã công bố.");
+
+  const second = schedule[1];
+  const secondGame = form({
+    id: second.id, pilot_week: 2, name: "Thử thách kết nối", budget: 500, published: "on",
+    goal: "", announcement: "BTC công bố kết quả tại đây.", survey: "",
+    rules: "1. Cách chơi\nGhép nhóm để hoàn thành thử thách.",
+    start: asLocalInput(second.starts_at), end: asLocalInput(second.ends_at),
+    top_prize_count: 0, top_prize_gold: 0, feedback_prize_count: 0, feedback_prize_gold: 0,
+    game_prize_title: ["Giải sáng tạo", "Giải kết nối"], game_prize_count: [1, 2], game_prize_gold: [250, 100],
+  });
+  assert.deepEqual(roundPrizeItems(resolveRoundPrizePlan(2, null)), []);
+  assert.equal(roundRules(2, "", "Thể lệ Đợt 1 đã công bố."), "");
+  await saveRound(secondGame, demoAdminId);
+  secondGame.set("budget", "449");
+  await assert.rejects(saveRound(secondGame, demoAdminId), /Tổng Gold của các giải vượt ngân sách của đợt/);
+  assert.equal((await getRounds()).some(item => item.id === second.id), false);
 
   const third = schedule[2];
   const startsAt = new Date(third.starts_at);
@@ -394,8 +410,17 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
     set starts_at = least(starts_at, statement_timestamp() - interval '2 days'),
         ends_at = statement_timestamp() - interval '1 second'
     where id = $1`, [seededRound]);
-  assert.ok((await getRounds()).some(item => item.pilot_week === 2 && new Date(item.ends_at) > new Date()));
-  assert.equal((await getRounds())[0].survey_results, "Người nhận mẫu · 100 Gold");
+  const [publicFirst, publicSecond] = await getRounds();
+  assert.ok(new Date(publicSecond.ends_at) > new Date());
+  assert.equal(minigamePhase([publicFirst, publicSecond], false).round.id, publicSecond.id);
+  assert.equal(publicFirst.survey_results, "Người nhận mẫu · 100 Gold");
+  assert.equal(publicSecond.name, "Thử thách kết nối");
+  assert.equal(publicSecond.rules, "1. Cách chơi\nGhép nhóm để hoàn thành thử thách.");
+  assert.equal(publicSecond.announcement, "BTC công bố kết quả tại đây.");
+  assert.deepEqual(roundPrizeItems(publicSecond.prize_plan), [
+    { title: "Giải sáng tạo", count: 1, gold: 250 },
+    { title: "Giải kết nối", count: 2, gold: 100 },
+  ]);
   await saveAwardsArticle(article, demoAdminId);
   const campaign = await getCampaign();
   assert.ok(campaign.awards_article_published_at);

@@ -8,8 +8,8 @@ import { MinigameRules } from "@/components/minigame-rules";
 import { MinigameStatus } from "@/components/minigame-status";
 import { PendingNavigation } from "@/components/nav";
 import { RecordView } from "@/components/record-view";
-import { activityPrize, defaultCampaignPrizeFund, feedbackPrize, topPrize, weekActivities, weeklyPrizeBudget } from "@/lib/campaign-awards";
-import { defaultMinigameCopy } from "@/lib/campaign-copy";
+import { defaultCampaignPrizeFund, firstRoundGame, resolveRoundPrizePlan, roundGameTitle, roundPrizeBudget } from "@/lib/campaign-awards";
+import { defaultMinigameCopy, roundRules } from "@/lib/campaign-copy";
 import { getCampaign, getRounds, minigamePhase, pilotWeeks, roundStatus } from "@/lib/content";
 import { techHubHome, techHubUrl } from "@/lib/config";
 import { roundTopKey } from "@/lib/top-periods";
@@ -18,14 +18,12 @@ export const metadata: Metadata = { title: "Minigame" };
 export const dynamic = "force-dynamic";
 
 const pageLinks = [
-  ["#ket-qua", "Cơ cấu giải"],
   ["#lich-tuan", "Lịch Minigame"],
   ["#the-le", "Thể lệ"],
+  ["#ket-qua", "Cơ cấu giải"],
   ["#don-hop-le", "Cách xét Top đơn"],
   ["#tim-hieu-foxeco", "Tìm hiểu FoxEco"],
 ] as const;
-
-const activityIcons = { 1: "lucky-draw", 2: "kahoot", 3: "bgd" } as const;
 
 const orderChecks = [
   {
@@ -42,7 +40,7 @@ const orderChecks = [
   },
   {
     title: "Xếp hạng theo số lượt hợp lệ",
-    text: `BTC xếp từ nhiều đến ít và trao tối đa ${topPrize.count} suất, mỗi suất ${topPrize.gold} Gold. Khi bằng số lượt, ưu tiên người đạt mốc đó sớm hơn. Nếu mốc bằng nhau, BTC bốc thăm giữa những người đồng hạng và lưu kết quả đối soát.`,
+    text: "BTC xếp theo số lượt từ cao xuống thấp. Khi bằng số lượt, ưu tiên người đạt mốc đó sớm hơn. Nếu mốc bằng nhau, BTC bốc thăm giữa những người đồng hạng và lưu kết quả đối soát.",
   },
 ] as const;
 
@@ -54,7 +52,10 @@ export default async function Minigame() {
   const closed = publicCampaign?.status === "closed";
   const phase = minigamePhase(rounds, closed, now);
   const active = phase.kind === "open" ? phase.round : undefined;
-  const schedule = pilotWeeks.map(week => ({ week, round: rounds.find(item => item.pilot_week === week) }));
+  const featured = phase.round ?? rounds.at(-1);
+  const featuredWeek = featured?.pilot_week ?? 1;
+  const schedule = [featuredWeek, ...pilotWeeks.filter(week => week !== featuredWeek)]
+    .map(week => ({ week, round: rounds.find(item => item.pilot_week === week) }));
   return <div className="shell page minigame-page" id="lich">
     <MinigameStatus phase={phase} onMinigamePage />
     <header className="minigame-cover">
@@ -67,11 +68,10 @@ export default async function Minigame() {
       </nav>
     </header>
     {active && <RecordView round={active.id} />}
-    <MinigamePrizes campaignFund={publicCampaign?.gold_budget ?? defaultCampaignPrizeFund} />
     <section className="page-section schedule" aria-labelledby="lich-tuan">
       <div className="section-heading">
         <h2 id="lich-tuan">Lịch Minigame</h2>
-        <p>Mỗi đợt kéo dài từ 1 đến 2 tuần theo lịch BTC công bố. Giải Góp ý hay dành cho phản hồi chân thật, có tình huống cụ thể.</p>
+        <p>Mỗi đợt có một game riêng và kéo dài từ 1 đến 2 tuần theo lịch BTC công bố.</p>
         {schedule.some(({ week, round }) => week !== 1 && !round) && <p>Thông tin các đợt tiếp theo sẽ hiện sau khi Đợt 1 kết thúc và BTC công bố lịch.</p>}
       </div>
       <div className="pilot-weeks">
@@ -80,62 +80,77 @@ export default async function Minigame() {
             <h3>Đợt {week}</h3>
             <span className="status upcoming">Coming soon</span>
           </article>;
-          const activity = weekActivities[week];
+          const game = roundGameTitle(week, round?.name) || `Game Đợt ${week}`;
+          const plan = resolveRoundPrizePlan(week, round?.prize_plan);
+          const budget = roundPrizeBudget(plan);
+          const status = closed ? "ended" : round ? roundStatus(round, now) : "upcoming";
           const topUrl = round && `/top-tuan?week=${roundTopKey(round)}`;
           return <article id={round?.id ?? `tuan-${week}`} key={week} className="pilot-week"
             aria-current={active?.pilot_week === week ? "true" : undefined}>
             <header className="round-overview">
               <h3>Đợt {week}</h3>
               {round ? <>
-                <RoundBadge status={closed ? "ended" : roundStatus(round, now)} />
+                <RoundBadge status={status} />
                 <RoundDate round={round} />
               </> : <span className="status">Chờ công bố lịch</span>}
-              <Gold amount={weeklyPrizeBudget} />
+              {budget > 0 && <Gold amount={budget} />}
             </header>
             <div>
               {round?.goal && <p className="round-goal multiline">{round.goal}</p>}
               <div className="round-activities">
                 <div>
                   <h4 className="round-activity-title">
-                    <Image src={`/illustrations/minigame/${activityIcons[week]}.webp`} alt="" width={40} height={40}
-                      className="minigame-sticker" unoptimized />
-                    <span>{activity.title}</span>
+                    {game === firstRoundGame && <Image src="/illustrations/minigame/lucky-draw.webp" alt="" width={40} height={40}
+                      className="minigame-sticker" unoptimized />}
+                    <span>{game}</span>
                   </h4>
-                  <p className="round-allocation">{activityPrize.count} suất × {activityPrize.gold} Gold</p>
-                  <p>{activity.selection}</p>
+                  {plan.game.length > 0 && <ul className="round-game-awards">
+                    {plan.game.map((prize, index) => <li key={index}>
+                      <strong>{prize.title}</strong>
+                      <span>{prize.count} suất × {prize.gold} Gold</span>
+                    </li>)}
+                  </ul>}
                   {round?.announcement && <p className="multiline">{round.announcement}</p>}
                 </div>
-                <div>
+                {plan.top.count > 0 && <div>
                   <h4>Top đơn hợp lệ</h4>
-                  <p className="round-allocation">{topPrize.count} suất × {topPrize.gold} Gold</p>
+                  <p className="round-allocation">{plan.top.count} suất × {plan.top.gold} Gold</p>
                   {round?.awards && <p className="multiline">{round.awards}</p>}
                   {topUrl && <Link href={topUrl} className="text-link">Xem bảng Top <ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>}
-                </div>
-                <div>
-                  <h4>Góp ý hay</h4>
-                  <p className="round-allocation">{feedbackPrize.count} suất × {feedbackPrize.gold} Gold</p>
-                  {round?.survey_url ? <a href={`/khao-sat/${round.id}`} target="_blank" rel="noopener noreferrer" className="text-link">Mở khảo sát Đợt {week} <ArrowRight size={15} aria-hidden="true" /></a>
+                </div>}
+                {(plan.feedback.count > 0 || round?.survey_url || round?.survey_results) && <div>
+                  <h4>{plan.feedback.count > 0 ? "Góp ý hay" : "Khảo sát"}</h4>
+                  {plan.feedback.count > 0 && <p className="round-allocation">{plan.feedback.count} suất × {plan.feedback.gold} Gold</p>}
+                  {status === "ended" ? <p className="muted">Đã kết thúc nhận phản hồi.</p>
+                    : round?.survey_url ? <a href={`/khao-sat/${round.id}`} target="_blank" rel="noopener noreferrer" className="text-link">Mở khảo sát Đợt {week} <ArrowRight size={15} aria-hidden="true" /></a>
                     : <p className="muted">Chờ công bố biểu mẫu.</p>}
                   {topUrl && round?.survey_results && <Link href={`${topUrl}#survey-results`} className="text-link">
                     Xem kết quả khảo sát<PendingNavigation />
                   </Link>}
-                </div>
+                </div>}
               </div>
               {week === 1 && <div className="round-moments">
                 <Image src="/illustrations/minigame/khoanh-khac.webp" alt="" width={42} height={42} className="minigame-sticker" unoptimized />
                 <div>
                   <h4>Chia sẻ Khoảnh khắc</h4>
                   <p>Trong Đợt 1, đăng câu chuyện Đi chung xe hoặc Giao hàng kèm <strong>ít nhất một ảnh trải nghiệm thật</strong> trong mục <strong>Cải tiến mỗi ngày</strong> trên TechHub. Gắn tag <strong>FoxEco</strong> và thêm <strong>#ISC</strong> ở cuối bài.</p>
-                  <a href="#the-le" className="text-link">Xem thể lệ viết bài <ArrowRight size={15} aria-hidden="true" /></a>
+                  {status === "ended" ? <Link href="/khoanh-khac" className="text-link">Xem kết quả Khoảnh khắc <ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>
+                    : <a href="#the-le-1" className="text-link">Xem thể lệ viết bài <ArrowRight size={15} aria-hidden="true" /></a>}
                 </div>
               </div>}
+            </div>
+            <div className="round-rules-slot" id={week === featuredWeek ? "the-le" : undefined}>
+              <MinigameRules week={week} rules={roundRules(week, round?.rules, publicCampaign?.shared_rules)}
+                techHubHref={week === 1 ? techHubHref : undefined} />
             </div>
           </article>;
         })}
       </div>
     </section>
 
-    <MinigameRules rules={publicCampaign?.shared_rules || defaultMinigameCopy.sharedRules} techHubHref={techHubHref} />
+    <MinigamePrizes campaignFund={publicCampaign?.gold_budget ?? defaultCampaignPrizeFund}
+      week={featuredWeek} plan={resolveRoundPrizePlan(featuredWeek, featured?.prize_plan)}
+      roundHref={`#${featured?.id ?? `tuan-${featuredWeek}`}`} />
     <section className="page-section eligible-orders" aria-labelledby="don-hop-le">
       <div className="section-heading">
         <h2 id="don-hop-le">Cách xét Top đơn theo đợt</h2>

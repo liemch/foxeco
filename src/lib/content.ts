@@ -1,5 +1,6 @@
 import { database, type Query } from "./db";
 import { campaignId } from "./config";
+import type { RoundPrizePlan } from "./campaign-awards";
 
 export type Campaign = {
   id: string; title: string; summary: string; gold_budget: number;
@@ -10,6 +11,7 @@ export type Round = {
   id: string; name: string; goal: string; rules: string; announcement: string;
   survey_url: string | null; starts_at: Date; ends_at: Date; gold_budget: number; published_at: Date | null;
   pilot_week: PilotWeek | null; awards: string; survey_results: string;
+  prize_plan: RoundPrizePlan | null;
 };
 export type Result = {
   id: string; round_id: string; display_name: string; award_label: string;
@@ -36,7 +38,7 @@ const publicPilotWeek = published + " and r.pilot_week is not null";
 
 export async function getRounds(admin = false, query: Query = database().query) {
   return query<Round>(`
-    select r.id, r.name, r.goal, r.rules, r.announcement, r.survey_url, r.starts_at, r.ends_at, r.gold_budget, r.published_at, r.pilot_week, r.awards,
+    select r.id, r.name, r.goal, r.rules, r.announcement, r.survey_url, r.starts_at, r.ends_at, r.gold_budget, r.published_at, r.pilot_week, r.awards, r.prize_plan,
       case when $2 or r.ends_at <= statement_timestamp() then r.survey_results else '' end as survey_results
     from foxeco.rounds r join foxeco.campaigns c on c.id = r.campaign_id
     where c.id=$1 ${admin ? "" : "and " + publicPilotWeek}
