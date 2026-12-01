@@ -105,6 +105,25 @@ Original editorial picture-book illustration for FoxEco Kết Nối, a warm, pla
 
 </details>
 
+Các icon Minigame được tạo bằng ImageGen tích hợp và lưu trong `public/illustrations/minigame/`.
+
+<details>
+<summary>Prompt của bộ icon Minigame</summary>
+
+Thêm phần phong cách chung sau dòng mô tả loại ảnh của mỗi prompt.
+
+Playful hand-painted gouache and light risograph grain icon for the Vietnamese FoxEco Kết Nối website. Warm paper texture within the object, bold espresso-brown hand-drawn outlines, highly readable when displayed at 40 pixels. Simple chunky silhouette, one compact centered composition, no extra objects around it, no cast shadow, no backdrop. Square transparent PNG with true alpha all around the icon and ample clear margin. No writing, brand marks, logos or watermark.
+
+**Giải Khoảnh khắc.** Use case: illustration-story. Asset type: Minigame photo prize icon. A tiny cheerful orange fox with cream cheeks peeking over a squat vintage teal camera, its bright round cream lens aimed straight forward. The fox ears and the camera form one very clear bold silhouette. Thin warm cream sticker keyline is okay.
+
+**Kahoot.** Use case: illustration-story. Asset type: Minigame quiz icon. A plum-purple tabletop quiz buzzer with a golden yellow plunger, topped by a single small cream question-mark symbol (?). A jaunty diagonal view, one integrated playful symbol, no lettering and no character. Palette of plum, golden yellow, cream and espresso.
+
+**Lucky Draw.** Use case: illustration-story. Asset type: Minigame lucky draw icon. Two overlapping orange and golden-yellow raffle tickets with notched ends and one big cream five-point star punched into the front ticket. A small teal stripe accents the second ticket. No serial numbers or writing. Tilt the two tickets slightly in opposite directions to look like they were just drawn.
+
+**Đơn có BGĐ tham gia.** Use case: illustration-story. Asset type: Minigame bonus award for completed deliveries or shared rides with leadership participants. A cheerful squat honey-orange kraft parcel tied with one wide dusty-teal ribbon. A large golden star seal on the front reads as an award. The box is seen in three-quarter view and tipped a little, with generous strong shapes, nothing written.
+
+</details>
+
 <details>
 <summary>Prompt của bộ ảnh minh họa trước đây</summary>
 

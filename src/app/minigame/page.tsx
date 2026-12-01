@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowDownRight, ArrowRight } from "lucide-react";
 import { Gold, RoundBadge, RoundDate } from "@/components/ui";
@@ -23,6 +24,8 @@ const pageLinks = [
   ["#don-hop-le", "Cách xét Top đơn"],
   ["#tim-hieu-foxeco", "Tìm hiểu FoxEco"],
 ] as const;
+
+const activityIcons = { 1: "kahoot", 2: "lucky-draw", 3: "bgd" } as const;
 
 const orderChecks = [
   {
@@ -88,7 +91,11 @@ export default async function Minigame() {
               {round?.goal && <p className="round-goal multiline">{round.goal}</p>}
               <div className="round-activities">
                 <div>
-                  <h4>{activity.title}</h4>
+                  <h4 className="round-activity-title">
+                    <Image src={`/illustrations/minigame/${activityIcons[week]}.webp`} alt="" width={40} height={40}
+                      className="minigame-sticker" unoptimized />
+                    <span>{activity.title}</span>
+                  </h4>
                   <p className="round-allocation">{activityPrize.count} suất × {activityPrize.gold} Gold</p>
                   <p>{activity.selection}</p>
                   {round?.announcement && <p className="multiline">{round.announcement}</p>}

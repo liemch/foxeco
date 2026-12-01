@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PendingNavigation } from "@/components/nav";
@@ -23,7 +24,11 @@ export function MinigamePrizes() {
     <div className="prizes-grid">
       <article className="prize-card prize-card-moments">
         <header className="prize-card-header">
-          <div><h3>Giải Khoảnh khắc</h3><p>Công bố sau khi cả 3 đợt kết thúc</p></div>
+          <div className="moment-prize-heading">
+            <Image src="/illustrations/minigame/khoanh-khac.webp" alt="" width={52} height={52}
+              className="minigame-sticker" unoptimized />
+            <div><h3>Giải Khoảnh khắc</h3><p>Công bố sau khi cả 3 đợt kết thúc</p></div>
+          </div>
           <Gold amount={momentPrizeBudget} />
         </header>
         <ul className="prize-breakdown">

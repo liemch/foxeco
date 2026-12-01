@@ -201,6 +201,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .prize-card-header h3 { color: var(--ink); font-size: clamp(22px, 2.8vw, 31px); }
 .prize-card-header p { margin-top: 4px; color: var(--muted); font-size: 14px; }
 .prize-card-header > .gold { font-size: clamp(16px, 1.7vw, 22px); }
+.moment-prize-heading, .round-activity-title { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.minigame-sticker { display: block; flex: none; object-fit: contain; }
 .prize-breakdown { margin: 16px 0 6px; padding: 0; list-style: none; }
 .prize-breakdown li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 13px; padding-block: 8px; border-top: 1px solid var(--line); }
 .prize-breakdown strong { color: var(--ink); white-space: nowrap; }
