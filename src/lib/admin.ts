@@ -1,7 +1,5 @@
-import { database, type Database } from "./db";
-import { campaignId, cleanString, formsUrl, UserError, uuid } from "./config";
-
-type Query = Parameters<Parameters<Database["transaction"]>[0]>[0];
+import { database, type Query } from "./db";
+import { campaignId, cleanString, formsUrl, UserError, uuid, webUrl } from "./config";
 
 function amount(form: FormData, key: string) {
   const value = cleanString(form, key, 10, 1);
@@ -42,14 +40,20 @@ export async function saveCampaign(form: FormData, actor: string) {
   const summary = cleanString(form, "summary", 1000);
   const status = form.get("status");
   const budget = amount(form, "budget");
+  const hasGroup = form.has("participation_group_url");
+  const group = hasGroup ? cleanString(form, "participation_group_url", 2048) : "";
+  const groupUrl = webUrl(group);
+  if (group && !groupUrl) throw new UserError("Link nhóm trung tâm cần dùng HTTPS.");
   if (status !== "draft" && status !== "published" && status !== "closed") throw new UserError("Trạng thái chiến dịch chưa hợp lệ.");
   await database().transaction(async query => {
     await campaignLock(query);
     const [total] = await query<{ total: string }>(
       "select coalesce(sum(gold_budget),0)::text total from foxeco.rounds where campaign_id=$1", [campaignId]);
     if (Number(total.total) > budget) throw new UserError("Tổng ngân sách các đợt vượt quỹ chiến dịch.");
-    await query("update foxeco.campaigns set title=$2,summary=$3,status=$4,gold_budget=$5,submissions_enabled=$6 where id=$1",
-      [campaignId,title,summary,status,budget,form.get("submissions") === "on"]);
+    await query(`
+      update foxeco.campaigns set title=$2,summary=$3,status=$4,gold_budget=$5,
+        participation_group_url=case when $7::boolean then $6 else participation_group_url end where id=$1`,
+    [campaignId,title,summary,status,budget,groupUrl?.href ?? null,hasGroup]);
     await audit(query, actor, campaignId, "campaign_saved");
   });
 }
@@ -60,7 +64,6 @@ export async function saveRound(form: FormData, actor: string) {
   const name = cleanString(form, "name", 100, 1);
   const goal = cleanString(form, "goal", 1000);
   const rules = cleanString(form, "rules", 4000);
-  const awards = cleanString(form, "awards", 2000);
   const announcement = cleanString(form, "announcement", 500);
   const survey = cleanString(form, "survey", 2048);
   const startsAt = vietnamTime(form, "start");
@@ -81,18 +84,39 @@ export async function saveRound(form: FormData, actor: string) {
         "select coalesce(sum(gold_amount),0)::text total from foxeco.round_results where round_id=$1", [id]);
       if (Number(allocated.total) > budget) throw new UserError("Ngân sách thấp hơn tổng Gold đã nhập cho đợt.");
     }
-    const params = [campaignId,name,goal,rules,awards,announcement,url,startsAt.toISOString(),endsAt.toISOString(),budget,publish];
+    const params = [campaignId,name,goal,rules,announcement,url,startsAt.toISOString(),endsAt.toISOString(),budget,publish];
     const [row] = id ? await query<{ id: string }>(`
-      update foxeco.rounds set name=$2,goal=$3,rules=$4,awards=$5,announcement=$6,survey_url=$7,
-        starts_at=$8,ends_at=$9,gold_budget=$10,
-        published_at=(case when $11::boolean then coalesce(published_at,clock_timestamp()) end)
-      where id=$12 and campaign_id=$1 returning id`, [...params,id])
+      update foxeco.rounds set name=$2,goal=$3,rules=$4,announcement=$5,survey_url=$6,
+        starts_at=$7,ends_at=$8,gold_budget=$9,
+        published_at=(case when $10::boolean then coalesce(published_at,clock_timestamp()) end)
+      where id=$11 and campaign_id=$1 returning id`, [...params,id])
       : await query<{ id: string }>(`
-        insert into foxeco.rounds (campaign_id,name,goal,rules,awards,announcement,survey_url,starts_at,ends_at,gold_budget,published_at)
-        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,case when $11::boolean then clock_timestamp() end)
+        insert into foxeco.rounds (campaign_id,name,goal,rules,announcement,survey_url,starts_at,ends_at,gold_budget,published_at)
+        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,case when $10::boolean then clock_timestamp() end)
         returning id`, params);
     if (!row) throw new UserError("Không tìm thấy đợt thi.");
     await audit(query, actor, row.id, id ? "round_updated" : "round_created");
+  });
+}
+
+export async function saveAwardsArticle(form: FormData, actor: string) {
+  const title = cleanString(form, "title", 150, 1);
+  const body = cleanString(form, "body", 8000);
+  const publish = form.get("published") === "on";
+  await database().transaction(async query => {
+    await campaignLock(query);
+    if (publish && !body) {
+      const [result] = await query(`
+        select 1 from foxeco.round_results rr join foxeco.rounds r on r.id=rr.round_id
+        where r.campaign_id=$1 and rr.published_at <= statement_timestamp() and r.published_at <= statement_timestamp()
+        limit 1`, [campaignId]);
+      if (!result) throw new UserError("Thêm nội dung bài viết hoặc công bố ít nhất một giải Gold trước.");
+    }
+    await query(`
+      update foxeco.campaigns set awards_article_title=$2,awards_article_body=$3,
+        awards_article_published_at=case when $4::boolean then coalesce(awards_article_published_at,clock_timestamp()) end
+      where id=$1`, [campaignId,title,body,publish]);
+    await audit(query, actor, campaignId, publish ? "awards_article_published" : "awards_article_draft_saved");
   });
 }
 
@@ -107,26 +131,6 @@ export async function deleteRound(form: FormData, actor: string) {
       returning id`, [id,campaignId]);
     if (!row) throw new UserError("Chỉ xóa được đợt nháp chưa có bài dự thi hoặc giải.");
     await audit(query, actor, id, "round_deleted");
-  });
-}
-
-export async function moderate(form: FormData, actor: string) {
-  const id = selectedId(form);
-  const decision = form.get("decision");
-  const note = cleanString(form, "note", 600);
-  const version = form.get("version");
-  if (decision !== "approved" && decision !== "rejected" && decision !== "hidden") throw new UserError("Thao tác duyệt chưa hợp lệ.");
-  await database().transaction(async query => {
-    const [post] = await query<{ status: string; updated_at: Date }>(
-      "select status,updated_at from foxeco.posts where id=$1 for update", [id]);
-    if (!post) throw new UserError("Không tìm thấy bài dự thi.");
-    if (new Date(post.updated_at).toISOString() !== version) throw new UserError("Bài đã thay đổi. Tải lại trước khi duyệt.");
-    if (post.status === decision) return;
-    if (decision === "rejected" && post.status !== "pending") throw new UserError("Chỉ từ chối được bài chờ duyệt.");
-    await query(`
-      update foxeco.posts set status=$2,moderation_note=$3,updated_at=clock_timestamp(),
-        approved_at=case when $2='approved' then clock_timestamp() else approved_at end where id=$1`, [id,decision,note || null]);
-    await audit(query, actor, id, "post_" + decision, note || null);
   });
 }
 

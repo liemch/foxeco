@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { isDemo, uuid, UserError } from "./config";
 import { database } from "./db";
@@ -12,10 +12,6 @@ function sign(value: string) {
   if (secret && secret.length >= 32) return createHmac("sha256", secret).update(value).digest("base64url");
   if (isDemo()) return createHmac("sha256", "foxeco-local-demo-key-public-by-design").update(value).digest("base64url");
   throw new Error("FOX_SESSION_SECRET must contain at least 32 characters.");
-}
-
-export function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
 }
 
 export function sameValue(left: string, right: string) {

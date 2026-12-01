@@ -1,10 +1,12 @@
 # FoxEco Hub
 
-Website minigame FoxEco tại ISC. Người tham gia gửi bài dự thi bằng tên hiển thị tự điền. BTC đăng nhập để quản lý lịch, duyệt bài, chốt Top tuần và công bố giải. Giao dịch Gửi Hàng, Đi Chung Xe và việc trao Gold diễn ra ngoài Hub.
+Website minigame FoxEco tại ISC. Hub hiển thị thể lệ từng đợt cùng link nhóm trung tâm. BTC đồng bộ Top tuần từ Google Sheets và công bố giải Khoảnh khắc trong một bài viết trên Hub. Giao dịch Gửi Hàng, Đi Chung Xe và việc trao Gold diễn ra ngoài Hub.
+
+[Kế hoạch CR-01](docs/FoxEco_CR-01_Dien_Dan_FPT_Top_Tuan.md)
 
 ## Chạy thử trên máy
 
-Yêu cầu Node.js 22.15 trở lên. Khi chưa cấu hình Supabase, `npm run dev` tự dùng PostgreSQL nhúng PGlite, lưu ảnh trong `.local/` và có sẵn bốn đợt cùng bài giả.
+Yêu cầu Node.js 22.15 trở lên. Khi chưa cấu hình Supabase, `npm run dev` tự dùng PostgreSQL nhúng PGlite, lưu dữ liệu trong `.local/` và có sẵn bốn đợt mẫu. Tab **Top tuần** trong admin có nguồn đồng bộ giả khi chưa cấu hình Google Sheets.
 
 ```bash
 npm ci
@@ -19,7 +21,7 @@ npm test
 npm run build
 ```
 
-Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồm giới hạn đọc trực tiếp, đợt mở và tạm dừng, ảnh chờ duyệt, liên kết quản lý bài, duyệt lại, tim trùng, biên tuần Việt Nam, chốt lặp, lịch và quỹ Gold.
+Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồm thể lệ và link nhóm trung tâm, chặn ghi dữ liệu dự thi cũ, đồng bộ và gỡ Top, lỗi Sheet, khảo sát, quỹ Gold và công bố bài viết.
 
 ## Vercel Preview và Production
 
@@ -38,23 +40,39 @@ Bộ kiểm thử dùng migration thật trong PGlite. Các trường hợp gồ
    |---|---|
    | `DATABASE_URL` | Kết nối PostgreSQL phía máy chủ với role đã cấp `foxeco_runtime`. |
    | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Cấu hình Supabase Auth cho BTC. |
-   | `SUPABASE_SECRET_KEY` | Khóa máy chủ cho Storage riêng. |
+   | `SUPABASE_SECRET_KEY` | Khóa máy chủ cho ảnh lưu trữ từ luồng dự thi cũ. |
    | `FOX_SESSION_SECRET` | Bí mật ngẫu nhiên ít nhất 32 ký tự, riêng từng môi trường và ổn định giữa các bản deploy. |
    | `FOXPRO_GUIDE_URL`, `FOXPRO_DEEP_LINK` | URL HTTPS hướng dẫn hoặc deep link đã được đội FoxPro duyệt. Có thể để trống để hiển thị hướng dẫn thao tác trong Hub. |
    | `FOXPRO_DEEP_LINK_SCHEME` | Chỉ khai báo khi đội FoxPro cấp một URL có scheme app riêng. |
+   | `FOX_FPT_FORUM_HOSTS` | Danh sách hostname cho các link bài viết trong Top tuần, phân cách bằng dấu phẩy. |
+   | `FOX_GOOGLE_SHEET_ID`, `FOX_GOOGLE_SHEET_TAB` | ID giữa `/d/` và `/edit` trong URL Google Sheets và tên tab. |
+   | `FOX_GOOGLE_SERVICE_ACCOUNT_EMAIL`, `FOX_GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | Email và khóa PEM của tài khoản chỉ có quyền Viewer trên Sheet. Dùng khóa nhiều dòng hoặc chuỗi chứa `\n`. |
+   | `FOX_WEEKLY_TOP_SAMPLE` | Dùng `1` trên Vercel Preview để đồng bộ dữ liệu giả tích hợp sẵn. |
 
-   Các biến `DATABASE_URL`, `SUPABASE_SECRET_KEY` và `FOX_SESSION_SECRET` lưu trong Environment Variables của Vercel. Thư mục `.local/` chứa ảnh và cơ sở dữ liệu demo được loại khỏi gói Vercel CLI. Biến `FOX_LOCAL_DEMO` chỉ dùng trên máy.
+   Các biến `DATABASE_URL`, `SUPABASE_SECRET_KEY`, `FOX_SESSION_SECRET` và khóa tài khoản Google lưu trong Environment Variables của Vercel. Thư mục `.local/` chứa ảnh và cơ sở dữ liệu demo được loại khỏi gói Vercel CLI. Biến `FOX_LOCAL_DEMO` chỉ dùng trên máy.
 
-5. BTC vào **Chiến dịch và lịch**, tạo các đợt, điền giờ Việt Nam, thể lệ, ngân sách và link Microsoft Forms. Chọn công bố đợt rồi chuyển chiến dịch sang **Công khai**. Nút khảo sát ghi nhận lượt bấm khi có link hợp lệ. Forms quản lý quyền trả lời và số phản hồi.
-6. Nghiệm thu từ hai phiên khách và một tài khoản BTC. Thử trên Android và iOS, gửi một bài có ảnh, xác nhận phiên khách còn lại chỉ thấy bài sau duyệt, kiểm tra sửa bài, khóa nhận bài, tim trùng, chốt tuần và công bố kết quả. Chỉ nhập lịch, quỹ, link và tài khoản thật vào môi trường đã được duyệt.
+5. Áp dụng migration CR-01 cho Preview cùng đợt triển khai ứng dụng. Deploy và thử với dữ liệu giả, dùng một Sheet riêng nếu cần kiểm thử quyền Viewer qua Google thật. Kiểm tra thể lệ có link nhóm, chuyển hướng URL nộp bài cũ, chặn upload, bài công bố Khoảnh khắc, bản Top nháp, lỗi trùng hạng hoặc mất quyền và khảo sát Forms.
+6. Khi phát hành Production, áp dụng migration CR-01 rồi triển khai ứng dụng trong cùng đợt phát hành. BTC điền link nhóm trung tâm, kiểm tra quyền truy cập bằng tài khoản CBNV và đồng bộ tuần đầu trong admin. Nếu Sheets gặp sự cố, Hub vẫn hiển thị bản Top gần nhất đã lưu.
 
 ## Quy trình BTC
 
-- **Duyệt bài.** Mở hàng chờ, kiểm tra nội dung và ảnh. Chọn duyệt, từ chối kèm ghi chú, hoặc ẩn bài. Người dự thi xem trạng thái bằng liên kết riêng nhận khi gửi. Khi tạm dừng nhận bài, bỏ chọn **Cho phép gửi và sửa bài** trong cấu hình chiến dịch.
-- **Chốt Top.** Chọn tuần đã kết thúc rồi chốt. Lịch sử giữ thứ hạng và điểm. Bài được ẩn hoặc được duyệt lại dưới nội dung mới sẽ được thay bằng nhãn ẩn trong bản chốt cũ.
-- **Công bố giải.** Nhập giải và Gold, đối soát riêng người nhận trước khi chọn công bố. Tên hiển thị của bài có thể trùng. BTC trao Gold qua quy trình ngoài Hub.
-- **Thống kê.** Lượt xem là lượt trang lịch ghi nhận cho đợt nổi bật, lượt bấm là số lần mở nút khảo sát. Đối chiếu phản hồi trong Forms và số giao dịch trong báo cáo FoxEco được phép.
-- **Dọn ảnh.** Chạy `npm run maintenance:cleanup` với biến của môi trường cần dọn. Lệnh xóa ảnh tải dở đã hết hạn, ảnh gỡ khỏi bài sau một ngày và số liệu giới hạn yêu cầu đã cũ. BTC vận hành thời hạn lưu bài và ảnh đã nộp theo quy định ISC.
+- Trong **Chiến dịch và lịch**, nhập **Link nhóm trung tâm** một lần cho chiến dịch. Soạn thể lệ, đặt giờ Việt Nam, ngân sách và link Microsoft Forms cho từng đợt. Hub hiện link nhóm ngay trong phần thể lệ. Khảo sát có nút riêng và Forms quản lý quyền trả lời.
+- Trong **Top tuần**, bấm **Đồng bộ Top tuần** sau khi cập nhật cột `published`. Hub kiểm tra dữ liệu trước khi cập nhật các tuần có bài công bố. Trang Top hiển thị thời điểm cập nhật và cho phép chọn lịch sử. Để gỡ cả tuần, chọn tuần và bấm **Gỡ Top tuần này**. Tuần đã gỡ có thể được đồng bộ riêng qua **Công bố lại tuần này**.
+- Trong **Công bố giải**, biên tập tiêu đề và nội dung bài viết Khoảnh khắc. Nhập từng giải Gold, đối soát người nhận và chọn đưa giải vào bài. Chọn công bố bài viết để đăng kết quả tại `/khoanh-khac`. BTC trao Gold qua quy trình ngoài Hub.
+- Trong **Tổng quan**, đối chiếu lượt xem và lượt bấm với phản hồi Forms và số giao dịch trong báo cáo FoxEco được phép. Dữ liệu dự thi cũ được lưu trữ. Lệnh `npm run maintenance:cleanup` chỉ dọn số liệu giới hạn yêu cầu đã cũ.
+
+## Sheet mẫu cho Top tuần
+
+Dùng Google Sheets riêng tư. Bật Google Sheets API trong project Google Cloud của tài khoản đọc và chia sẻ từng file ở mức **Viewer** cho email tài khoản đọc. Để mặc định quyền truy cập chung là **Restricted**. Chuyển file Excel thành Google Sheets trước khi cấu hình. [Google Sheets API](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get)
+
+Dán dữ liệu giả dưới đây từ ô A1 rồi thay nội dung theo tuần. Giữ tiêu đề trong A1:G1. Định dạng `week_start` là văn bản hoặc ngày `yyyy-mm-dd`; dùng ngày thứ Hai theo giờ Việt Nam. `rank` là số nguyên dương và duy nhất trong mỗi tuần. `score` là số hoặc để trống. Dùng checkbox hoặc TRUE/FALSE cho `published`. Tên bài và tên hiển thị là nội dung BTC đã duyệt để công bố. Ô link chứa trực tiếp URL HTTPS trên diễn đàn.
+
+```tsv
+week_start	rank	title	display_name	forum_post_url	score	published
+2026-11-30	1	Chuyến giao hàng qua hai văn phòng	Linh (mẫu)	https://forum.example.test/bai/1	12	TRUE
+2026-11-30	2	Chuyến đi chung sáng thứ Hai	Nam (mẫu)	https://forum.example.test/bai/2		TRUE
+2026-11-30	3	Bài nháp	An (mẫu)			FALSE
+```
 
 Minh họa và ảnh được tạo bằng ImageGen. Trang chủ dùng `public/foxeco-mascot-ride.webp`, `public/foxeco-parcel.webp` và `public/foxeco-scooter.webp`. Trang hướng dẫn dùng ảnh đồng nghiệp `public/foxeco-hero.webp`.
 

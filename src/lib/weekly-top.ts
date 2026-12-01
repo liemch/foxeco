@@ -1,0 +1,62 @@
+import { UserError } from "./config";
+import { database, type Query } from "./db";
+import { parseWeeklySheet, readWeeklySheet, type TopEntry } from "./weekly-sheet";
+
+type TopSnapshot = { week_start: string; entries: TopEntry[]; updated_at: Date; withdrawn_at: Date | null };
+
+export async function topWeeks(includeWithdrawn = false) {
+  const rows = await database().query<{ week_start: string }>(`
+    select to_char(week_start, 'YYYY-MM-DD') week_start from foxeco.forum_weekly_top
+    ${includeWithdrawn ? "" : "where withdrawn_at is null"} order by foxeco.forum_weekly_top.week_start desc`);
+  return rows.map(row => row.week_start);
+}
+
+export async function getWeeklyTop(week: string, includeWithdrawn = false) {
+  const [row] = await database().query<TopSnapshot>(`
+    select to_char(week_start, 'YYYY-MM-DD') week_start, entries, updated_at, withdrawn_at
+    from foxeco.forum_weekly_top where week_start=$1 ${includeWithdrawn ? "" : "and withdrawn_at is null"}`, [week]);
+  return row ?? null;
+}
+
+async function changeTop<T>(run: (query: Query) => Promise<T>) {
+  return database().transaction(async query => {
+    // Serialize Sheet reads with publishing and withdrawal so an older read cannot overwrite a later action.
+    const [lock] = await query<{ acquired: boolean }>(
+      "select pg_try_advisory_xact_lock(hashtext('foxeco.forum_weekly_top')) acquired");
+    if (!lock.acquired) throw new UserError("Top tuần đang được cập nhật. Vui lòng thử lại sau.");
+    return run(query);
+  });
+}
+
+export async function syncWeeklyTop(actor: string, restoreWeek?: string) {
+  return changeTop(async query => {
+    const weeks = parseWeeklySheet(await readWeeklySheet());
+    if (restoreWeek && !weeks.has(restoreWeek)) {
+      throw new UserError("Tuần này chưa có dòng published = TRUE trong Google Sheets.");
+    }
+    const [updated] = await query<{ count: number }>(`
+      with saved as (
+        insert into foxeco.forum_weekly_top as top (week_start, entries, updated_by)
+        select week_start, entries, $2 from jsonb_to_recordset($1::jsonb) as sheet(week_start date, entries jsonb)
+        where $3::date is null or week_start=$3
+        on conflict (week_start) do update
+          set entries=excluded.entries, updated_by=excluded.updated_by, updated_at=excluded.updated_at,
+            withdrawn_at=null, withdrawn_by=null
+          where top.withdrawn_at is null or top.week_start=$3
+        returning 1
+      )
+      select count(*)::int count from saved`, [
+      JSON.stringify(Array.from(weeks, ([week_start, entries]) => ({ week_start, entries }))), actor, restoreWeek ?? null,
+    ]);
+    return { updated: updated.count, skipped: restoreWeek ? 0 : weeks.size - updated.count };
+  });
+}
+
+export async function withdrawWeeklyTop(week: string, actor: string) {
+  return changeTop(async query => {
+    const [row] = await query(`
+      update foxeco.forum_weekly_top set withdrawn_at=statement_timestamp(), withdrawn_by=$2
+      where week_start=$1 and withdrawn_at is null returning week_start`, [week, actor]);
+    if (!row) throw new UserError("Tuần này chưa có Top đang công bố.");
+  });
+}

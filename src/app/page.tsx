@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CalendarDays, Camera, Coins, PawPrint, PenLine, Route, Sparkles, Trophy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Camera, Coins, PawPrint, Route, Sparkles, Trophy } from "lucide-react";
 import { getRounds, roundStatus } from "@/lib/content";
 import { foxProLinks } from "@/lib/config";
 import { RoundBadge, RoundDate, Gold } from "@/components/ui";
@@ -10,7 +10,6 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const rounds = await getRounds();
   const featured = rounds.find(round => roundStatus(round) === "open") ?? rounds.find(round => roundStatus(round) === "upcoming");
-  const entryHref = featured?.accepting ? `/khoanh-khac/moi?round=${featured.id}` : null;
   const { deep } = foxProLinks();
   return <div className="shell home">
     <section className="hero" aria-labelledby="hero-heading">
@@ -19,11 +18,9 @@ export default async function Home() {
         <h1 id="hero-heading">Đi cùng nhau.<br /><em>Gửi điều hay.</em></h1>
         <p>Gửi một kiện hàng, đi chung một chuyến. Kể lại chuyện hay của bạn để tham gia minigame FoxEco!</p>
         <div className="actions">
-          {entryHref && <Link href={entryHref} className="button primary"><PenLine size={18} aria-hidden="true" /> Gửi bài dự thi</Link>}
-          <Link href="/minigame" className={`button ${entryHref ? "hero-secondary" : "primary"}`}><CalendarDays size={18} aria-hidden="true" /> Xem minigame</Link>
+          <Link href="/minigame" className="button primary"><CalendarDays size={18} aria-hidden="true" /> Xem minigame</Link>
         </div>
         <div className="hero-guide">
-          {entryHref && <span>Gửi bài không cần đăng nhập</span>}
           {deep ? <a className="text-link" href={deep}>Mở FoxEco <ArrowUpRight size={15} aria-hidden="true" /></a>
             : <Link href="/huong-dan" className="text-link">Hướng dẫn FoxPro <ArrowRight size={15} aria-hidden="true" /></Link>}
         </div>
@@ -62,10 +59,10 @@ export default async function Home() {
       <div className="section-heading"><h2 id="join-heading">Tham gia minigame</h2></div>
       <div className="tile-grid">
         <Link href="/huong-dan" className="join-tile"><span className="feature-icon"><Route size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Trải nghiệm trên FoxPro</h3><p>Mở FoxEco và chọn Gửi Hàng hoặc Đi Chung Xe.</p></Link>
-        <Link href={entryHref ?? "/khoanh-khac/moi"} className="join-tile"><span className="feature-icon"><Camera size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Gửi bài dự thi</h3><p>Điền tên hiển thị, kể chuyện và thêm ảnh nếu muốn.</p></Link>
+        <Link href="/minigame#lich" className="join-tile"><span className="feature-icon"><Camera size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Xem thể lệ tham gia</h3><p>Đọc thể lệ từng đợt và mở nhóm trung tâm.</p></Link>
         <Link href="/top-tuan" className="join-tile"><span className="feature-icon"><Sparkles size={22} aria-hidden="true" /></span><ArrowUpRight className="join-arrow" size={20} aria-hidden="true" /><h3>Theo dõi Top tuần</h3><p>Xem thứ hạng và khoảnh khắc nổi bật của đồng nghiệp.</p></Link>
       </div>
-      <Link className="text-link" href="/minigame#ket-qua"><Coins size={17} /> Xem kết quả minigame</Link>
+      <Link className="text-link" href="/khoanh-khac"><Coins size={17} /> Xem công bố giải Khoảnh khắc</Link>
     </section>
   </div>;
 }

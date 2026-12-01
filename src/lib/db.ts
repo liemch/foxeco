@@ -4,7 +4,7 @@ import { Pool } from "pg";
 import type { PGlite } from "@electric-sql/pglite";
 import { isDemo } from "./config";
 
-type Query = <T extends Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<T[]>;
+export type Query = <T extends Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<T[]>;
 export type Database = { query: Query; transaction: <T>(run: (query: Query) => Promise<T>) => Promise<T> };
 
 const processState = globalThis as typeof globalThis & { foxecoDb?: Database; foxecoDemo?: Promise<PGlite> };

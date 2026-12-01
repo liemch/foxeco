@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { generateKeyPairSync, verify } from "node:crypto";
 import { registerHooks } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import test from "node:test";
+import test, { mock } from "node:test";
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -18,19 +15,18 @@ registerHooks({
 
 process.env.NODE_ENV = "development";
 for (const name of ["FOX_LOCAL_DEMO", "VERCEL", "DATABASE_URL", "NEXT_PUBLIC_SUPABASE_URL",
-  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY"]) delete process.env[name];
+  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "VERCEL_ENV", "FOX_WEEKLY_TOP_SAMPLE",
+  "FOX_FPT_FORUM_HOSTS", "FOX_GOOGLE_SHEET_ID", "FOX_GOOGLE_SHEET_TAB", "FOX_GOOGLE_SERVICE_ACCOUNT_EMAIL",
+  "FOX_GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY"]) delete process.env[name];
 process.env.FOX_DEMO_DB_PATH = "memory://";
-const storage = await mkdtemp(join(tmpdir(), "foxeco-media-"));
-process.env.FOX_DEMO_MEDIA_PATH = storage;
 
 const { campaignId, currentWeek, dateAfter, demoAdminId, isDemo, validWeek } = await import("../src/lib/config.ts");
 const { database } = await import("../src/lib/db.ts");
-const { getFeed, getResults, getRounds, getAnalytics, recordEvent } = await import("../src/lib/content.ts");
-const { deleteRound, moderate, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
-const { likePost, privatePost, submitPost, updatePost } = await import("../src/lib/posts.ts");
-const { finalizeRank, getRank } = await import("../src/lib/rank.ts");
-const { mediaUrl, openMedia, stageImage } = await import("../src/lib/media.ts");
-const { default: sharp } = await import("sharp");
+const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, recordEvent } = await import("../src/lib/content.ts");
+const { deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
+const { forumUrl, sampleForumHost } = await import("../src/lib/forum.ts");
+const { parseWeeklySheet } = await import("../src/lib/weekly-sheet.ts");
+const { getWeeklyTop, syncWeeklyTop, topWeeks, withdrawWeeklyTop } = await import("../src/lib/weekly-top.ts");
 const db = database();
 
 function form(fields) {
@@ -42,27 +38,12 @@ function form(fields) {
   return data;
 }
 
-const browser = randomUUID();
-const guest = randomUUID();
-const expectedBody = "Chuyện dự thi có ảnh, được ghi nhận trong bộ kiểm thử FoxEco.";
-const rounds = await getRounds();
-const round = rounds.find(item => item.accepting);
+const [round] = await getRounds();
 const seededRound = round.id;
-
-function entry(extra = {}) {
-  return form({ author: "Minh Anh", body: expectedBody, category: "gui-hang", roundId: seededRound, publicConsent: "on", ...extra });
-}
-
-async function decision(item, next, note = "") {
-  const row = await privatePost(item.id, item.token);
-  const version = new Date(row.updated_at).toISOString();
-  return moderate(form({ id: item.id, decision: next, version, note }), demoAdminId);
-}
-
-async function fetchPhoto(url) {
-  const parsed = new URL(url, "https://test.example");
-  return await openMedia(parsed.pathname.split("/").at(-1), parsed.searchParams.get("scope"), parsed.searchParams.get("proof"));
-}
+const oldPost = "154f82d5-851e-4fd7-bfd1-d9aca17516a1";
+const heading = ["week_start", "rank", "title", "display_name", "forum_post_url", "score", "published"];
+const sheetRow = (week, rank, title = `Bài số ${rank}`) =>
+  [week, rank, title, "Người dự thi mẫu", `https://${sampleForumHost}/bai/${rank}`, 0, true];
 
 test("Local development chooses the demo only without hosted configuration", () => {
   assert.equal(isDemo(), true);
@@ -93,95 +74,131 @@ test("Quy tắc đầu tuần theo giờ Việt Nam", () => {
   assert.equal(validWeek("2026-11-30"), "2026-11-30");
 });
 
-test("Migrations block direct guest reads and permit scoped runtime operations", async () => {
-  await db.transaction(async query => {
-    await query("create role foo_visitor nologin");
+test("Runtime can read archived contest data but cannot write it", async () => {
+  await db.query("create role foo_visitor nologin");
+  await assert.rejects(db.transaction(async query => {
     await query("set local role foo_visitor");
-    await assert.rejects(query("select * from foxeco.posts"), { code: "42501" });
-    throw new Error("expected abort");
-  }).catch(error => { assert.equal(error.message, "expected abort"); });
+    await query("select * from foxeco.forum_weekly_top");
+  }), { code: "42501" });
+
   await db.transaction(async query => {
     await query("set local role foxeco_runtime");
     assert.equal((await query("select id from foxeco.rounds")).length, 4);
+    assert.equal((await query("select id from foxeco.posts")).length, 3);
+    assert.equal((await query("select post_id from foxeco.reactions")).length, 5);
+    for (const table of ["posts", "post_media", "reactions", "weekly_rank_runs", "weekly_rank_entries"]) {
+      const [row] = await query("select has_table_privilege($1, 'INSERT,UPDATE,DELETE,TRUNCATE') can_write", [`foxeco.${table}`]);
+      assert.equal(row.can_write, false, table);
+    }
   });
+  await assert.rejects(db.transaction(async query => {
+    await query("set local role foxeco_runtime");
+    await query("update foxeco.posts set status='hidden'");
+  }), { code: "42501" });
+  assert.equal(await legacyPostRound(oldPost), seededRound);
 });
 
-test("Guests submit, attach an image privately, track, get moderated, and prevent duplicate hearts", async () => {
-  const bytes = await sharp({ create: { width: 30, height: 30, channels: 3, background: "red" } })
-    .jpeg().withExif({ IFD0: { Artist: "Private metadata" } }).toBuffer();
-  const uploaded = await stageImage(new File([bytes], "photo.jpg"), seededRound, browser);
-  await assert.rejects(submitPost(entry({ media: [uploaded] }), guest), /Phiên tải ảnh/);
-  const submitted = await submitPost(entry({ media: [uploaded] }), browser);
-
-  assert.equal(await privatePost(submitted.id, "x".repeat(43)), null);
-  assert.equal((await privatePost(submitted.id, submitted.token)).status, "pending");
-  assert.equal((await getFeed(guest, seededRound, null, 1)).posts.some(row => row.id === submitted.id), false);
-  assert.equal(await fetchPhoto(mediaUrl(uploaded, "public")), null);
-  assert.equal(await fetchPhoto(mediaUrl(uploaded, "owner") + "x"), null);
-  const ownerPhoto = await fetchPhoto(mediaUrl(uploaded, "owner"));
-  assert.equal(ownerPhoto.mime, "image/webp");
-  assert.equal((await sharp(ownerPhoto.body).metadata()).exif, undefined);
-
-  await decision(submitted, "approved");
-  assert.ok(await fetchPhoto(mediaUrl(uploaded, "public")));
-  await assert.rejects(likePost(submitted.id, browser), /bài của mình/);
-  assert.deepEqual(await Promise.all([likePost(submitted.id, guest), likePost(submitted.id, guest)]), [1, 1]);
-  const publicItem = (await getFeed(guest, seededRound, "gui-hang", 1)).posts.find(row => row.id === submitted.id);
-  assert.equal(publicItem.liked, true);
-  assert.equal(publicItem.hearts, 1);
-  assert.equal("manage_token_hash" in publicItem, false);
-
-  const row = await privatePost(submitted.id, submitted.token);
-  const publicLink = mediaUrl(uploaded, "public");
-  await updatePost(submitted.id, submitted.token, entry({
-    version: new Date(row.updated_at).toISOString(), media: [uploaded], body: expectedBody + " Đã sửa.",
-  }), browser);
-  assert.equal((await privatePost(submitted.id, submitted.token)).status, "pending");
-  assert.equal(await fetchPhoto(publicLink), null);
-  await decision(submitted, "rejected", "Bổ sung bối cảnh.");
-  assert.equal((await privatePost(submitted.id, submitted.token)).moderation_note, "Bổ sung bối cảnh.");
-  await decision(submitted, "approved");
-  const weekly = await getRank(currentWeek());
-  assert.equal(weekly.entries.find(item => item.id === submitted.id).points, 0);
-  await decision(submitted, "hidden");
-  assert.equal(await fetchPhoto(publicLink), null);
+test("Published Top post links require HTTPS on the exact configured host", () => {
+  assert.equal(forumUrl(`https://${sampleForumHost}/bai/1`), `https://${sampleForumHost}/bai/1`);
+  for (const bad of [
+    `http://${sampleForumHost}/a`, `https://${sampleForumHost}.elsewhere.test/a`,
+    `https://sub.${sampleForumHost}/a`, `https://someone@${sampleForumHost}/a`,
+    `https://${sampleForumHost}:444/a`, "javascript:alert(1)",
+  ]) assert.equal(forumUrl(bad), null, bad);
 });
 
-test("Closed submissions, tied scores, concurrent finalize, and hidden snapshots", async () => {
-  const start = dateAfter(currentWeek(), -7);
-  const prev = dateAfter(start, -1);
-  const end = dateAfter(start, 7);
-  const a = await submitPost(entry({ author: "A" }), browser);
-  const b = await submitPost(entry({ author: "B" }), browser);
-  const c = await submitPost(entry({ author: "C" }), browser);
-  const oldVote = randomUUID();
-  const newVote = randomUUID();
-  const validVote = randomUUID();
-  await db.query("update foxeco.posts set status='approved',approved_at=$1 where id=any($2::uuid[])",
-    [start + "T00:00:00+07:00", [a.id, b.id]]);
-  await db.query("update foxeco.posts set status='approved',approved_at=$1 where id=$2", [end + "T00:00:00+07:00", c.id]);
+test("Sheets validation publishes ordered top-ten rows and drops private and draft fields", () => {
+  const week = currentWeek();
+  const rows = Array.from({ length: 12 }, (_, index) => [...sheetRow(week, 12 - index), "staff@example.test"]);
+  const values = [[...heading, "email"], ...rows, ["bad date", 1, "Nháp", "staff@example.test", "", "", false]];
+  const top = parseWeeklySheet(values).get(week);
+  assert.deepEqual(top.map(row => row.rank), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(top[0].score, 0);
+  assert.ok(top.every(row => !Object.hasOwn(row, "email")));
+  assert.throws(() => parseWeeklySheet([heading, ...rows, sheetRow(week, 12)]), /trùng hạng 12/);
+  assert.throws(() => parseWeeklySheet([heading.slice(0, 6)]), /thiếu cột published/);
+  assert.throws(() => parseWeeklySheet([heading, sheetRow(dateAfter(week, 1), 1)]), /thứ Hai/);
+  assert.throws(() => parseWeeklySheet([heading, [week, 1, "A", "B", "https://unconfirmed.test", null, true]]), /forum_post_url/);
+  assert.throws(() => parseWeeklySheet([heading, [week, 1, "A", "staff@example.test", rows[0][4], null, true]]), /display_name/);
+  const omitScore = row => row.filter((_, index) => index !== 5);
+  assert.equal(parseWeeklySheet([omitScore(heading), omitScore(rows[0])]).get(week)[0].score, null);
+});
+
+test("BTC syncs the private Sheet, keeps snapshots on failures, and withdraws weeks explicitly", async () => {
+  const week = currentWeek();
+  const previous = dateAfter(week, -7);
+  await db.query("insert into foxeco.weekly_rank_runs (week_start,actor_id) values ($1,$2)", [previous, demoAdminId]);
   await db.query(`
-    insert into foxeco.reactions(post_id,browser_id,created_at)
-    values ($1,$2,$3),($1,$4,$5),($1,$6,$7),($8,$6,$7)`,
-  [a.id,oldVote,prev+"T23:59:59+07:00",newVote,end+"T00:00:00+07:00",validVote,start+"T00:00:00+07:00",b.id]);
+    insert into foxeco.weekly_rank_entries (week_start,post_id,approved_at,points,rank)
+    select $1,id,approved_at,55,1 from foxeco.posts where id=$2`, [previous, oldPost]);
 
-  const before = await getRank(start);
-  assert.deepEqual(before.entries.map(item => item.id), [a.id, b.id].sort());
-  assert.deepEqual(before.entries.map(item => item.points), [1, 1]);
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const config = {
+    FOX_GOOGLE_SHEET_ID: "demo_top_sheet",
+    FOX_GOOGLE_SHEET_TAB: "Top 12",
+    FOX_GOOGLE_SERVICE_ACCOUNT_EMAIL: "viewer@sample.iam.gserviceaccount.com",
+    FOX_GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }).replaceAll("\n", "\\n"),
+  };
+  Object.assign(process.env, config);
+  let values = [heading, sheetRow(week, 2), sheetRow(week, 1), sheetRow(previous, 1)];
+  let status = 200;
+  const requests = mock.method(globalThis, "fetch", async (href, init) => {
+    const url = new URL(href);
+    if (url.hostname === "oauth2.googleapis.com") {
+      const assertion = init.body.get("assertion");
+      const [header, claims, signature] = assertion.split(".");
+      const payload = JSON.parse(Buffer.from(claims, "base64url"));
+      assert.equal(payload.iss, config.FOX_GOOGLE_SERVICE_ACCOUNT_EMAIL);
+      assert.equal(payload.scope, "https://www.googleapis.com/auth/spreadsheets.readonly");
+      assert.equal(payload.aud, url.href);
+      assert.ok(verify("RSA-SHA256", Buffer.from(header + "." + claims), publicKey, Buffer.from(signature, "base64url")));
+      return Response.json({ access_token: "mock-access-token" });
+    }
+    assert.equal(url.hostname, "sheets.googleapis.com");
+    assert.equal(decodeURIComponent(url.pathname), "/v4/spreadsheets/demo_top_sheet/values/'Top 12'!A:G");
+    assert.equal(url.searchParams.get("dateTimeRenderOption"), "FORMATTED_STRING");
+    assert.equal(init.headers.Authorization, "Bearer mock-access-token");
+    return Response.json(values ? { values } : {}, { status });
+  });
 
-  assert.deepEqual((await Promise.all([finalizeRank(start, demoAdminId), finalizeRank(start, demoAdminId)])).sort(), [false, true]);
-  await assert.rejects(finalizeRank(currentWeek(), demoAdminId), /tuần đã kết thúc/);
-  await decision(a, "hidden");
-  const after = await getRank(start);
-  assert.ok(after.finalized);
-  assert.equal(after.entries.find(item => item.id === a.id).author_name, null);
-  assert.equal(after.entries.find(item => item.id === a.id).points, 1);
-
-  await db.query("update foxeco.campaigns set submissions_enabled=false where id=$1", [campaignId]);
   try {
-    await assert.rejects(submitPost(entry(), guest), /chưa nhận bài/);
+    await db.query("set role foxeco_runtime");
+    assert.equal(await getWeeklyTop(week), null);
+    assert.deepEqual(await syncWeeklyTop(demoAdminId), { updated: 2, skipped: 0 });
+    assert.deepEqual(await topWeeks(), [week, previous]);
+    const published = await getWeeklyTop(week);
+    assert.deepEqual(published.entries.map(row => row.rank), [1, 2]);
+    assert.ok(published.updated_at);
+    assert.equal((await db.query("select points from foxeco.weekly_rank_entries where week_start=$1", [previous]))[0].points, 55);
+
+    status = 403;
+    await assert.rejects(syncWeeklyTop(demoAdminId), /quyền Viewer/);
+    status = 200;
+    values = [heading, sheetRow(previous, 1, "Cập nhật thử"), sheetRow(week, 1), sheetRow(week, 1)];
+    await assert.rejects(syncWeeklyTop(demoAdminId), /trùng hạng/);
+    assert.equal((await getWeeklyTop(previous)).entries[0].title, "Bài số 1");
+    values = [heading.slice(0, 6)];
+    await assert.rejects(syncWeeklyTop(demoAdminId), /thiếu cột/);
+    values = null;
+    assert.equal((await syncWeeklyTop(demoAdminId)).updated, 0);
+    values = [heading, [week, 1, "Bản nháp", "Người dự thi mẫu", "", "", false]];
+    assert.equal((await syncWeeklyTop(demoAdminId)).updated, 0);
+    assert.deepEqual(await getWeeklyTop(week), published);
+
+    await withdrawWeeklyTop(week, demoAdminId);
+    assert.equal(await getWeeklyTop(week), null);
+    assert.deepEqual(await topWeeks(), [previous]);
+    assert.ok((await getWeeklyTop(week, true)).withdrawn_at);
+    values = [heading, sheetRow(week, 1)];
+    assert.deepEqual(await syncWeeklyTop(demoAdminId), { updated: 0, skipped: 1 });
+    assert.equal(await getWeeklyTop(week), null);
+    assert.equal((await syncWeeklyTop(demoAdminId, week)).updated, 1);
+    assert.equal((await getWeeklyTop(week)).entries.length, 1);
+    assert.ok(await getWeeklyTop(previous));
   } finally {
-    await db.query("update foxeco.campaigns set submissions_enabled=true where id=$1", [campaignId]);
+    requests.mock.restore();
+    for (const variable of Object.keys(config)) delete process.env[variable];
+    await db.query("reset role");
   }
 });
 
@@ -194,16 +211,43 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
   const draft = (await getRounds(true)).find(item => item.name === "Đợt nháp thử");
   assert.ok(draft && !draft.published_at);
   assert.equal((await getRounds()).some(item => item.id === draft.id), false);
+  const draftUpdate = form(Object.fromEntries(roundForm));
+  draftUpdate.set("id", draft.id);
+  draftUpdate.set("rules", "Theo dõi lịch tham gia trong nhóm.");
+  await saveRound(draftUpdate, demoAdminId);
+  assert.equal((await getRounds(true)).find(item => item.id === draft.id).rules, "Theo dõi lịch tham gia trong nhóm.");
   await deleteRound(form({ id: draft.id }), demoAdminId);
   assert.equal((await getRounds(true)).some(item => item.id === draft.id), false);
   roundForm.set("survey", "https://example.org/record");
   await assert.rejects(saveRound(roundForm, demoAdminId), /Microsoft Forms/);
   await assert.rejects(saveCampaign(form({ title: "X", summary: "", status: "published", budget: "1" }), demoAdminId), /vượt quỹ/);
 
+  const group = form({
+    title: "FoxEco", summary: "Minigame ISC", status: "published", budget: 5000,
+    participation_group_url: "http://group.example.test/foxeco",
+  });
+  await assert.rejects(saveCampaign(group, demoAdminId), /HTTPS/);
+  group.set("participation_group_url", "https://group.example.test/central");
+  await saveCampaign(group, demoAdminId);
+  assert.equal((await getCampaign()).participation_group_url, "https://group.example.test/central");
+
+  const article = form({ title: "Kết quả Khoảnh khắc", body: "", published: "on" });
+  await assert.rejects(saveAwardsArticle(article, demoAdminId), /Thêm nội dung bài viết/);
   const award = form({ roundId: seededRound, award: "Lucky", winner: "Người nhận mẫu", gold: 100, published: "on" });
   await assert.rejects(saveResult(award, demoAdminId), /đối soát/);
   award.set("verified", "on");
   await saveResult(award, demoAdminId);
+  assert.equal((await getResults())[0].gold_amount, 100);
+  assert.equal((await getCampaign()).awards_article_published_at, null);
+  article.set("body", "Chúc mừng các đồng nghiệp đạt giải!");
+  await saveAwardsArticle(article, demoAdminId);
+  const campaign = await getCampaign();
+  assert.ok(campaign.awards_article_published_at);
+  assert.equal(campaign.awards_article_title, "Kết quả Khoảnh khắc");
+  assert.equal(campaign.awards_article_body, "Chúc mừng các đồng nghiệp đạt giải!");
+  article.delete("published");
+  await saveAwardsArticle(article, demoAdminId);
+  assert.equal((await getCampaign()).awards_article_published_at, null);
   assert.equal((await getResults())[0].gold_amount, 100);
   award.set("gold", "1000");
   await assert.rejects(saveResult(award, demoAdminId), /vượt ngân sách/);
@@ -218,5 +262,4 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
 
 test.after(async () => {
   await globalThis.foxecoDemo?.then(client => client.close());
-  await rm(storage, { recursive: true, force: true });
 });

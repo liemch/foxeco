@@ -35,8 +35,8 @@ export function Header() {
         const active = href === "/" ? path === href : path.startsWith(href);
         return <Link href={href} key={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}>{label}<PendingNavigation /></Link>;
       })}
-      <Link href="/khoanh-khac/moi" className="button primary mobile-cta" onClick={() => setOpen(false)}><PenLine size={17} /> Gửi bài dự thi<PendingNavigation /></Link>
+      <Link href="/minigame#lich" className="button primary mobile-cta" onClick={() => setOpen(false)}><PenLine size={17} /> Cách tham gia<PendingNavigation /></Link>
     </nav>
-    <Link href="/khoanh-khac/moi" className="button primary header-cta"><PenLine size={17} /> Gửi bài dự thi<PendingNavigation /></Link>
+    <Link href="/minigame#lich" className="button primary header-cta"><PenLine size={17} /> Cách tham gia<PendingNavigation /></Link>
   </div></header>;
 }

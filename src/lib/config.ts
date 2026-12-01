@@ -1,9 +1,6 @@
 export const campaignId = "76d1eca0-8f42-4d08-ac30-39865dfa27a1";
 export const demoAdminId = "5783d454-b5d6-47aa-9020-fa8759973c01";
 export const timezone = "Asia/Ho_Chi_Minh";
-export const maxImageBytes = 3 * 1024 * 1024;
-export const categories = { "gui-hang": "Gửi Hàng", "di-chung-xe": "Đi Chung Xe" } as const;
-export type Category = keyof typeof categories;
 
 export function isDemo() {
   if (process.env.VERCEL) return false;
@@ -94,5 +91,3 @@ export function uuid(value: unknown): value is string {
 }
 
 export class UserError extends Error {}
-
-export const statusLabels = { pending: "Chờ duyệt", approved: "Đã duyệt", rejected: "Cần chỉnh sửa", hidden: "Đã ẩn" } as const;

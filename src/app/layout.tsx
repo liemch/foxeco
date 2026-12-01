@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { template: "%s · FoxEco Hub", default: "FoxEco Hub · Sân chơi FoxEco tại ISC" },
-  description: "Xem lịch minigame, gửi bài dự thi và khám phá những khoảnh khắc Gửi Hàng, Đi Chung Xe cùng FoxEco.",
+  description: "Xem lịch và thể lệ minigame, công bố giải Khoảnh khắc và Top tuần FoxEco.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

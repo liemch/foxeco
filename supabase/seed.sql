@@ -1,4 +1,4 @@
-update foxeco.campaigns set status = 'published'
+update foxeco.campaigns set status = 'published', participation_group_url = 'https://group.example.test/foxeco'
 where id = '76d1eca0-8f42-4d08-ac30-39865dfa27a1';
 
 insert into foxeco.admin_users (user_id)
@@ -9,15 +9,16 @@ with today as (
     at time zone 'Asia/Ho_Chi_Minh') as monday
 )
 insert into foxeco.rounds
-  (id, campaign_id, name, goal, rules, awards, announcement, starts_at, ends_at, gold_budget, published_at)
+  (id, campaign_id, name, goal, rules, awards, announcement, starts_at, ends_at, gold_budget, published_at, survey_url)
 select
   data.id::uuid, '76d1eca0-8f42-4d08-ac30-39865dfa27a1', data.name, data.goal,
-  'Trải nghiệm Gửi Hàng hoặc Đi Chung Xe trên FoxPro. Gửi câu chuyện dự thi trong thời gian mở đợt. BTC duyệt bài trước khi đưa lên bảng tin.',
+  'Trải nghiệm Gửi Hàng hoặc Đi Chung Xe trên FoxPro. Gửi câu chuyện dự thi trong thời gian mở đợt. Theo dõi hướng dẫn của BTC trong nhóm trung tâm.',
   'Lucky, trải nghiệm và góp ý. BTC xác nhận người nhận trước khi công bố.',
   case when data.n = 1 then 'Đợt đầu đang nhận bài dự thi.' else '' end,
   today.monday + make_interval(days => (data.n - 1) * 14),
   today.monday + make_interval(days => data.n * 14),
-  data.budget, clock_timestamp()
+  data.budget, clock_timestamp(),
+  case when data.n = 1 then 'https://forms.office.com/r/foxeco-demo' end
 from today cross join (values
   (1, 'e4da4cdf-3990-49b1-8dd7-a4a8609a9581', 'Khởi động cùng FoxEco', 'Trải nghiệm tính năng và kể lại khoảnh khắc đầu tiên.', 1000),
   (2, 'e4da4cdf-3990-49b1-8dd7-a4a8609a9582', 'Chia sẻ hành trình', 'Khám phá những tuyến đường có thể đi chung.', 1200),
