@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Package } from "lucide-react";
+import { GuideVideo } from "@/components/guide-video";
 import { PendingNavigation } from "@/components/nav";
 import { PageHeading } from "@/components/ui";
 
@@ -21,6 +22,13 @@ export default function DeliveryGuide() {
       </div>
       <Image src="/foxeco-parcel.webp" alt="" width={380} height={380} className="guide-illustration" />
     </article>
+    <section id="video-demo" className="page-section guide-videos" aria-labelledby="video-demo-title">
+      <div className="section-heading"><h2 id="video-demo-title">Video hướng dẫn giao hàng</h2></div>
+      <GuideVideo file="giao-hang-thanh-cong" title="Từ đăng tin đến gửi lời cảm ơn" duration="1:09"
+        description="Linh đăng tin nhờ mang giúp laptop. Tuấn nhận giao, chụp ảnh xác nhận và Linh gửi quà cảm ơn." />
+      <GuideVideo file="giao-hang-hoan-hang" title="Xử lý khi không giao được hàng" duration="0:57"
+        description="Khi không liên hệ được người nhận, Tuấn báo tình trạng, hẹn trả hàng và Linh xác nhận đã nhận lại laptop." />
+    </section>
     <div className="page-section">
       <Link href="/huong-dan" className="button outline"><ArrowLeft size={16} aria-hidden="true" /> Về Tìm hiểu FoxEco<PendingNavigation /></Link>
     </div>

@@ -20,7 +20,7 @@ export default function GuidePage() {
     </div>
     <section className="page-section" aria-labelledby="feature-links-title">
       <div className="section-heading"><h2 id="feature-links-title">Giao hàng và Đi chung xe hoạt động thế nào?</h2></div>
-      <FeatureLinks />
+      <FeatureLinks showVideoLinks />
     </section>
     <section className="page-section" aria-labelledby="foxeco-examples">
       <div className="section-heading"><h2 id="foxeco-examples">Một ngày cùng FoxEco</h2></div>

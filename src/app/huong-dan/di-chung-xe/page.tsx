@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, LockKeyhole, UsersRound } from "lucide-react";
+import { GuideVideo } from "@/components/guide-video";
 import { PendingNavigation } from "@/components/nav";
 import { PageHeading } from "@/components/ui";
 
@@ -23,6 +24,11 @@ export default function RideGuide() {
       </div>
       <Image src="/foxeco-scooter.webp" alt="" width={380} height={380} className="guide-illustration" />
     </article>
+    <section id="video-demo" className="page-section guide-videos" aria-labelledby="video-demo-title">
+      <div className="section-heading"><h2 id="video-demo-title">Video hướng dẫn đi chung xe</h2></div>
+      <GuideVideo file="di-chung-xe" title="Từ đăng tin đi nhờ đến khi tới nơi" duration="1:01"
+        description="Xem cách Linh đăng tin đi nhờ, hẹn điểm đón với Tuấn, xác nhận đã đến nơi và gửi lời cảm ơn." />
+    </section>
     <div className="page-section">
       <Link href="/huong-dan" className="button outline"><ArrowLeft size={16} aria-hidden="true" /> Về Tìm hiểu FoxEco<PendingNavigation /></Link>
     </div>
