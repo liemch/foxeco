@@ -340,6 +340,9 @@ textarea { resize: vertical; }
 .check-label { display: flex; align-items: center; gap: 9px; font-weight: 600; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .admin-form fieldset { display: grid; gap: 15px; }
+.survey-form { padding: clamp(16px, 4vw, 28px); }
+.survey-form > fieldset { display: grid; gap: 18px; }
+.survey-form .button { justify-self: start; }
 .admin-form .round-admin-prizes, .round-prize-options fieldset {
   min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 9px;
 }

@@ -6,6 +6,8 @@ import { UserError, cleanString, validWeek } from "@/lib/config";
 import { adminSignIn, adminSignOut, requireAdmin } from "@/lib/auth";
 import { deleteResult, deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } from "@/lib/admin";
 import { syncWeeklyTop, withdrawWeeklyTop } from "@/lib/weekly-top";
+import { getBrowser, limitRequest } from "@/lib/session";
+import { recordSurveyResponse } from "@/lib/survey";
 import type { ActionState } from "@/lib/action-state";
 
 function failure(error: unknown) {
@@ -26,6 +28,16 @@ export async function authAction(_: ActionState, data: FormData): Promise<Action
 export async function logout() {
   await adminSignOut();
   redirect("/admin");
+}
+
+export async function surveyAction(roundId: string, submissionId: string, _: ActionState, data: FormData): Promise<ActionState> {
+  try {
+    await limitRequest("survey-submit", await getBrowser(), 10, 300);
+    await recordSurveyResponse(roundId, submissionId, data);
+    return { ok: true, message: "BTC đã nhận được phản hồi. Cảm ơn bạn đã góp ý cho FoxEco!" };
+  } catch (error) {
+    return { error: failure(error) };
+  }
 }
 
 const adminActions = {

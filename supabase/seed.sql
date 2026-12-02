@@ -10,13 +10,13 @@ with today as (
     at time zone 'Asia/Ho_Chi_Minh') as monday
 )
 insert into foxeco.rounds
-  (id, campaign_id, name, pilot_week, starts_at, ends_at, gold_budget, published_at, survey_url)
+  (id, campaign_id, name, pilot_week, starts_at, ends_at, gold_budget, published_at, survey_url, survey_on_hub)
 select
   data.id::uuid, '76d1eca0-8f42-4d08-ac30-39865dfa27a1', 'Đợt ' || data.n, data.n,
   today.monday + make_interval(days => (data.n - 1) * 7),
   today.monday + make_interval(days => data.n * 7),
   data.budget, clock_timestamp(),
-  case when data.n = 1 then 'https://forms.office.com/r/foxeco-demo' end
+  case when data.n = 1 then 'https://forms.office.com/r/foxeco-demo' end, data.n = 1
 from today cross join (values
   (1, 'e4da4cdf-3990-49b1-8dd7-a4a8609a9581', 1100),
   (2, 'e4da4cdf-3990-49b1-8dd7-a4a8609a9582', 1100),

@@ -115,6 +115,11 @@ export async function saveRound(form: FormData, actor: string) {
   const prizePlan = readRoundPrizes(form);
   const announcement = cleanString(form, "announcement", 500);
   const survey = cleanString(form, "survey", 2048);
+  const surveySource = form.get("survey_source");
+  if (surveySource !== null && surveySource !== "hub" && surveySource !== "forms") {
+    throw new UserError("Chọn hình thức khảo sát hợp lệ.");
+  }
+  const surveyOnHub = surveySource === null ? null : surveySource === "hub";
   const surveyResults = form.has("survey_results") ? cleanString(form, "survey_results", 2000) : null;
   const startsAt = vietnamTime(form, "start");
   const endsAt = vietnamTime(form, "end");
@@ -162,16 +167,16 @@ export async function saveRound(form: FormData, actor: string) {
       }
     }
     const params = [campaignId,name,goal,rules,announcement,url,startsAt.toISOString(),endsAt.toISOString(),budget,publish,
-      pilotWeek,surveyResults,awards,prizePlan ? JSON.stringify(prizePlan) : null];
+      pilotWeek,surveyResults,awards,prizePlan ? JSON.stringify(prizePlan) : null,surveyOnHub];
     const [row] = id ? await query<{ id: string }>(`
       update foxeco.rounds set name=$2,goal=$3,rules=coalesce($4,rules),announcement=$5,survey_url=$6,
         starts_at=$7,ends_at=$8,gold_budget=$9,pilot_week=$11,survey_results=coalesce($12,survey_results),awards=coalesce($13,awards),
         published_at=(case when $10::boolean then coalesce(published_at,clock_timestamp()) end),
-        prize_plan=coalesce($14::jsonb,prize_plan)
-      where id=$15 and campaign_id=$1 returning id`, [...params,id])
+        prize_plan=coalesce($14::jsonb,prize_plan),survey_on_hub=coalesce($15,survey_on_hub)
+      where id=$16 and campaign_id=$1 returning id`, [...params,id])
       : await query<{ id: string }>(`
-        insert into foxeco.rounds (campaign_id,name,goal,rules,announcement,survey_url,starts_at,ends_at,gold_budget,published_at,pilot_week,survey_results,awards,prize_plan)
-        values ($1,$2,$3,coalesce($4,''),$5,$6,$7,$8,$9,case when $10::boolean then clock_timestamp() end,$11,coalesce($12,''),coalesce($13,''),$14::jsonb)
+        insert into foxeco.rounds (campaign_id,name,goal,rules,announcement,survey_url,starts_at,ends_at,gold_budget,published_at,pilot_week,survey_results,awards,prize_plan,survey_on_hub)
+        values ($1,$2,$3,coalesce($4,''),$5,$6,$7,$8,$9,case when $10::boolean then clock_timestamp() end,$11,coalesce($12,''),coalesce($13,''),$14::jsonb,coalesce($15,false))
         returning id`, params);
     if (!row) throw new UserError("Không tìm thấy đợt thi.");
     await audit(query, actor, row.id, id ? "round_updated" : "round_created");
@@ -211,8 +216,9 @@ export async function deleteRound(form: FormData, actor: string) {
       delete from foxeco.rounds r where r.id=$1 and r.campaign_id=$2 and r.published_at is null
         and not exists(select from foxeco.posts p where p.round_id=r.id)
         and not exists(select from foxeco.round_results rr where rr.round_id=r.id)
+        and not exists(select from foxeco.survey_responses sr where sr.round_id=r.id)
       returning id`, [id,campaignId]);
-    if (!row) throw new UserError("Chỉ xóa được đợt nháp chưa có bài dự thi hoặc giải.");
+    if (!row) throw new UserError("Chỉ xóa được đợt nháp chưa có bài dự thi, giải hoặc phản hồi khảo sát.");
     await audit(query, actor, id, "round_deleted");
   });
 }

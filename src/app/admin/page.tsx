@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, LayoutDashboard, LockKeyhole, LogOut, Settings2, Trophy } from "lucide-react";
+import { CalendarDays, Download, LayoutDashboard, LockKeyhole, LogOut, Settings2, Trophy } from "lucide-react";
 import { adminAction, authAction, logout } from "@/app/actions";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PendingNavigation } from "@/components/nav";
@@ -13,6 +13,8 @@ import { defaultMinigameCopy, roundRules } from "@/lib/campaign-copy";
 import { asLocalInput, formatDate, isDemo, validWeek } from "@/lib/config";
 import { type Campaign, type PilotWeek, type Round, type Result, getAnalytics, getCampaign, getResults, getRounds, pilotWeeks } from "@/lib/content";
 import { database } from "@/lib/db";
+import { surveyResponseCounts } from "@/lib/survey";
+import { surveyQuestions } from "@/lib/survey-questions";
 import { topPeriods } from "@/lib/top-periods";
 import { usesSampleTop } from "@/lib/forum";
 import { getWeeklyTop, topWeeks } from "@/lib/weekly-top";
@@ -45,7 +47,9 @@ function CampaignForm({ campaign }: { campaign: Campaign }) {
   </ActionForm>;
 }
 
-function RoundForm({ round, week, legacyRules }: { round?: Round; week: PilotWeek; legacyRules?: string }) {
+function RoundForm({ round, week, legacyRules, responseCount }: {
+  round?: Round; week: PilotWeek; legacyRules?: string; responseCount: number;
+}) {
   const plan = resolveRoundPrizePlan(week, round?.prize_plan);
   return <div className="admin-stack"><ActionForm action={adminAction} className="admin-form">
     <input type="hidden" name="intent" value="round" />
@@ -68,8 +72,16 @@ function RoundForm({ round, week, legacyRules }: { round?: Round; week: PilotWee
     </label>
     <label>Thông báo hoặc kết quả game<textarea name="announcement" rows={3} maxLength={500}
       placeholder="Lịch chơi, lịch trao giải hoặc kết quả đã đối soát" defaultValue={round?.announcement} /></label>
+    <label>Hình thức khảo sát
+      <select name="survey_source" defaultValue={round?.survey_on_hub ? "hub" : "forms"}>
+        <option value="forms">Microsoft Forms</option>
+        <option value="hub">Khảo sát trực tiếp trên FoxEco Hub</option>
+      </select>
+      <small>Form trên Hub dùng bộ {surveyQuestions.length} câu hỏi trải nghiệm và mở theo giờ của đợt.</small>
+    </label>
     <label>Link Microsoft Forms cho khảo sát
       <input name="survey" type="url" maxLength={2048} placeholder="https://forms.office.com/…" defaultValue={round?.survey_url ?? ""} />
+      <small>Nếu chọn Microsoft Forms, để trống link để tắt khảo sát.</small>
     </label>
     <label>Kết quả khảo sát được công bố sau khi đợt kết thúc
       <textarea name="survey_results" rows={3} maxLength={2000} placeholder="Chỉ nhập tên hiển thị và số Gold đã đối soát" defaultValue={round?.survey_results} />
@@ -78,7 +90,13 @@ function RoundForm({ round, week, legacyRules }: { round?: Round; week: PilotWee
     {week !== 1 && <p className="muted">Đợt này sẽ hiện trên web sau khi Đợt 1 kết thúc và BTC công bố đợt.</p>}
     <Submit>Lưu đợt {week}</Submit>
   </ActionForm>
-    {round && !round.published_at && <ActionForm action={adminAction}>
+    {round && (round.survey_on_hub || responseCount > 0) && <div className="actions">
+      <a href={`/admin/khao-sat/${round.id}/export`} download className="button outline">
+        <Download size={17} aria-hidden="true" /> Xuất Excel khảo sát
+      </a>
+      <span className="muted">{responseCount.toLocaleString("vi-VN")} phản hồi trên Hub</span>
+    </div>}
+    {round && !round.published_at && responseCount === 0 && <ActionForm action={adminAction}>
       <input type="hidden" name="intent" value="deleteRound" /><input type="hidden" name="id" value={round.id} />
       <Submit kind="danger" confirm="Xóa lịch đợt ở trạng thái nháp?">Xóa lịch nháp</Submit>
     </ActionForm>}
@@ -158,7 +176,11 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
   const params = await searchParams;
   const tab = tabs.find(([item]) => item === params.tab)?.[0] ?? "tong-quan";
-  const rounds = tab === "lich" || tab === "giai" || tab === "top" ? await getRounds(true) : [];
+  const [rounds, surveyStats] = await Promise.all([
+    tab === "lich" || tab === "giai" || tab === "top" ? getRounds(true) : [],
+    tab === "lich" ? surveyResponseCounts() : [],
+  ]);
+  const surveyCounts = new Map(surveyStats.map(row => [row.round_id, row.total]));
   const pilotRounds = rounds.filter(round => round.pilot_week !== null);
   const momentsRound = pilotRounds.find(round => round.pilot_week === 1);
   const campaign = tab === "lich" || tab === "giai" ? await getCampaign() : undefined;
@@ -183,7 +205,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         const game = roundGameTitle(week, round?.name);
         return <details className="surface admin-section" key={week}>
           <summary>Đợt {week}{game && ` · ${game}`} <span className="status">{round?.published_at ? "Đã công bố" : round ? "Nháp" : "Chưa có lịch"}</span></summary>
-          <RoundForm round={round} week={week} legacyRules={campaign?.shared_rules} />
+          <RoundForm round={round} week={week} legacyRules={campaign?.shared_rules} responseCount={round ? surveyCounts.get(round.id) ?? 0 : 0} />
         </details>;
       })}
       {rounds.length > pilotRounds.length && <details className="surface admin-section">

@@ -118,10 +118,13 @@ export default async function Minigame() {
                   {round?.awards && <p className="multiline">{round.awards}</p>}
                   {topUrl && <Link href={topUrl} className="text-link">Xem bảng Top <ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>}
                 </div>}
-                {(plan.feedback.count > 0 || round?.survey_url || round?.survey_results) && <div>
+                {(plan.feedback.count > 0 || round?.survey_on_hub || round?.survey_url || round?.survey_results) && <div>
                   <h4>{plan.feedback.count > 0 ? "Góp ý hay" : "Khảo sát"}</h4>
                   {plan.feedback.count > 0 && <p className="round-allocation">{plan.feedback.count} suất × {plan.feedback.gold} Gold</p>}
                   {status === "ended" ? <p className="muted">Đã kết thúc nhận phản hồi.</p>
+                    : round?.survey_on_hub ? status === "open"
+                      ? <a href={`/khao-sat/${round.id}`} className="text-link">Mở khảo sát Đợt {week} <ArrowRight size={15} aria-hidden="true" /></a>
+                      : <p className="muted">Khảo sát mở khi đợt bắt đầu.</p>
                     : round?.survey_url ? <a href={`/khao-sat/${round.id}`} target="_blank" rel="noopener noreferrer" className="text-link">Mở khảo sát Đợt {week} <ArrowRight size={15} aria-hidden="true" /></a>
                     : <p className="muted">Chờ công bố biểu mẫu.</p>}
                   {topUrl && round?.survey_results && <Link href={`${topUrl}#survey-results`} className="text-link">

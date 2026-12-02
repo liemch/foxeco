@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { generateKeyPairSync, verify } from "node:crypto";
+import { generateKeyPairSync, randomUUID, verify } from "node:crypto";
 import { registerHooks } from "node:module";
 import test, { mock } from "node:test";
 
@@ -28,6 +28,7 @@ const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, minig
 const { deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
 const { forumUrl, sampleForumHost } = await import("../src/lib/forum.ts");
 const { roundTopKey, topPeriods } = await import("../src/lib/top-periods.ts");
+const { recordSurveyResponse, surveyResponseCounts, surveyResponsesForExport } = await import("../src/lib/survey.ts");
 const { parseWeeklySheet } = await import("../src/lib/weekly-sheet.ts");
 const { getWeeklyTop, syncWeeklyTop, topWeeks, withdrawWeeklyTop } = await import("../src/lib/weekly-top.ts");
 const db = database();
@@ -47,6 +48,40 @@ const oldPost = "154f82d5-851e-4fd7-bfd1-d9aca17516a1";
 const heading = ["week_start", "rank", "title", "display_name", "forum_post_url", "score", "published"];
 const sheetRow = (week, rank, title = `Bài số ${rank}`) =>
   [week, rank, title, "Người dự thi mẫu", `https://${sampleForumHost}/bai/${rank}`, 0, true];
+
+test("Hub surveys accept valid responses only during an enabled round and keep one row per retry", async () => {
+  const before = await db.query("select starts_at,ends_at,survey_on_hub from foxeco.rounds where id=$1", [seededRound]);
+  const [original] = before;
+  const submission = randomUUID();
+  const answers = form({
+    used_module: "both", rating: 4, favorite: "ride", priority: "tracking", proposal: "Thêm nhắc giờ đi.",
+    email: "NguoiGopY@Example.Test",
+  });
+  try {
+    await db.query(`update foxeco.rounds set starts_at=now()-interval '1 hour',
+      ends_at=now()+interval '1 hour', survey_on_hub=false where id=$1`, [seededRound]);
+    await assert.rejects(recordSurveyResponse(seededRound, submission, answers), /hiện không nhận phản hồi/);
+    await db.query("update foxeco.rounds set survey_on_hub=true where id=$1", [seededRound]);
+    await assert.rejects(recordSurveyResponse(seededRound, submission, form({ used_module: "bad" })), /Vui lòng chọn/);
+    await Promise.all([
+      recordSurveyResponse(seededRound, submission, answers),
+      recordSurveyResponse(seededRound, submission, answers),
+    ]);
+    await db.query("update foxeco.rounds set ends_at=now() where id=$1", [seededRound]);
+    await recordSurveyResponse(seededRound, submission, answers);
+    await assert.rejects(recordSurveyResponse(seededRound, randomUUID(), answers), /hiện không nhận phản hồi/);
+    assert.deepEqual(await surveyResponseCounts(), [{ round_id: seededRound, total: 1 }]);
+    const exported = await surveyResponsesForExport(seededRound);
+    assert.equal(exported.week, 1);
+    assert.equal(exported.responses[0].contact_email, "nguoigopy@example.test");
+    assert.equal(exported.responses[0].answers.rating, 4);
+    assert.equal(exported.responses[0].answers.proposal, "Thêm nhắc giờ đi.");
+  } finally {
+    await db.query("delete from foxeco.survey_responses where round_id=$1 and id=$2", [seededRound, submission]);
+    await db.query("update foxeco.rounds set starts_at=$2,ends_at=$3,survey_on_hub=$4 where id=$1",
+      [seededRound, original.starts_at, original.ends_at, original.survey_on_hub]);
+  }
+});
 
 test("Local development chooses the demo only without hosted configuration", () => {
   assert.equal(isDemo(), true);

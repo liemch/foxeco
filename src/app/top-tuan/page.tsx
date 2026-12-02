@@ -57,7 +57,7 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
       <p className="muted">BTC có thể đồng bộ Google Sheets hằng ngày. Số lượt cộng dồn trong cả đợt.{plan.top.count > 0 && " BTC chốt giải khi đợt kết thúc."}</p>
       <Link href="/minigame#don-hop-le" className="text-link">Xem cách xét đơn hợp lệ <ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>
     </div>
-    {(plan.feedback.count > 0 || round?.survey_url || round?.survey_results) && <section className="page-section surface round-detail" aria-labelledby="survey-results">
+    {(plan.feedback.count > 0 || round?.survey_on_hub || round?.survey_url || round?.survey_results) && <section className="page-section surface round-detail" aria-labelledby="survey-results">
       <h2 id="survey-results">{plan.feedback.count > 0 ? "Kết quả khảo sát nhận Gold" : "Kết quả khảo sát"}</h2>
       {round?.survey_results ? <p className="multiline">{round.survey_results}</p>
         : <p className="muted">BTC sẽ công bố kết quả khảo sát sau khi đối soát.</p>}

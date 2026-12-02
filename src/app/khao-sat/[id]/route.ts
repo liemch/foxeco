@@ -5,7 +5,7 @@ import { getBrowser, limitRequest } from "@/lib/session";
 export async function GET(request: Request, context: RouteContext<"/khao-sat/[id]">) {
   const { id } = await context.params;
   const round = uuid(id) ? (await getRounds()).find(item => item.id === id) : null;
-  const url = formsUrl(round?.survey_url ?? "");
+  const url = round?.survey_on_hub ? `/khao-sat/${id}/tra-loi` : formsUrl(round?.survey_url ?? "");
   if (!url) return Response.redirect(new URL("/minigame", request.url), 303);
   try {
     await limitRequest("survey", await getBrowser(), 20, 250);
