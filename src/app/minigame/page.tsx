@@ -8,7 +8,7 @@ import { MinigameRules } from "@/components/minigame-rules";
 import { MinigameStatus } from "@/components/minigame-status";
 import { PendingNavigation } from "@/components/nav";
 import { RecordView } from "@/components/record-view";
-import { defaultCampaignPrizeFund, firstRoundGame, resolveRoundPrizePlan, roundGameTitle, roundPrizeBudget } from "@/lib/campaign-awards";
+import { defaultCampaignPrizeFund, firstRoundGame, momentPrizeBudget, momentPrizes, resolveRoundPrizePlan, roundGameTitle, roundPrizeBudget } from "@/lib/campaign-awards";
 import { defaultMinigameCopy, roundRules } from "@/lib/campaign-copy";
 import { getCampaign, getRounds, minigamePhase, pilotWeeks, roundStatus } from "@/lib/content";
 import { techHubHome, techHubUrl } from "@/lib/config";
@@ -82,7 +82,7 @@ export default async function Minigame() {
           </article>;
           const game = roundGameTitle(week, round?.name) || `Game Đợt ${week}`;
           const plan = resolveRoundPrizePlan(week, round?.prize_plan);
-          const budget = roundPrizeBudget(plan);
+          const budget = roundPrizeBudget(plan) + (week === 1 ? momentPrizeBudget : 0);
           const status = closed ? "ended" : round ? roundStatus(round, now) : "upcoming";
           const topUrl = round && `/top-tuan?week=${roundTopKey(round)}`;
           return <article id={round?.id ?? `tuan-${week}`} key={week} className="pilot-week"
@@ -104,7 +104,7 @@ export default async function Minigame() {
                       className="minigame-sticker" unoptimized />}
                     <span>{game}</span>
                   </h4>
-                  {plan.game.length > 0 && <ul className="round-game-awards">
+                  {plan.game.length > 0 && <ul className="round-prize-list">
                     {plan.game.map((prize, index) => <li key={index}>
                       <strong>{prize.title}</strong>
                       <span>{prize.count} suất × {prize.gold} Gold</span>
@@ -134,6 +134,13 @@ export default async function Minigame() {
                 <div>
                   <h4>Chia sẻ Khoảnh khắc</h4>
                   <p>Trong Đợt 1, đăng câu chuyện Đi chung xe hoặc Giao hàng kèm <strong>ít nhất một ảnh trải nghiệm thật</strong> trong mục <strong>Cải tiến mỗi ngày</strong> trên TechHub. Gắn tag <strong>FoxEco</strong> và thêm <strong>#ISC</strong> ở cuối bài.</p>
+                  <h5>Giải Khoảnh khắc · {momentPrizeBudget.toLocaleString("vi-VN")} Gold</h5>
+                  <ul className="round-prize-list">
+                    {momentPrizes.map(prize => <li key={prize.title}>
+                      <strong>{prize.title}</strong>
+                      <span>{prize.count} suất × {prize.gold} Gold</span>
+                    </li>)}
+                  </ul>
                   {status === "ended" ? <Link href="/khoanh-khac" className="text-link">Xem kết quả Khoảnh khắc <ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>
                     : <a href="#the-le-1" className="text-link">Xem thể lệ viết bài <ArrowRight size={15} aria-hidden="true" /></a>}
                 </div>
