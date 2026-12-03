@@ -1,10 +1,12 @@
+import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, Download, LayoutDashboard, LockKeyhole, LogOut, Settings2, Trophy } from "lucide-react";
+import { CalendarDays, ClipboardList, Download, FileUp, LayoutDashboard, LockKeyhole, LogOut, Plus, Settings2, Trophy } from "lucide-react";
 import { adminAction, authAction, logout } from "@/app/actions";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PendingNavigation } from "@/components/nav";
 import { RoundPrizeFields } from "@/components/round-prize-fields";
+import { SurveyEditor } from "@/components/survey-editor";
 import { Empty, Gold, PageHeading } from "@/components/ui";
 import { getAdmin } from "@/lib/auth";
 import { siteName } from "@/lib/brand";
@@ -14,7 +16,8 @@ import { asLocalInput, formatDate, isDemo, validWeek } from "@/lib/config";
 import { type Campaign, type PilotWeek, type Round, type Result, getAnalytics, getCampaign, getResults, getRounds, pilotWeeks } from "@/lib/content";
 import { database } from "@/lib/db";
 import { surveyResponseCounts } from "@/lib/survey";
-import { surveyQuestions } from "@/lib/survey-questions";
+import { defaultSurveyVersionId } from "@/lib/survey-questions";
+import { surveyVersions, type SurveyVersion } from "@/lib/survey-templates";
 import { topPeriods } from "@/lib/top-periods";
 import { usesSampleTop } from "@/lib/forum";
 import { getWeeklyTop, topWeeks } from "@/lib/weekly-top";
@@ -23,7 +26,7 @@ export const metadata: Metadata = { title: "Quản trị BTC", robots: { index: 
 export const dynamic = "force-dynamic";
 
 const tabs = [
-  ["tong-quan", "Tổng quan", LayoutDashboard], ["lich", "Chiến dịch và lịch", CalendarDays],
+  ["tong-quan", "Tổng quan", LayoutDashboard], ["lich", "Chiến dịch và lịch", CalendarDays], ["khao-sat", "Khảo sát", ClipboardList],
   ["top", "Top theo đợt", Trophy], ["giai", "Công bố giải", Settings2],
 ] as const;
 
@@ -47,10 +50,11 @@ function CampaignForm({ campaign }: { campaign: Campaign }) {
   </ActionForm>;
 }
 
-function RoundForm({ round, week, legacyRules, responseCount }: {
-  round?: Round; week: PilotWeek; legacyRules?: string; responseCount: number;
+function RoundForm({ round, week, legacyRules, responseCount, surveys }: {
+  round?: Round; week: PilotWeek; legacyRules?: string; responseCount: number; surveys: SurveyVersion[];
 }) {
   const plan = resolveRoundPrizePlan(week, round?.prize_plan);
+  const source = round?.survey_on_hub ? round.survey_version_id ?? defaultSurveyVersionId : "forms";
   return <div className="admin-stack"><ActionForm action={adminAction} className="admin-form">
     <input type="hidden" name="intent" value="round" />
     <input type="hidden" name="pilot_week" value={week} />
@@ -73,12 +77,18 @@ function RoundForm({ round, week, legacyRules, responseCount }: {
     <label>Thông báo hoặc kết quả game<textarea name="announcement" rows={3} maxLength={500}
       placeholder="Lịch chơi, lịch trao giải hoặc kết quả đã đối soát" defaultValue={round?.announcement} /></label>
     <label>Hình thức khảo sát
-      <select name="survey_source" defaultValue={round?.survey_on_hub ? "hub" : "forms"}>
+      <select name="survey_source" defaultValue={source}>
         <option value="forms">Microsoft Forms</option>
-        <option value="hub">Khảo sát trực tiếp trên FoxEco Hub</option>
+        <optgroup label="Bộ khảo sát trên FoxEco Hub">
+          {source !== "forms" && !surveys.some(survey => survey.id === source) && <option value={source}>
+            {round?.survey_title ?? "Trải nghiệm FoxEco"} · Bản {round?.survey_version ?? 1} đang dùng
+          </option>}
+          {surveys.map(survey => <option key={survey.id} value={survey.id}>{survey.title} · Bản {survey.version}</option>)}
+        </optgroup>
       </select>
-      <small>Form trên Hub dùng bộ {surveyQuestions.length} câu hỏi trải nghiệm và mở theo giờ của đợt.</small>
+      <small>Khảo sát trên Hub mở theo giờ của đợt.</small>
     </label>
+    <Link href="/admin?tab=khao-sat" className="text-link">Quản lý bộ khảo sát<PendingNavigation /></Link>
     <label>Link Microsoft Forms cho khảo sát
       <input name="survey" type="url" maxLength={2048} placeholder="https://forms.office.com/…" defaultValue={round?.survey_url ?? ""} />
       <small>Nếu chọn Microsoft Forms, để trống link để tắt khảo sát.</small>
@@ -100,6 +110,52 @@ function RoundForm({ round, week, legacyRules, responseCount }: {
       <input type="hidden" name="intent" value="deleteRound" /><input type="hidden" name="id" value={round.id} />
       <Submit kind="danger" confirm="Xóa lịch đợt ở trạng thái nháp?">Xóa lịch nháp</Submit>
     </ActionForm>}
+  </div>;
+}
+
+function SurveyLibrary({ surveys, selected, saved }: {
+  surveys: SurveyVersion[]; selected: string | string[] | undefined; saved: boolean;
+}) {
+  const survey = surveys.find(item => item.template_id === selected);
+  const creating = selected === "moi";
+  return <div className="admin-stack">
+    <section className="surface admin-section">
+      <h2>Bộ khảo sát</h2>
+      <p className="muted">Soạn bộ câu hỏi rồi chọn bộ đó trong mục Hình thức khảo sát của từng đợt.</p>
+      <div className="actions">
+        <Link href="/admin?tab=khao-sat&bo=moi" className="button primary">
+          <Plus size={17} aria-hidden="true" /> Tạo bộ khảo sát<PendingNavigation />
+        </Link>
+        <Link href="/admin?tab=khao-sat&bo=moi#nhap-excel" className="button outline">
+          <FileUp size={17} aria-hidden="true" /> Tạo từ Excel<PendingNavigation />
+        </Link>
+        <a href="/admin/khao-sat/mau-excel" download className="button outline">
+          <Download size={17} aria-hidden="true" /> Tải file Excel mẫu
+        </a>
+      </div>
+    </section>
+    {(creating || survey) && <section className="surface admin-section" aria-labelledby="survey-editor-heading">
+      <h2 id="survey-editor-heading">{creating ? "Tạo bộ khảo sát" : "Chỉnh sửa bộ khảo sát"}</h2>
+      {survey && <p className="muted">Bản {survey.version}. Sau khi sửa, chọn bản mới trong lịch đợt để sử dụng.</p>}
+      {saved && survey && <p className="form-success" role="status">Đã lưu bộ khảo sát.</p>}
+      <SurveyEditor key={survey?.id ?? "moi"} draftId={creating ? randomUUID() : undefined} initial={survey ? {
+        templateId: survey.template_id, versionId: survey.id, title: survey.title, questions: survey.questions,
+      } : undefined} />
+    </section>}
+    {surveys.length > 0 && <section className="surface admin-section">
+      <h2>Các bộ đã lưu</h2>
+      <ul className="survey-library">
+        {surveys.map(item => <li key={item.template_id}>
+          <div><strong>{item.title}</strong><p className="muted">{item.questions.length} câu hỏi · Bản {item.version}</p></div>
+          <div className="actions">
+            <Link href={`/admin?tab=khao-sat&bo=${item.template_id}`} className="button outline"
+              aria-label={`Sửa ${item.title}`}>Sửa bộ khảo sát<PendingNavigation /></Link>
+            <a href={`/admin/khao-sat/bo/${item.template_id}/export`} download className="button outline"
+              aria-label={`Xuất Excel ${item.title}`}><Download size={16} aria-hidden="true" /> Xuất Excel</a>
+          </div>
+        </li>)}
+      </ul>
+    </section>}
   </div>;
 }
 
@@ -145,6 +201,7 @@ async function Dashboard() {
     post_approved: "Duyệt bài", post_rejected: "Từ chối bài", post_hidden: "Ẩn bài",
     awards_article_published: "Công bố bài viết Khoảnh khắc", awards_article_draft_saved: "Lưu bài viết Khoảnh khắc",
     result_published: "Công bố giải", result_draft_saved: "Lưu giải nháp", result_deleted: "Xóa giải nháp",
+    survey_template_created: "Tạo bộ khảo sát", survey_template_updated: "Cập nhật bộ khảo sát",
   };
   return <div className="admin-stack">
     <section className="surface admin-section"><h2>Thống kê theo đợt</h2>
@@ -176,9 +233,10 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
   const params = await searchParams;
   const tab = tabs.find(([item]) => item === params.tab)?.[0] ?? "tong-quan";
-  const [rounds, surveyStats] = await Promise.all([
+  const [rounds, surveyStats, surveys] = await Promise.all([
     tab === "lich" || tab === "giai" || tab === "top" ? getRounds(true) : [],
     tab === "lich" ? surveyResponseCounts() : [],
+    tab === "lich" || tab === "khao-sat" ? surveyVersions() : [],
   ]);
   const surveyCounts = new Map(surveyStats.map(row => [row.round_id, row.total]));
   const pilotRounds = rounds.filter(round => round.pilot_week !== null);
@@ -198,6 +256,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     </nav>
 
     {tab === "tong-quan" && <Dashboard />}
+    {tab === "khao-sat" && <SurveyLibrary surveys={surveys} selected={params.bo} saved={params["da-luu"] === "1"} />}
     {tab === "lich" && <div className="admin-stack">
       {campaign && <CampaignForm campaign={campaign} />}
       {pilotWeeks.map(week => {
@@ -205,7 +264,8 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         const game = roundGameTitle(week, round?.name);
         return <details className="surface admin-section" key={week}>
           <summary>Đợt {week}{game && ` · ${game}`} <span className="status">{round?.published_at ? "Đã công bố" : round ? "Nháp" : "Chưa có lịch"}</span></summary>
-          <RoundForm round={round} week={week} legacyRules={campaign?.shared_rules} responseCount={round ? surveyCounts.get(round.id) ?? 0 : 0} />
+          <RoundForm round={round} week={week} legacyRules={campaign?.shared_rules} surveys={surveys}
+            responseCount={round ? surveyCounts.get(round.id) ?? 0 : 0} />
         </details>;
       })}
       {rounds.length > pilotRounds.length && <details className="surface admin-section">

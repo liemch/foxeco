@@ -8,6 +8,7 @@ import { deleteResult, deleteRound, saveAwardsArticle, saveCampaign, saveResult,
 import { syncWeeklyTop, withdrawWeeklyTop } from "@/lib/weekly-top";
 import { getBrowser, limitRequest } from "@/lib/session";
 import { recordSurveyResponse } from "@/lib/survey";
+import { saveSurveyTemplate } from "@/lib/survey-templates";
 import type { ActionState } from "@/lib/action-state";
 
 function failure(error: unknown) {
@@ -30,14 +31,25 @@ export async function logout() {
   redirect("/admin");
 }
 
-export async function surveyAction(roundId: string, submissionId: string, _: ActionState, data: FormData): Promise<ActionState> {
+export async function surveyAction(roundId: string, submissionId: string, versionId: string, _: ActionState, data: FormData): Promise<ActionState> {
   try {
     await limitRequest("survey-submit", await getBrowser(), 10, 300);
-    await recordSurveyResponse(roundId, submissionId, data);
+    await recordSurveyResponse(roundId, submissionId, versionId, data);
     return { ok: true, message: "BTC đã nhận được phản hồi. Cảm ơn bạn đã góp ý cho FoxEco!" };
   } catch (error) {
     return { error: failure(error) };
   }
+}
+
+export async function surveyTemplateAction(_: ActionState, data: FormData): Promise<ActionState> {
+  let id: string;
+  try {
+    id = await saveSurveyTemplate(data, await requireAdmin());
+    revalidatePath("/admin");
+  } catch (error) {
+    return { error: failure(error) };
+  }
+  redirect(`/admin?tab=khao-sat&bo=${id}&da-luu=1`);
 }
 
 const adminActions = {

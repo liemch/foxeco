@@ -10,6 +10,7 @@ export type Campaign = {
 export type Round = {
   id: string; name: string; goal: string; rules: string; announcement: string;
   survey_url: string | null; survey_on_hub: boolean; starts_at: Date; ends_at: Date; gold_budget: number; published_at: Date | null;
+  survey_version_id: string | null; survey_title: string | null; survey_version: number | null;
   pilot_week: PilotWeek | null; awards: string; survey_results: string;
   prize_plan: RoundPrizePlan | null;
 };
@@ -38,9 +39,11 @@ const publicPilotWeek = published + " and r.pilot_week is not null";
 
 export async function getRounds(admin = false, query: Query = database().query) {
   return query<Round>(`
-    select r.id, r.name, r.goal, r.rules, r.announcement, r.survey_url, r.survey_on_hub, r.starts_at, r.ends_at, r.gold_budget, r.published_at, r.pilot_week, r.awards, r.prize_plan,
+    select r.id, r.name, r.goal, r.rules, r.announcement, r.survey_url, r.survey_on_hub, r.survey_version_id,
+      v.title as survey_title,v.version as survey_version,r.starts_at,r.ends_at,r.gold_budget,r.published_at,r.pilot_week,r.awards,r.prize_plan,
       case when $2 or r.ends_at <= statement_timestamp() then r.survey_results else '' end as survey_results
     from foxeco.rounds r join foxeco.campaigns c on c.id = r.campaign_id
+    left join foxeco.survey_template_versions v on v.id=r.survey_version_id
     where c.id=$1 ${admin ? "" : "and " + publicPilotWeek}
     order by r.pilot_week, r.starts_at, r.id`, [campaignId,admin]);
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -69,6 +69,39 @@ test("Deploy applies pending CR-01 to an existing database and records it only o
     assert.equal(run.total, 2 + applied.length);
   } finally {
     await db.close();
+  }
+});
+
+test("Survey template migration attaches existing Hub rounds and responses to the original questionnaire", async () => {
+  const previous = await mkdtemp(join(tmpdir(), "foxeco-survey-baseline-"));
+  const db = new PGlite("memory://");
+  const client = queryClient(db);
+  const version = "20261202111224_survey_templates.sql";
+  const migrations = new URL("../supabase/migrations/", import.meta.url);
+  try {
+    for (const name of (await readdir(migrations)).filter(name => name.endsWith(".sql") && name < version)) {
+      await copyFile(new URL(name, migrations), join(previous, name));
+    }
+    await applyMigrations(client, previous);
+    const { rows: [round] } = await db.query(`
+      insert into foxeco.rounds (campaign_id,name,starts_at,ends_at,pilot_week,survey_on_hub)
+      select id,'Đợt cũ',now(),now()+interval '7 days',1,true from foxeco.campaigns returning id`);
+    await db.query(`
+      insert into foxeco.survey_responses (id,round_id,answers)
+      values (gen_random_uuid(),$1,'{"rating":4}')`, [round.id]);
+    assert.ok((await applyMigrations(client)).includes(version));
+    const { rows: [preserved] } = await db.query(`
+      select (r.survey_version_id=s.survey_version_id) as assigned,v.version,v.questions,s.answers
+      from foxeco.rounds r join foxeco.survey_responses s on s.round_id=r.id
+      join foxeco.survey_template_versions v on v.id=s.survey_version_id where r.id=$1`, [round.id]);
+    assert.equal(preserved.assigned, true);
+    assert.equal(preserved.version, 1);
+    assert.equal(preserved.questions.length, 7);
+    assert.ok(preserved.questions.some(question => question.id === "rating"));
+    assert.deepEqual(preserved.answers, { rating: 4 });
+  } finally {
+    await db.close();
+    await rm(previous, { recursive: true, force: true });
   }
 });
 

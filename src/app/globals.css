@@ -343,6 +343,16 @@ textarea { resize: vertical; }
 .survey-form { padding: clamp(16px, 4vw, 28px); }
 .survey-form > fieldset { display: grid; gap: 18px; }
 .survey-form .button { justify-self: start; }
+.survey-import, .survey-question-editor, .survey-preview { margin: 0; padding: 12px 15px; border: 1px solid var(--line); border-radius: 10px; }
+.survey-import { background: var(--paper); }
+.survey-import label > svg { display: inline-block; vertical-align: middle; margin-right: 4px; }
+.survey-import p { margin-top: 6px; }
+.survey-question-editor legend { padding-inline: 5px; color: var(--forest); font-weight: 750; }
+.survey-question-editor .form-grid .check-label { align-self: end; min-height: 43px; }
+.survey-preview > div { display: grid; gap: 16px; margin-top: 14px; }
+.survey-library { margin: 0; padding: 0; list-style: none; }
+.survey-library li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; padding-block: 12px; }
+.survey-library li + li { border-top: 1px solid var(--line); }
 .admin-form .round-admin-prizes, .round-prize-options fieldset {
   min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 9px;
 }

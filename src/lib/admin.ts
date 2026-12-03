@@ -1,4 +1,5 @@
 import { database, type Query } from "./db";
+import { defaultSurveyVersionId } from "./survey-questions";
 import { momentPrizeBudget, roundPrizeBudget, type RoundPrizePlan } from "./campaign-awards";
 import { campaignId, cleanString, formsUrl, techHubUrl, UserError, uuid } from "./config";
 import { firstRoundHasEnded, getRounds, pilotWeeks, type PilotWeek } from "./content";
@@ -116,10 +117,11 @@ export async function saveRound(form: FormData, actor: string) {
   const announcement = cleanString(form, "announcement", 500);
   const survey = cleanString(form, "survey", 2048);
   const surveySource = form.get("survey_source");
-  if (surveySource !== null && surveySource !== "hub" && surveySource !== "forms") {
+  if (surveySource !== null && surveySource !== "hub" && surveySource !== "forms" && !uuid(surveySource)) {
     throw new UserError("Chọn hình thức khảo sát hợp lệ.");
   }
-  const surveyOnHub = surveySource === null ? null : surveySource === "hub";
+  const surveyVersionId = surveySource === "hub" ? defaultSurveyVersionId : uuid(surveySource) ? surveySource : null;
+  const surveyOnHub = surveySource === null ? null : surveyVersionId !== null;
   const surveyResults = form.has("survey_results") ? cleanString(form, "survey_results", 2000) : null;
   const startsAt = vietnamTime(form, "start");
   const endsAt = vietnamTime(form, "end");
@@ -130,6 +132,9 @@ export async function saveRound(form: FormData, actor: string) {
   const publish = form.get("published") === "on";
   await database().transaction(async query => {
     const campaign = await campaignLock(query);
+    if (surveyVersionId && !(await query("select 1 from foxeco.survey_template_versions where id=$1", [surveyVersionId])).length) {
+      throw new UserError("Không tìm thấy bộ khảo sát đã chọn.");
+    }
     const [existing] = id ? await query<{ pilot_week: PilotWeek | null; gold_budget: number; prize_plan: RoundPrizePlan | null }>(
       "select pilot_week,gold_budget,prize_plan from foxeco.rounds where id=$1 and campaign_id=$2", [id,campaignId]) : [];
     if (id && !existing) throw new UserError("Không tìm thấy đợt thi.");
@@ -167,16 +172,17 @@ export async function saveRound(form: FormData, actor: string) {
       }
     }
     const params = [campaignId,name,goal,rules,announcement,url,startsAt.toISOString(),endsAt.toISOString(),budget,publish,
-      pilotWeek,surveyResults,awards,prizePlan ? JSON.stringify(prizePlan) : null,surveyOnHub];
+      pilotWeek,surveyResults,awards,prizePlan ? JSON.stringify(prizePlan) : null,surveyOnHub,surveyVersionId];
     const [row] = id ? await query<{ id: string }>(`
       update foxeco.rounds set name=$2,goal=$3,rules=coalesce($4,rules),announcement=$5,survey_url=$6,
         starts_at=$7,ends_at=$8,gold_budget=$9,pilot_week=$11,survey_results=coalesce($12,survey_results),awards=coalesce($13,awards),
         published_at=(case when $10::boolean then coalesce(published_at,clock_timestamp()) end),
-        prize_plan=coalesce($14::jsonb,prize_plan),survey_on_hub=coalesce($15,survey_on_hub)
-      where id=$16 and campaign_id=$1 returning id`, [...params,id])
+        prize_plan=coalesce($14::jsonb,prize_plan),survey_on_hub=coalesce($15,survey_on_hub),
+        survey_version_id=case when $15 is null then survey_version_id else $16 end
+      where id=$17 and campaign_id=$1 returning id`, [...params,id])
       : await query<{ id: string }>(`
-        insert into foxeco.rounds (campaign_id,name,goal,rules,announcement,survey_url,starts_at,ends_at,gold_budget,published_at,pilot_week,survey_results,awards,prize_plan,survey_on_hub)
-        values ($1,$2,$3,coalesce($4,''),$5,$6,$7,$8,$9,case when $10::boolean then clock_timestamp() end,$11,coalesce($12,''),coalesce($13,''),$14::jsonb,coalesce($15,false))
+        insert into foxeco.rounds (campaign_id,name,goal,rules,announcement,survey_url,starts_at,ends_at,gold_budget,published_at,pilot_week,survey_results,awards,prize_plan,survey_on_hub,survey_version_id)
+        values ($1,$2,$3,coalesce($4,''),$5,$6,$7,$8,$9,case when $10::boolean then clock_timestamp() end,$11,coalesce($12,''),coalesce($13,''),$14::jsonb,coalesce($15,false),$16)
         returning id`, params);
     if (!row) throw new UserError("Không tìm thấy đợt thi.");
     await audit(query, actor, row.id, id ? "round_updated" : "round_created");

@@ -28,7 +28,10 @@ const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, minig
 const { deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
 const { forumUrl, sampleForumHost } = await import("../src/lib/forum.ts");
 const { roundTopKey, topPeriods } = await import("../src/lib/top-periods.ts");
-const { recordSurveyResponse, surveyResponseCounts, surveyResponsesForExport } = await import("../src/lib/survey.ts");
+const { recordSurveyResponse, surveyResponseCounts, surveyResponsesForExport, surveyTemplateResponsesForExport } = await import("../src/lib/survey.ts");
+const { defaultSurveyVersionId } = await import("../src/lib/survey-questions.ts");
+const { parseSurveyImport } = await import("../src/lib/survey-import.ts");
+const { saveSurveyTemplate, surveyVersions } = await import("../src/lib/survey-templates.ts");
 const { parseWeeklySheet } = await import("../src/lib/weekly-sheet.ts");
 const { getWeeklyTop, syncWeeklyTop, topWeeks, withdrawWeeklyTop } = await import("../src/lib/weekly-top.ts");
 const db = database();
@@ -60,16 +63,16 @@ test("Hub surveys accept valid responses only during an enabled round and keep o
   try {
     await db.query(`update foxeco.rounds set starts_at=now()-interval '1 hour',
       ends_at=now()+interval '1 hour', survey_on_hub=false where id=$1`, [seededRound]);
-    await assert.rejects(recordSurveyResponse(seededRound, submission, answers), /hiện không nhận phản hồi/);
+    await assert.rejects(recordSurveyResponse(seededRound, submission, defaultSurveyVersionId, answers), /hiện không nhận phản hồi/);
     await db.query("update foxeco.rounds set survey_on_hub=true where id=$1", [seededRound]);
-    await assert.rejects(recordSurveyResponse(seededRound, submission, form({ used_module: "bad" })), /Vui lòng chọn/);
+    await assert.rejects(recordSurveyResponse(seededRound, submission, defaultSurveyVersionId, form({ used_module: "bad" })), /Vui lòng chọn/);
     await Promise.all([
-      recordSurveyResponse(seededRound, submission, answers),
-      recordSurveyResponse(seededRound, submission, answers),
+      recordSurveyResponse(seededRound, submission, defaultSurveyVersionId, answers),
+      recordSurveyResponse(seededRound, submission, defaultSurveyVersionId, answers),
     ]);
     await db.query("update foxeco.rounds set ends_at=now() where id=$1", [seededRound]);
-    await recordSurveyResponse(seededRound, submission, answers);
-    await assert.rejects(recordSurveyResponse(seededRound, randomUUID(), answers), /hiện không nhận phản hồi/);
+    await recordSurveyResponse(seededRound, submission, defaultSurveyVersionId, answers);
+    await assert.rejects(recordSurveyResponse(seededRound, randomUUID(), defaultSurveyVersionId, answers), /hiện không nhận phản hồi/);
     assert.deepEqual(await surveyResponseCounts(), [{ round_id: seededRound, total: 1 }]);
     const exported = await surveyResponsesForExport(seededRound);
     assert.equal(exported.week, 1);
@@ -80,6 +83,47 @@ test("Hub surveys accept valid responses only during an enabled round and keep o
     await db.query("delete from foxeco.survey_responses where round_id=$1 and id=$2", [seededRound, submission]);
     await db.query("update foxeco.rounds set starts_at=$2,ends_at=$3,survey_on_hub=$4 where id=$1",
       [seededRound, original.starts_at, original.ends_at, original.survey_on_hub]);
+  }
+});
+
+test("Imported survey questions are validated and responses follow the assigned version", async () => {
+  const headers = ["Câu hỏi", "Loại câu hỏi", "Bắt buộc", "Lựa chọn", "Gợi ý"];
+  const metadata = ["Tên bộ khảo sát", "Trải nghiệm ứng dụng mẫu"];
+  const importRows = [metadata, [], headers, ["Bạn thích phần nào?", "Chọn một", "Có", "Giao hàng\nĐi chung xe"]];
+  assert.throws(() => parseSurveyImport([...importRows, ["Đánh giá", "Sai loại"]]), /Dòng 5/);
+  assert.throws(() => parseSurveyImport([metadata, [], headers, ["Chọn", "Chọn một", "Có", "Giao hàng"]]), /Dòng 4.*lựa chọn/);
+  const imported = parseSurveyImport(importRows);
+  const draft = form({ draft_id: randomUUID(), title: imported.title, questions: JSON.stringify(imported.questions) });
+  const template = await saveSurveyTemplate(draft, demoAdminId);
+  assert.equal(await saveSurveyTemplate(draft, demoAdminId), template);
+  const version = (await surveyVersions()).find(item => item.template_id === template);
+  assert.equal(version.questions[0].prompt, "Bạn thích phần nào?");
+  const [original] = await db.query(
+    "select starts_at,ends_at,survey_on_hub,survey_version_id from foxeco.rounds where id=$1", [seededRound]);
+  try {
+    await db.query(`update foxeco.rounds set starts_at=now()-interval '1 hour',ends_at=now()+interval '1 hour',
+      survey_on_hub=true,survey_version_id=$2 where id=$1`, [seededRound, version.id]);
+    await assert.rejects(recordSurveyResponse(seededRound, randomUUID(), version.id, form({})), /Vui lòng chọn/);
+    await recordSurveyResponse(seededRound, randomUUID(), version.id, form({ q_1: "2" }));
+    const revised = [{ ...imported.questions[0], prompt: "Bạn dùng tính năng nào nhiều nhất?" }];
+    const edit = form({ template_id: template, original_version: version.id, title: imported.title, questions: JSON.stringify(revised) });
+    await saveSurveyTemplate(edit, demoAdminId);
+    await saveSurveyTemplate(edit, demoAdminId);
+    const latest = (await surveyVersions()).find(item => item.template_id === template);
+    assert.equal(latest.version, 2);
+    assert.equal((await getRounds(true)).find(item => item.id === seededRound).survey_version_id, version.id);
+    await db.query("update foxeco.rounds set survey_version_id=$2 where id=$1", [seededRound, latest.id]);
+    await assert.rejects(recordSurveyResponse(seededRound, randomUUID(), version.id, form({ q_1: "1" })), /vừa được cập nhật/);
+    await recordSurveyResponse(seededRound, randomUUID(), latest.id, form({ q_1: "1" }));
+    const report = await surveyTemplateResponsesForExport(template);
+    assert.deepEqual(report.versions.map(item => item.questions[0].column),
+      ["Bạn thích phần nào?", "Bạn dùng tính năng nào nhiều nhất?"]);
+    assert.deepEqual(report.responses.map(item => item.survey_version_id), [version.id, latest.id]);
+  } finally {
+    await db.query(`update foxeco.rounds set starts_at=$2,ends_at=$3,survey_on_hub=$4,survey_version_id=$5 where id=$1`,
+      [seededRound, original.starts_at, original.ends_at, original.survey_on_hub, original.survey_version_id]);
+    await db.query(`delete from foxeco.survey_responses where survey_version_id in
+      (select id from foxeco.survey_template_versions where template_id=$1)`, [template]);
   }
 });
 
