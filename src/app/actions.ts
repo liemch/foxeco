@@ -6,6 +6,7 @@ import { UserError, cleanString, validWeek } from "@/lib/config";
 import { adminSignIn, adminSignOut, requireAdmin } from "@/lib/auth";
 import { deleteResult, deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } from "@/lib/admin";
 import { syncWeeklyTop, withdrawWeeklyTop } from "@/lib/weekly-top";
+import { importOrderTop, publishOrderTop, withdrawOrderTop } from "@/lib/order-top";
 import { getBrowser, limitRequest } from "@/lib/session";
 import { recordSurveyResponse } from "@/lib/survey";
 import { saveSurveyTemplate } from "@/lib/survey-templates";
@@ -63,6 +64,33 @@ export async function releaseNoteAction(_: ActionState, data: FormData): Promise
     return { error: failure(error) };
   }
   redirect(`/admin?tab=release-notes&ban=${id}&da-luu=1`);
+}
+
+export async function orderTopAction(_: ActionState, data: FormData): Promise<ActionState> {
+  try {
+    const actor = await requireAdmin();
+    let message: string;
+    switch (data.get("intent")) {
+      case "import":
+        await importOrderTop(data.get("csv"), actor);
+        revalidatePath("/admin");
+        return { ok: true, message: "Đã tính xong bản nháp. BTC có thể kiểm tra danh sách bên dưới." };
+      case "publish":
+        await publishOrderTop(data.get("revision"), actor);
+        message = "Đã công bố Top Đợt 1.";
+        break;
+      case "withdraw":
+        await withdrawOrderTop(data.get("publication"), actor);
+        message = "Đã gỡ bản Top Đợt 1 từ CSV.";
+        break;
+      default:
+        throw new UserError("Thao tác chưa hợp lệ.");
+    }
+    for (const path of ["/", "/top-tuan", "/admin"]) revalidatePath(path);
+    return { ok: true, message };
+  } catch (error) {
+    return { error: failure(error) };
+  }
 }
 
 const adminActions = {

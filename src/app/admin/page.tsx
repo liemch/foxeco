@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CalendarDays, ClipboardList, Download, FileUp, LayoutDashboard, LockKeyhole, LogOut, NotebookText, Plus, Settings2, Trophy } from "lucide-react";
 import { adminAction, authAction, logout } from "@/app/actions";
 import { ReleaseNotesAdmin } from "./release-notes";
+import { OrderTopAdmin } from "./order-top";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PendingNavigation } from "@/components/nav";
 import { RoundPrizeFields } from "@/components/round-prize-fields";
@@ -281,8 +282,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     </div>}
 
     {tab === "top" && <div className="admin-stack">
+      <OrderTopAdmin round={momentsRound} />
       <section className="surface admin-section">
-        <h2>Đồng bộ Top theo đợt</h2>
+        <h2>Đồng bộ Top từ Google Sheets</h2>
         <p className="muted">{usesSampleTop()
           ? "Nguồn đồng bộ đang dùng dữ liệu mẫu."
           : "Website công bố các dòng được đánh dấu TRUE trong cột published của Google Sheets."}</p>
@@ -293,7 +295,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         </ActionForm>
       </section>
       <section className="surface admin-section">
-        <h2>Lịch sử công bố</h2>
+        <h2>Lịch sử công bố từ Google Sheets</h2>
         {key && <form action="/admin" className="filter-bar">
           <input type="hidden" name="tab" value="top" />
           <label>Đợt<select key={key} name="week" defaultValue={key}>{options.map(({ value, label }) =>

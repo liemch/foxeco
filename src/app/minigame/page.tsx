@@ -40,7 +40,7 @@ const orderChecks = [
   },
   {
     title: "Xếp hạng theo số lượt hợp lệ",
-    text: "BTC xếp theo số lượt từ cao xuống thấp. Khi bằng số lượt, ưu tiên người đạt mốc đó sớm hơn. Nếu mốc bằng nhau, BTC bốc thăm giữa những người đồng hạng và lưu kết quả đối soát.",
+    text: "BTC xếp theo số lượt từ cao xuống thấp. Khi bằng lượt, bảng Đợt 1 tính từ CSV ưu tiên người có nhiều giao dịch đạt kiểm tra GPS hơn, sau đó ưu tiên người đạt mốc sớm hơn. Các bảng còn lại ưu tiên người đạt mốc sớm hơn khi bằng lượt. Nếu cần phân suất giải giữa những người đồng hạng, BTC bốc thăm và lưu kết quả đối soát.",
   },
 ] as const;
 

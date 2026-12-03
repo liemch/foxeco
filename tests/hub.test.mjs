@@ -565,3 +565,96 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
 test.after(async () => {
   await globalThis.foxecoDemo?.then(client => client.close());
 });
+
+const orderColumns = [
+  "ma_giao_dich", "dich_vu", "trang_thai", "thoi_gian_theo_tin", "bat_dau_luc", "ket_thuc_luc", "hoan_thanh_luc",
+  "nguoi_ho_tro_ma_nv", "nguoi_ho_tro_ten", "nguoi_tham_gia_ma_nv", "nguoi_tham_gia_ten",
+  "gps_bd_lat", "gps_bd_lng", "gps_kt_lat", "gps_kt_lng", "gps_bd_cach_diem_di_m", "gps_kt_cach_diem_den_m",
+];
+const orderPeriod = { starts_at: new Date("2026-12-01T00:00:00+07:00"), ends_at: new Date("2026-12-04T00:00:00+07:00") };
+const deliveryOrder = (override = {}) => ({
+  ma_giao_dich: randomUUID(), dich_vu: "GIAO HANG", trang_thai: "COMPLETED",
+  thoi_gian_theo_tin: '2026-11-30 -> 2026-12-02 ["anytime"]',
+  bat_dau_luc: "2026-11-30 09:00:00", ket_thuc_luc: "2026-12-01 10:05:00.000001",
+  hoan_thanh_luc: "2026-12-01 10:15:00.000001",
+  nguoi_ho_tro_ma_nv: "00000101", nguoi_ho_tro_ten: "BÃ¹i Minh An",
+  nguoi_tham_gia_ma_nv: "00000102", nguoi_tham_gia_ten: "Nguyễn Văn Bình",
+  ...override,
+});
+const carpoolOrder = (override = {}) => deliveryOrder({
+  dich_vu: "Đi chung xe", trang_thai: "THANKED", thoi_gian_theo_tin: "T2-T6 07:00",
+  bat_dau_luc: "2026-12-02 07:00:00", ket_thuc_luc: "2026-12-02 07:20:00",
+  hoan_thanh_luc: "2026-12-02 07:20:00", ...override,
+});
+const orderCsv = (...rows) => "\uFEFF" + [
+  orderColumns,
+  ...rows.map(row => orderColumns.map(column => row[column] ?? "NULL")),
+].map(row => row.map(cell => '"' + cell.replaceAll('"', '""') + '"').join(",")).join("\r\n");
+
+test("Order CSV uses the round boundary, combines employee roles, and checks GPS only for ties", async () => {
+  const { rankOrderCsv } = await import("../src/lib/order-ranking.ts");
+  const delivery = deliveryOrder();
+  const ride = carpoolOrder({
+    nguoi_ho_tro_ma_nv: "00000103", nguoi_ho_tro_ten: "Nguyễn Văn Cường",
+    nguoi_tham_gia_ma_nv: "00000101", nguoi_tham_gia_ten: "Bùi Minh An",
+    gps_bd_lat: "10.7", gps_bd_lng: "106.7", gps_kt_lat: "10.8", gps_kt_lng: "106.8",
+    gps_bd_cach_diem_di_m: "500", gps_kt_cach_diem_den_m: "400",
+  });
+  const review = rankOrderCsv(orderCsv(delivery, ride, { ...delivery, trang_thai: "DELIVERED" },
+    deliveryOrder({hoan_thanh_luc: "2026-12-04 00:00:00"}),
+    carpoolOrder({ket_thuc_luc: "2026-12-02 07:02:00"}),
+    deliveryOrder({thoi_gian_theo_tin: '2026-12-02 -> 2026-12-02 ["anytime"]'}),
+  ), orderPeriod);
+  assert.deepEqual([review.delivery, review.carpool, review.duplicates, review.outside, review.invalidTime], [1, 1, 1, 1, 2]);
+  assert.deepEqual(review.entries.map(({ rank, name, orders, gpsOrders }) => [rank, name, orders, gpsOrders]), [
+    [1, "Bùi Minh An", 2, null], [2, "Nguyễn Văn Cường", 1, 1], [3, "Nguyễn Văn Bình", 1, 0],
+  ]);
+  assert.throws(() => rankOrderCsv(orderCsv(delivery, { ...delivery, nguoi_ho_tro_ten: "Tên khác" }), orderPeriod), /trùng/);
+});
+
+test("Order CSV publication uses the exact reviewed draft, hides private fields and invalidates a changed round", async () => {
+  const { getOrderTopReview, getPublishedOrderTop, importOrderTop, publishOrderTop, withdrawOrderTop } =
+    await import("../src/lib/order-top.ts");
+  const [original] = await db.query("select starts_at,ends_at from foxeco.rounds where id=$1", [seededRound]);
+  const delivery = deliveryOrder();
+  const upload = (...rows) => importOrderTop(new File([orderCsv(...rows)], "export.txt"), demoAdminId);
+  const publish = draft => publishOrderTop(draft.draft_id, demoAdminId);
+  try {
+    await db.query("update foxeco.rounds set starts_at=$2,ends_at=$3 where id=$1",
+      [seededRound, orderPeriod.starts_at, orderPeriod.ends_at]);
+    await upload(delivery);
+    const draft = await getOrderTopReview(seededRound);
+    assert.equal(await getPublishedOrderTop(), null);
+    await upload(carpoolOrder());
+    await assert.rejects(publish(draft), /bản nháp mới/);
+    const current = await getOrderTopReview(seededRound);
+    await publish(current);
+    const firstPublication = await getOrderTopReview(seededRound);
+    const firstTop = await getPublishedOrderTop();
+    assert.deepEqual(firstTop.entries.map(entry => entry.rank), [1, 1]);
+    assert.deepEqual(Object.keys(firstTop.entries[0]).sort(), ["name", "orders", "rank"]);
+    await publish(current);
+    assert.equal((await getOrderTopReview(seededRound)).publication_id, firstPublication.publication_id);
+
+    await upload(deliveryOrder({hoan_thanh_luc: "2026-12-04 00:00:00"}));
+    await assert.rejects(publish(await getOrderTopReview(seededRound)), /chưa có giao dịch/);
+    assert.deepEqual((await getPublishedOrderTop()).entries, firstTop.entries);
+
+    await upload(delivery);
+    const revised = await getOrderTopReview(seededRound);
+    await publish(revised);
+    await assert.rejects(withdrawOrderTop(firstPublication.publication_id, demoAdminId), /đã thay đổi/);
+    const replacement = await getOrderTopReview(seededRound);
+    await withdrawOrderTop(replacement.publication_id, demoAdminId);
+    assert.equal(await getPublishedOrderTop(), null);
+    await publish(revised);
+
+    await db.query("update foxeco.rounds set ends_at=ends_at+interval '1 hour' where id=$1", [seededRound]);
+    assert.equal(await getPublishedOrderTop(), null);
+    await assert.rejects(publish(revised), /Lịch Đợt 1 đã đổi/);
+  } finally {
+    await db.query("delete from foxeco.round_order_top where round_id=$1", [seededRound]);
+    await db.query("update foxeco.rounds set starts_at=$2,ends_at=$3 where id=$1",
+      [seededRound, original.starts_at, original.ends_at]);
+  }
+});

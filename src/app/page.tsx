@@ -4,8 +4,11 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { FeatureLinks } from "@/components/feature-links";
 import { MinigameStatus } from "@/components/minigame-status";
 import { PendingNavigation } from "@/components/nav";
+import { OrderRankingList, OrderRankingPeriod } from "@/components/order-ranking";
 import { minigameEligibility } from "@/lib/campaign-copy";
 import { getCampaign, getRounds, minigamePhase } from "@/lib/content";
+import { getPublishedOrderTop } from "@/lib/order-top";
+import { roundTopKey } from "@/lib/top-periods";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +19,7 @@ const minigameLinks = [
 ] as const;
 
 export default async function Home() {
-  const [rounds, campaign] = await Promise.all([getRounds(), getCampaign()]);
+  const [rounds, campaign, orderTop] = await Promise.all([getRounds(), getCampaign(), getPublishedOrderTop()]);
   const phase = minigamePhase(rounds, campaign?.status === "closed");
   return <div className="shell home">
     <MinigameStatus phase={phase} />
@@ -40,6 +43,15 @@ export default async function Home() {
       <div className="section-heading"><h2 id="features-heading">FoxEco giúp gì mỗi ngày?</h2></div>
       <FeatureLinks />
     </section>
+
+    {orderTop && <section className="home-section" aria-labelledby="order-top-heading">
+      <div className="section-heading">
+        <h2 id="order-top-heading">Top Đợt 1</h2>
+        <OrderRankingPeriod start={orderTop.starts_at} end={orderTop.ends_at} />
+      </div>
+      <OrderRankingList entries={orderTop.entries.filter(entry => entry.rank <= 3)} />
+      <Link href={`/top-tuan?week=${roundTopKey(orderTop)}`} className="text-link">Xem bảng Top Đợt 1 <PendingNavigation /></Link>
+    </section>}
 
     <section className="home-section" aria-labelledby="join-heading">
       <div className="section-heading">
