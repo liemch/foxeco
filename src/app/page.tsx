@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { FeatureLinks } from "@/components/feature-links";
 import { MinigameStatus } from "@/components/minigame-status";
 import { PendingNavigation } from "@/components/nav";
+import { minigameEligibility } from "@/lib/campaign-copy";
 import { getCampaign, getRounds, minigamePhase } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,10 @@ export default async function Home() {
     </section>
 
     <section className="home-section" aria-labelledby="join-heading">
-      <div className="section-heading"><h2 id="join-heading">Tham gia minigame</h2></div>
+      <div className="section-heading">
+        <h2 id="join-heading">Tham gia minigame</h2>
+        <p>{minigameEligibility}</p>
+      </div>
       <ul className="home-links">
         {minigameLinks.map(({ href, title, description }) => <li key={href}><Link href={href}>
           <h3>{title}</h3><p>{description}</p><ArrowUpRight size={22} aria-hidden="true" /><PendingNavigation />

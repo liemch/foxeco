@@ -1,5 +1,7 @@
 import { siteName } from "./brand";
 
+export const minigameEligibility = "Minigame chỉ dành cho CBNV thuộc Trung tâm ISC hoặc Trung tâm CDC.";
+
 export const defaultMinigameCopy = {
   title: `Sân chơi ${siteName}`,
   summary: "Một chuyến xe có thêm bạn hay một kiện hàng được đồng nghiệp mang giúp đều có thể thành chuyện hay. Trong 3 đợt, cùng kể lại trải nghiệm và góp ý để FoxEco tiện hơn cho mọi người.",

@@ -9,7 +9,7 @@ import { MinigameStatus } from "@/components/minigame-status";
 import { PendingNavigation } from "@/components/nav";
 import { RecordView } from "@/components/record-view";
 import { defaultCampaignPrizeFund, firstRoundGame, momentPrizeBudget, momentPrizes, resolveRoundPrizePlan, roundGameTitle, roundPrizeBudget } from "@/lib/campaign-awards";
-import { defaultMinigameCopy, roundRules } from "@/lib/campaign-copy";
+import { defaultMinigameCopy, minigameEligibility, roundRules } from "@/lib/campaign-copy";
 import { getCampaign, getRounds, minigamePhase, pilotWeeks, roundStatus } from "@/lib/content";
 import { techHubHome, techHubUrl } from "@/lib/config";
 import { roundTopKey } from "@/lib/top-periods";
@@ -62,6 +62,7 @@ export default async function Minigame() {
       <div>
         <h1>{publicCampaign?.title || defaultMinigameCopy.title}</h1>
         <p>{publicCampaign?.summary || defaultMinigameCopy.summary}</p>
+        <p><strong>{minigameEligibility}</strong></p>
       </div>
       <nav className="minigame-quick-links" aria-label="Nội dung Minigame">
         {pageLinks.map(([href, title]) => <a href={href} key={href}>{title}<ArrowDownRight size={17} aria-hidden="true" /></a>)}

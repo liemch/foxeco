@@ -236,6 +236,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .round-rules-slot { grid-column: 1 / -1; min-width: 0; }
 .round-rules { margin-top: 5px; padding: clamp(13px, 2.2vw, 23px); background: var(--paper); border: 1px solid var(--line); }
 .round-rules h4 { color: var(--ink); font-size: clamp(23px, 2.8vw, 30px); }
+.rules-eligibility { margin-bottom: 14px; color: var(--ink); }
 .rule-card { min-width: 0; padding-block: 14px 3px; border-top: 1px solid var(--line-strong); }
 .rule-card-wide { grid-column: 1 / -1; }
 .rule-card h5 { margin-bottom: 9px; color: var(--ink); font-size: clamp(18px, 2vw, 22px); overflow-wrap: anywhere; }

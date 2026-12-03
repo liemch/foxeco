@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import { groupCampaignRules } from "@/lib/campaign-copy";
+import { groupCampaignRules, minigameEligibility } from "@/lib/campaign-copy";
 
 export function MinigameRules({ week, rules, techHubHref }: { week: number; rules: string; techHubHref?: string }) {
   const sections = groupCampaignRules(rules);
@@ -9,6 +9,7 @@ export function MinigameRules({ week, rules, techHubHref }: { week: number; rule
       <h4 id={id}>Thể lệ Đợt {week}</h4>
       {techHubHref && <a className="button primary" href={techHubHref} target="_blank" rel="noopener noreferrer">Mở TechHub <ArrowUpRight size={17} aria-hidden="true" /></a>}
     </div>
+    <p className="rules-eligibility"><strong>{minigameEligibility}</strong></p>
     {sections.length === 0 && <p className="muted">BTC sẽ cập nhật thể lệ đợt này.</p>}
     <div className="rules-grid">
       {sections.map(({ title, paragraphs }, index) => {
