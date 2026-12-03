@@ -7,7 +7,7 @@ export function MinigameRules({ week, rules, techHubHref }: { week: number; rule
   return <section className="round-rules rules-article" aria-labelledby={id}>
     <div className="section-heading rules-heading">
       <h4 id={id}>Thể lệ Đợt {week}</h4>
-      {techHubHref && <a className="button primary" href={techHubHref} target="_blank" rel="noopener noreferrer">Mở TechHub <ArrowUpRight size={17} aria-hidden="true" /></a>}
+      {techHubHref && <a className="button primary" href={techHubHref} target="_blank" rel="noopener noreferrer">Mở TechHub để đăng bài <ArrowUpRight size={17} aria-hidden="true" /></a>}
     </div>
     <p className="rules-eligibility"><strong>{minigameEligibility}</strong></p>
     {sections.length === 0 && <p className="muted">BTC sẽ cập nhật thể lệ đợt này.</p>}

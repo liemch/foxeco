@@ -137,7 +137,7 @@ export default async function Minigame() {
                 <Image src="/illustrations/minigame/khoanh-khac.webp" alt="" width={42} height={42} className="minigame-sticker" unoptimized />
                 <div>
                   <h4>Chia sẻ Khoảnh khắc</h4>
-                  <p>Trong Đợt 1, đăng câu chuyện Đi chung xe hoặc Giao hàng kèm <strong>ít nhất một ảnh trải nghiệm thật</strong> trong mục <strong>Cải tiến mỗi ngày</strong> trên TechHub. Gắn tag <strong>FoxEco</strong> và thêm <strong>#ISC</strong> ở cuối bài.</p>
+                  <p>Trong Đợt 1, mở TechHub, vào mục <strong>Cải tiến mỗi ngày</strong> và đăng câu chuyện Đi chung xe hoặc Giao hàng. Đính kèm <strong>ít nhất một ảnh trải nghiệm thật</strong>, gắn tag <strong>FoxEco</strong> và thêm <strong>#ISC</strong> ở cuối bài.</p>
                   <h5>Giải Khoảnh khắc · {momentPrizeBudget.toLocaleString("vi-VN")} Gold</h5>
                   <ul className="round-prize-list">
                     {momentPrizes.map(prize => <li key={prize.title}>
