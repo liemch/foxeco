@@ -22,7 +22,7 @@ process.env.FOX_DEMO_DB_PATH = "memory://";
 
 const { asLocalInput, campaignId, currentWeek, dateAfter, demoAdminId, isDemo, validWeek } = await import("../src/lib/config.ts");
 const { groupCampaignRules, roundRules } = await import("../src/lib/campaign-copy.ts");
-const { defaultCampaignPrizeFund, defaultRoundPrizePlan, momentPrizeBudget, momentPrizes, resolveRoundPrizePlan, roundPrizeBudget, roundPrizeItems } = await import("../src/lib/campaign-awards.ts");
+const { defaultCampaignPrizeFund, defaultRoundPrizePlan, momentPrizeBudget, momentPrizes, resolveRoundPrizePlan, roundPrizeBudget, roundPrizeItems, roundPrizeTotal } = await import("../src/lib/campaign-awards.ts");
 const { database } = await import("../src/lib/db.ts");
 const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, minigamePhase, recordEvent } = await import("../src/lib/content.ts");
 const { deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
@@ -423,6 +423,8 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
   assert.equal(defaultCampaignPrizeFund, 5000);
   assert.deepEqual(defaultRoundPrizePlan.top, { count: 3, gold: 100 });
   assert.deepEqual([roundPrizeBudget(defaultRoundPrizePlan), momentPrizeBudget], [1100, 500]);
+  assert.equal(roundPrizeTotal(1, defaultRoundPrizePlan), 1600);
+  assert.equal(roundPrizeTotal(2, defaultRoundPrizePlan), 1100);
   assert.deepEqual(momentPrizes.flatMap(prize => Array(prize.count).fill(prize.gold)), [100, 200, 200]);
   const schedule = await getRounds(true);
   assert.deepEqual(schedule.map(item => item.pilot_week), [1, 2, 3]);

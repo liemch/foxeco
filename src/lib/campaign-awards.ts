@@ -60,3 +60,7 @@ export const momentPrizes = [
 ] as const;
 
 export const momentPrizeBudget = momentPrizes.reduce((sum, prize) => sum + prize.count * prize.gold, 0);
+
+export function roundPrizeTotal(week: number, plan: RoundPrizePlan) {
+  return roundPrizeBudget(plan) + (week === 1 ? momentPrizeBudget : 0);
+}

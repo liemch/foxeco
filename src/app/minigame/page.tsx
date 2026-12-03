@@ -8,7 +8,7 @@ import { MinigameRules } from "@/components/minigame-rules";
 import { MinigameStatus } from "@/components/minigame-status";
 import { PendingNavigation } from "@/components/nav";
 import { RecordView } from "@/components/record-view";
-import { defaultCampaignPrizeFund, firstRoundGame, momentPrizeBudget, momentPrizes, resolveRoundPrizePlan, roundGameTitle, roundPrizeBudget } from "@/lib/campaign-awards";
+import { defaultCampaignPrizeFund, firstRoundGame, momentPrizeBudget, momentPrizes, resolveRoundPrizePlan, roundGameTitle, roundPrizeTotal } from "@/lib/campaign-awards";
 import { defaultMinigameCopy, minigameEligibility, roundRules } from "@/lib/campaign-copy";
 import { getCampaign, getRounds, minigamePhase, pilotWeeks, roundStatus } from "@/lib/content";
 import { techHubHome, techHubUrl } from "@/lib/config";
@@ -83,7 +83,7 @@ export default async function Minigame() {
           </article>;
           const game = roundGameTitle(week, round?.name) || `Game Đợt ${week}`;
           const plan = resolveRoundPrizePlan(week, round?.prize_plan);
-          const budget = roundPrizeBudget(plan) + (week === 1 ? momentPrizeBudget : 0);
+          const prizeTotal = roundPrizeTotal(week, plan);
           const status = closed ? "ended" : round ? roundStatus(round, now) : "upcoming";
           const topUrl = round && `/top-tuan?week=${roundTopKey(round)}`;
           return <article id={round?.id ?? `tuan-${week}`} key={week} className="pilot-week"
@@ -94,7 +94,7 @@ export default async function Minigame() {
                 <RoundBadge status={status} />
                 <RoundDate round={round} />
               </> : <span className="status">Chờ công bố lịch</span>}
-              {budget > 0 && <Gold amount={budget} />}
+              {prizeTotal > 0 && <Gold amount={prizeTotal} />}
             </header>
             <div>
               {round?.goal && <p className="round-goal multiline">{round.goal}</p>}

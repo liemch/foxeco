@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PendingNavigation } from "@/components/nav";
 import { Gold, RoundDate } from "@/components/ui";
-import { resolveRoundPrizePlan, roundGameTitle, roundPrizeBudget } from "@/lib/campaign-awards";
+import { resolveRoundPrizePlan, roundGameTitle, roundPrizeTotal } from "@/lib/campaign-awards";
 import type { MinigamePhase } from "@/lib/content";
 
 const waitingTitles = {
@@ -17,7 +17,7 @@ export function MinigameStatus({ phase, onMinigamePage = false }: { phase: Minig
   const title = phase.round
     ? `Đợt ${week} ${phase.kind === "open" ? "đang diễn ra" : "sắp bắt đầu"}`
     : waitingTitles[phase.kind];
-  const prize = phase.round ? roundPrizeBudget(resolveRoundPrizePlan(week, phase.round.prize_plan)) : 0;
+  const prizeTotal = phase.round ? roundPrizeTotal(week, resolveRoundPrizePlan(week, phase.round.prize_plan)) : 0;
   const calendarUrl = `${onMinigamePage ? "" : "/minigame"}#${phase.round?.id ?? "lich-tuan"}`;
   const href = phase.kind === "ended" ? "/khoanh-khac" : calendarUrl;
   const label = phase.kind === "ended" ? "Xem Khoảnh khắc" : phase.round ? "Xem chi tiết đợt" : "Xem lịch Minigame";
@@ -28,7 +28,7 @@ export function MinigameStatus({ phase, onMinigamePage = false }: { phase: Minig
       {phase.round && <RoundDate round={phase.round} />}
     </div>
     <div className="minigame-status-actions">
-      {!onMinigamePage && prize > 0 && <Gold amount={prize} />}
+      {!onMinigamePage && prizeTotal > 0 && <Gold amount={prizeTotal} />}
       <Link className="text-link" href={href}>{label} <ArrowRight size={16} aria-hidden="true" /><PendingNavigation /></Link>
     </div>
   </div>;
