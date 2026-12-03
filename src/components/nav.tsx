@@ -11,6 +11,7 @@ import { brandAccent, siteName } from "@/lib/brand";
 const links = [
   ["/", "Trang chủ"], ["/minigame", "Minigame"], ["/top-tuan", "Top theo đợt"],
   ["/khoanh-khac", "Khoảnh khắc"], ["/huong-dan", "Tìm hiểu FoxEco"],
+  ["/release-notes", "Release Notes"],
 ] as const;
 
 export function PendingNavigation() {

@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, ClipboardList, Download, FileUp, LayoutDashboard, LockKeyhole, LogOut, Plus, Settings2, Trophy } from "lucide-react";
+import { CalendarDays, ClipboardList, Download, FileUp, LayoutDashboard, LockKeyhole, LogOut, NotebookText, Plus, Settings2, Trophy } from "lucide-react";
 import { adminAction, authAction, logout } from "@/app/actions";
+import { ReleaseNotesAdmin } from "./release-notes";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PendingNavigation } from "@/components/nav";
 import { RoundPrizeFields } from "@/components/round-prize-fields";
@@ -28,6 +29,7 @@ export const dynamic = "force-dynamic";
 const tabs = [
   ["tong-quan", "Tổng quan", LayoutDashboard], ["lich", "Chiến dịch và lịch", CalendarDays], ["khao-sat", "Khảo sát", ClipboardList],
   ["top", "Top theo đợt", Trophy], ["giai", "Công bố giải", Settings2],
+  ["release-notes", "Release Notes", NotebookText],
 ] as const;
 
 function CampaignForm({ campaign }: { campaign: Campaign }) {
@@ -202,6 +204,7 @@ async function Dashboard() {
     awards_article_published: "Công bố bài viết Khoảnh khắc", awards_article_draft_saved: "Lưu bài viết Khoảnh khắc",
     result_published: "Công bố giải", result_draft_saved: "Lưu giải nháp", result_deleted: "Xóa giải nháp",
     survey_template_created: "Tạo bộ khảo sát", survey_template_updated: "Cập nhật bộ khảo sát",
+    release_note_draft_saved: "Lưu nháp Release Notes", release_note_published: "Công bố Release Notes",
   };
   return <div className="admin-stack">
     <section className="surface admin-section"><h2>Thống kê theo đợt</h2>
@@ -257,6 +260,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
     {tab === "tong-quan" && <Dashboard />}
     {tab === "khao-sat" && <SurveyLibrary surveys={surveys} selected={params.bo} saved={params["da-luu"] === "1"} />}
+    {tab === "release-notes" && <ReleaseNotesAdmin selected={params.ban} saved={params["da-luu"] === "1"} />}
     {tab === "lich" && <div className="admin-stack">
       {campaign && <CampaignForm campaign={campaign} />}
       {pilotWeeks.map(week => {

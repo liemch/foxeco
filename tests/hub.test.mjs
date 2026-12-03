@@ -31,6 +31,7 @@ const { roundTopKey, topPeriods } = await import("../src/lib/top-periods.ts");
 const { recordSurveyResponse, surveyResponseCounts, surveyResponsesForExport, surveyTemplateResponsesForExport } = await import("../src/lib/survey.ts");
 const { defaultSurveyVersionId } = await import("../src/lib/survey-questions.ts");
 const { parseSurveyImport } = await import("../src/lib/survey-import.ts");
+const { getReleaseNotes, saveReleaseNote } = await import("../src/lib/release-notes.ts");
 const { saveSurveyTemplate, surveyVersions } = await import("../src/lib/survey-templates.ts");
 const { parseWeeklySheet } = await import("../src/lib/weekly-sheet.ts");
 const { getWeeklyTop, syncWeeklyTop, topWeeks, withdrawWeeklyTop } = await import("../src/lib/weekly-top.ts");
@@ -124,6 +125,37 @@ test("Imported survey questions are validated and responses follow the assigned 
       [seededRound, original.starts_at, original.ends_at, original.survey_on_hub, original.survey_version_id]);
     await db.query(`delete from foxeco.survey_responses where survey_version_id in
       (select id from foxeco.survey_template_versions where template_id=$1)`, [template]);
+  }
+});
+
+test("Release Notes keep drafts private and retain the same link when published or edited", async () => {
+  const id = randomUUID();
+  const fields = { id, version: "1.2.0-Beta.1", title: "Cập nhật ứng dụng", released_on: "2026-12-03", app_url: "", body: "", status: "draft" };
+  try {
+    await assert.rejects(saveReleaseNote(form({ ...fields, released_on: "2026-02-30" }), demoAdminId), /Ngày phát hành/);
+    await assert.rejects(saveReleaseNote(form({ ...fields, status: "published" }), demoAdminId), /Thêm nội dung/);
+    await assert.rejects(saveReleaseNote(form({ ...fields, app_url: "http://example.test" }), demoAdminId), /HTTPS/);
+    await saveReleaseNote(form(fields), demoAdminId);
+    assert.equal((await getReleaseNotes()).some(note => note.id === id), false);
+    assert.equal((await getReleaseNotes(true)).find(note => note.id === id).released_on, fields.released_on);
+    await assert.rejects(saveReleaseNote(form({ ...fields, id: randomUUID(), version: "1.2.0-beta.1" }), demoAdminId), /đã có/);
+
+    const published = { ...fields, status: "published", body: "Thêm trang trợ giúp.", app_url: "https://example.test/app" };
+    await saveReleaseNote(form(published), demoAdminId);
+    await saveReleaseNote(form(published), demoAdminId);
+    const live = (await getReleaseNotes()).find(note => note.id === id);
+    assert.equal(live.body, published.body);
+    assert.equal(live.app_url, published.app_url);
+    const [audit] = await db.query("select count(*)::int total from foxeco.moderation_audit where target_id=$1", [id]);
+    assert.equal(audit.total, 2);
+    await saveReleaseNote(form({ ...published, title: "Đã chỉnh tiêu đề" }), demoAdminId);
+    const edited = (await getReleaseNotes()).find(note => note.id === id);
+    assert.deepEqual(edited.published_at, live.published_at);
+    await saveReleaseNote(form({ ...published, status: "draft" }), demoAdminId);
+    assert.equal((await getReleaseNotes()).some(note => note.id === id), false);
+  } finally {
+    await db.query("delete from foxeco.moderation_audit where target_id=$1", [id]);
+    await db.query("delete from foxeco.release_notes where id=$1", [id]);
   }
 });
 

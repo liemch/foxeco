@@ -18,6 +18,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <Brand />
       <nav aria-label="Liên kết cuối trang">
         <Link href="/huong-dan">Tìm hiểu FoxEco<PendingNavigation /></Link>
+        <Link href="/release-notes">Release Notes<PendingNavigation /></Link>
         <Link href="/admin">Quản trị BTC<PendingNavigation /></Link>
       </nav>
     </div></footer>

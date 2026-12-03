@@ -9,6 +9,7 @@ import { syncWeeklyTop, withdrawWeeklyTop } from "@/lib/weekly-top";
 import { getBrowser, limitRequest } from "@/lib/session";
 import { recordSurveyResponse } from "@/lib/survey";
 import { saveSurveyTemplate } from "@/lib/survey-templates";
+import { saveReleaseNote } from "@/lib/release-notes";
 import type { ActionState } from "@/lib/action-state";
 
 function failure(error: unknown) {
@@ -50,6 +51,18 @@ export async function surveyTemplateAction(_: ActionState, data: FormData): Prom
     return { error: failure(error) };
   }
   redirect(`/admin?tab=khao-sat&bo=${id}&da-luu=1`);
+}
+
+export async function releaseNoteAction(_: ActionState, data: FormData): Promise<ActionState> {
+  let id: string;
+  try {
+    id = await saveReleaseNote(data, await requireAdmin());
+    revalidatePath("/admin");
+    revalidatePath("/release-notes");
+  } catch (error) {
+    return { error: failure(error) };
+  }
+  redirect(`/admin?tab=release-notes&ban=${id}&da-luu=1`);
 }
 
 const adminActions = {
