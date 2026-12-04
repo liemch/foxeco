@@ -652,6 +652,8 @@ test("Separate order exports use service-specific columns and rank together", as
   ]);
   assert.throws(() => rankOrderCsv({ delivery: exports.carpool, carpool: exports.delivery }, orderPeriod),
     /Tệp Giao hàng thiếu cột interaction_id/);
+  const emptyDelivery = rankOrderCsv({ delivery: deliveryExport(), carpool: exports.carpool }, orderPeriod);
+  assert.deepEqual(emptyDelivery.sourceTotals, { delivery: 0, carpool: 3 });
 });
 
 test("Order CSV publication uses the exact reviewed draft, hides private fields and invalidates a changed round", async () => {
@@ -667,13 +669,19 @@ test("Order CSV publication uses the exact reviewed draft, hides private fields 
     await upload(delivery);
     const draft = await getOrderTopReview(seededRound);
     assert.equal(await getPublishedOrderTop(), null);
+    const deliveryFile = new File([deliveryExport(rawDelivery)], "Giaohang.txt");
     const carpool = new File([carpoolExport(rawRide)], "Dichungxe.txt");
-    await assert.rejects(importOrderTop({ delivery: null, carpool }, demoAdminId), /Chọn tệp Giao hàng/);
+    const unselected = new File([], "");
+    await assert.rejects(importOrderTop({ delivery: null, carpool: unselected }, demoAdminId), /Chọn ít nhất một tệp/);
     assert.equal((await getOrderTopReview(seededRound)).draft_id, draft.draft_id);
-    await importOrderTop({ delivery: new File([deliveryExport()], "Giaohang.txt"), carpool }, demoAdminId);
+    await importOrderTop({ delivery: deliveryFile, carpool: null }, demoAdminId);
+    const deliveryOnly = await getOrderTopReview(seededRound);
+    assert.deepEqual(deliveryOnly.draft.sourceTotals, { delivery: 1, carpool: null });
+    assert.deepEqual([deliveryOnly.draft.delivery, deliveryOnly.draft.carpool], [1, 0]);
+    await importOrderTop({ delivery: unselected, carpool }, demoAdminId);
     await assert.rejects(publish(draft), /bản nháp mới/);
     const current = await getOrderTopReview(seededRound);
-    assert.deepEqual(current.draft.sourceTotals, { delivery: 0, carpool: 1 });
+    assert.deepEqual(current.draft.sourceTotals, { delivery: null, carpool: 1 });
     await publish(current);
     const firstPublication = await getOrderTopReview(seededRound);
     const firstTop = await getPublishedOrderTop();

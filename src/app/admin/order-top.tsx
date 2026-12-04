@@ -13,6 +13,9 @@ export async function OrderTopAdmin({ round }: { round?: Round }) {
 
   const review = await getOrderTopReview(round.id);
   const draft = review?.draft;
+  const sourceTotals = draft?.sourceTotals;
+  const onlyService = sourceTotals?.delivery === null ? "Đi chung xe"
+    : sourceTotals?.carpool === null ? "Giao hàng" : null;
   const isPublished = review?.current_window && review.draft_id === review.published_draft_id;
   const unpublished = !round.published_at || round.published_at > new Date();
 
@@ -22,17 +25,17 @@ export async function OrderTopAdmin({ round }: { round?: Round }) {
       Từ {formatDate(round.starts_at, true)} đến trước {formatDate(round.ends_at, true)} (giờ Việt Nam).
       Tính theo cột hoàn thành của cả Giao hàng và Đi chung xe.
     </p>
-    <p className="muted">Xuất cả hai tệp cùng khoảng thời gian, từ đầu đợt đến thời điểm muốn công bố.
+    <p className="muted">Tải ít nhất một tệp. Nếu tải cả hai, dùng cùng khoảng thời gian từ đầu đợt đến thời điểm muốn công bố.
       Dùng .csv hoặc .txt, mã hóa UTF-8, tổng dung lượng tối đa 900 KB.</p>
     <div className="admin-stack">
       <ActionForm action={orderTopAction} className="admin-form">
         <input type="hidden" name="intent" value="import-separate" />
         <div className="form-grid">
           <label>Tệp Giao hàng
-            <input type="file" name="delivery_csv" accept=".csv,.txt,text/csv,text/plain" required />
+            <input type="file" name="delivery_csv" accept=".csv,.txt,text/csv,text/plain" />
           </label>
           <label>Tệp Đi chung xe
-            <input type="file" name="carpool_csv" accept=".csv,.txt,text/csv,text/plain" required />
+            <input type="file" name="carpool_csv" accept=".csv,.txt,text/csv,text/plain" />
           </label>
         </div>
         <Submit>Tính bảng xếp hạng</Submit>
@@ -52,8 +55,10 @@ export async function OrderTopAdmin({ round }: { round?: Round }) {
       <div>
         <h3>Bản xem trước</h3>
         <p className="muted">{formatDate(review.imported_at, true)} · {draft.total} bản ghi · {draft.entries.length} người có lượt hợp lệ</p>
-        <p>{draft.delivery}{draft.sourceTotals && `/${draft.sourceTotals.delivery}`} đơn Giao hàng và{" "}
-          {draft.carpool}{draft.sourceTotals && `/${draft.sourceTotals.carpool}`} chuyến Đi chung xe được tính.</p>
+        {sourceTotals ? <p>
+          {sourceTotals.delivery === null ? "Chưa tải tệp Giao hàng." : `${draft.delivery}/${sourceTotals.delivery} đơn Giao hàng được tính.`}{" "}
+          {sourceTotals.carpool === null ? "Chưa tải tệp Đi chung xe." : `${draft.carpool}/${sourceTotals.carpool} chuyến Đi chung xe được tính.`}
+        </p> : <p>{draft.delivery} đơn Giao hàng và {draft.carpool} chuyến Đi chung xe được tính.</p>}
         <p className="muted">
           Bỏ qua {draft.outside} bản ghi ngoài đợt, {draft.invalidTime} sai hoặc thiếu thời gian,
           {" "}{draft.invalidParticipant} thiếu thông tin người tham gia hoặc mã giao dịch,
@@ -82,7 +87,9 @@ export async function OrderTopAdmin({ round }: { round?: Round }) {
           <input type="hidden" name="intent" value="publish" />
           <input type="hidden" name="revision" value={review.draft_id} />
           <p className="muted">Công bố đến hạng {orderTopLimit}, gồm tất cả người đồng hạng ở mốc này.</p>
-          <Submit confirm="Duyệt danh sách này để hiển thị Top Đợt 1 trên trang công khai?">Duyệt và công bố</Submit>
+          <Submit confirm={onlyService
+            ? `Bản nháp chỉ có dữ liệu ${onlyService}. Công bố danh sách này trên trang công khai?`
+            : "Duyệt danh sách này để hiển thị Top Đợt 1 trên trang công khai?"}>Duyệt và công bố</Submit>
         </ActionForm>}
       </>}
       {review.publication_id && review.published_at && <ActionForm action={orderTopAction} key={review.publication_id}>

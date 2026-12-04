@@ -44,6 +44,11 @@ function requireFile(file: FormDataEntryValue | null, label: string) {
   return file;
 }
 
+function optionalFile(file: FormDataEntryValue | null, label: string) {
+  if (file === null || file === "" || (typeof file !== "string" && !file.name && !file.size)) return null;
+  return requireFile(file, label);
+}
+
 async function readCsv(file: File, label: string) {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
@@ -58,10 +63,16 @@ async function readUpload(upload: Upload) {
     if (file.size > orderFileLimit) throw new UserError("Tệp CSV cần nhỏ hơn hoặc bằng 900 KB.");
     return readCsv(file, "tệp CSV gộp");
   }
-  const delivery = requireFile(upload.delivery, "tệp Giao hàng");
-  const carpool = requireFile(upload.carpool, "tệp Đi chung xe");
-  if (delivery.size + carpool.size > orderFileLimit) throw new UserError("Tổng dung lượng hai tệp cần nhỏ hơn hoặc bằng 900 KB.");
-  const [deliveryCsv, carpoolCsv] = await Promise.all([readCsv(delivery, "tệp Giao hàng"), readCsv(carpool, "tệp Đi chung xe")]);
+  const delivery = optionalFile(upload.delivery, "tệp Giao hàng");
+  const carpool = optionalFile(upload.carpool, "tệp Đi chung xe");
+  if (!delivery && !carpool) throw new UserError("Chọn ít nhất một tệp Giao hàng hoặc Đi chung xe.");
+  if ((delivery?.size ?? 0) + (carpool?.size ?? 0) > orderFileLimit) {
+    throw new UserError("Tổng dung lượng tệp tải lên cần nhỏ hơn hoặc bằng 900 KB.");
+  }
+  const [deliveryCsv, carpoolCsv] = await Promise.all([
+    delivery ? readCsv(delivery, "tệp Giao hàng") : null,
+    carpool ? readCsv(carpool, "tệp Đi chung xe") : null,
+  ]);
   return { delivery: deliveryCsv, carpool: carpoolCsv };
 }
 

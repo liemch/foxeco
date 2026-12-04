@@ -62,7 +62,7 @@ export type OrderReview = {
   invalidParticipant: number;
   incomplete: number;
   duplicates: number;
-  sourceTotals?: Record<Service, number>;
+  sourceTotals?: Record<Service, number | null>;
 };
 
 function csvRows(text: string, label: string) {
@@ -227,16 +227,16 @@ function verifiedGps(order: Order) {
     within(order.gps_bd_cach_diem_di_m, 0, 500) && within(order.gps_kt_cach_diem_den_m, 0, 500);
 }
 
-export function rankOrderCsv(input: string | Record<Service, string>, period: { starts_at: Date; ends_at: Date }): OrderReview {
+export function rankOrderCsv(input: string | Record<Service, string | null>, period: { starts_at: Date; ends_at: Date }): OrderReview {
   let rows: ReturnType<typeof readOrders>;
   let sourceTotals: OrderReview["sourceTotals"];
   if (typeof input === "string") {
     rows = readOrders(input, "combined");
   } else {
-    const delivery = readOrders(input.delivery, "delivery");
-    const carpool = readOrders(input.carpool, "carpool");
-    rows = [...delivery, ...carpool];
-    sourceTotals = { delivery: delivery.length, carpool: carpool.length };
+    const delivery = input.delivery === null ? null : readOrders(input.delivery, "delivery");
+    const carpool = input.carpool === null ? null : readOrders(input.carpool, "carpool");
+    rows = [...(delivery ?? []), ...(carpool ?? [])];
+    sourceTotals = { delivery: delivery?.length ?? null, carpool: carpool?.length ?? null };
   }
   if (!rows.length) throw new UserError("Tệp CSV chưa có dữ liệu giao dịch.");
   const review: OrderReview = {
