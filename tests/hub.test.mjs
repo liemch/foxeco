@@ -596,7 +596,7 @@ const deliveryExport = (...rows) => csvWithHeaders([
   "nguoi_mang_hang_ma_nv", "nguoi_mang_hang_ten", "nguoi_gui_ma_nv", "nguoi_gui_ten",
 ], rows);
 const carpoolExport = (...rows) => csvWithHeaders([
-  "request_id", "trang_thai", "lich", "ngay_tin", "gio_tin", "bat_dau_luc", "ket_thuc_luc",
+  "request_id", "trang_thai", "bat_dau_luc", "ket_thuc_luc",
   "nguoi_cho_ma_nv", "nguoi_cho_ten", "nguoi_di_nho_ma_nv", "nguoi_di_nho_ten",
   "gps_bd_lat", "gps_bd_lng", "gps_kt_lat", "gps_kt_lng", "gps_bd_cach_diem_don_m", "gps_kt_cach_diem_den_m",
 ], rows);
@@ -608,8 +608,8 @@ const rawDelivery = {
   nguoi_gui_ma_nv: "00000102", nguoi_gui_ten: "Nguyễn Văn Bình",
 };
 const rawRide = {
-  request_id: randomUUID(), trang_thai: "THANKED", lich: "SPECIFIC_DATE", ngay_tin: "2026-12-02",
-  gio_tin: "07:00:00", bat_dau_luc: "2026-12-02 07:00:00", ket_thuc_luc: "2026-12-02 07:20:00",
+  request_id: randomUUID(), trang_thai: "THANKED",
+  bat_dau_luc: "2026-12-02 07:00:00", ket_thuc_luc: "2026-12-02 07:20:00",
   nguoi_cho_ma_nv: "00000103", nguoi_cho_ten: "Nguyễn Văn Cường",
   nguoi_di_nho_ma_nv: "00000101", nguoi_di_nho_ten: "Bùi Minh An",
   gps_bd_lat: "10.7", gps_bd_lng: "106.7", gps_kt_lat: "10.8", gps_kt_lng: "106.8",
@@ -642,7 +642,7 @@ test("Separate order exports use service-specific columns and rank together", as
   const exports = {
     delivery: deliveryExport(rawDelivery),
     carpool: carpoolExport(rawRide, { ...rawRide, trang_thai: "ARRIVED" },
-      { ...rawRide, request_id: randomUUID(), lich: "WEEKLY_MON_FRI", ngay_tin: "NULL", ket_thuc_luc: "2026-12-02 07:02:00" }),
+      { ...rawRide, request_id: randomUUID(), ket_thuc_luc: "2026-12-02 07:02:00" }),
   };
   const review = rankOrderCsv(exports, orderPeriod);
   assert.deepEqual(review.sourceTotals, { delivery: 1, carpool: 3 });
@@ -654,6 +654,22 @@ test("Separate order exports use service-specific columns and rank together", as
     /Tệp Giao hàng thiếu cột interaction_id/);
   const emptyDelivery = rankOrderCsv({ delivery: deliveryExport(), carpool: exports.carpool }, orderPeriod);
   assert.deepEqual(emptyDelivery.sourceTotals, { delivery: 0, carpool: 3 });
+});
+
+test("Carpool counts at least five minutes and an end before 23:59 of the start day", async () => {
+  const { rankOrderCsv } = await import("../src/lib/order-ranking.ts");
+  const rides = [
+    ["2026-12-02 17:32:00", "2026-12-02 22:48:00"],
+    ["2026-12-02 23:53:59.999999", "2026-12-02 23:58:59.999999"],
+    ["2026-12-02 23:54:00", "2026-12-02 23:59:00"],
+    ["2026-12-02 23:52:00", "2026-12-03 00:02:00"],
+    ["2026-12-02 10:00:00", "2026-12-02 10:04:59.999999"],
+  ].map(([start, end]) => carpoolOrder({
+    bat_dau_luc: start, ket_thuc_luc: end, hoan_thanh_luc: end, thoi_gian_theo_tin: "NULL",
+  }));
+  const review = rankOrderCsv(orderCsv(...rides), orderPeriod);
+  assert.deepEqual([review.carpool, review.invalidTime], [2, 3]);
+  assert.deepEqual(review.entries.map(entry => entry.carpool), [2, 2]);
 });
 
 test("Order CSV publication uses the exact reviewed draft, hides private fields and invalidates a changed round", async () => {

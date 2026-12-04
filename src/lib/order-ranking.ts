@@ -41,11 +41,12 @@ const exportColumns: Record<Service, Partial<Record<OrderColumn, string>>> = {
 const sourceLabel: Record<Source, string> = {
   combined: "Tệp CSV gộp", delivery: "Tệp Giao hàng", carpool: "Tệp Đi chung xe",
 };
-const scheduleColumns: Record<Service, string[]> = {
-  delivery: ["tu_ngay", "den_ngay"], carpool: ["lich", "ngay_tin", "gio_tin"],
-};
-
 export const orderFileLimit = 900 * 1024;
+export const orderThresholds = {
+  minRideMinutes: 5,
+  rideEndTime: "23:59",
+  gpsDistanceMeters: 500,
+} as const;
 
 export type OrderEntry = { rank: number; name: string; orders: number; delivery?: number; carpool?: number };
 type ReviewEntry = OrderEntry & {
@@ -112,17 +113,6 @@ function csvRows(text: string, label: string) {
   return rows;
 }
 
-function carpoolSchedule(read: (column: string) => string) {
-  const schedule = read("lich").toUpperCase();
-  const time = read("gio_tin");
-  if (schedule === "WEEKLY_MON_FRI") return `T2-T6 ${time}`;
-  if (schedule !== "TODAY" && schedule !== "TOMORROW" && schedule !== "SPECIFIC_DATE") return "";
-  const date = /^(20\d{2})-(\d{2})-(\d{2})$/.exec(read("ngay_tin"));
-  if (!date) return "";
-  const [, year, month, day] = date;
-  return `${day}/${month}/${year} ${time}`;
-}
-
 function readOrders(input: string, source: Source) {
   const label = sourceLabel[source];
   const [header, ...rows] = csvRows(input.replace(/^\uFEFF/, ""), label);
@@ -133,7 +123,7 @@ function readOrders(input: string, source: Source) {
   const fieldName = (key: OrderColumn) => (source === "combined" ? key : exportColumns[source][key] ?? key);
   const required = source === "combined" ? orderColumns : [
     ...orderColumns.filter(key => key !== "dich_vu" && key !== "thoi_gian_theo_tin").map(fieldName),
-    ...scheduleColumns[source],
+    ...(source === "delivery" ? ["tu_ngay", "den_ngay"] : []),
   ];
   for (const key of new Set(required)) {
     if (!columns.has(key)) throw new UserError(`${label} thiếu cột ${key}.`);
@@ -144,11 +134,10 @@ function readOrders(input: string, source: Source) {
     if (row.length !== header.length) throw new UserError(`${record} có số cột khác hàng tiêu đề.`);
     const order = Object.fromEntries(indexed.map(([key, column]) => [key, column === undefined ? "" : row[column]])) as Order;
     if (source !== "combined") {
-      const read = (column: string) => row[columns.get(column)!];
       order.dich_vu = source === "delivery" ? "GIAO HANG" : "DI CHUNG XE";
-      order.thoi_gian_theo_tin = source === "delivery"
-        ? `${read("tu_ngay")} -> ${read("den_ngay")}`
-        : carpoolSchedule(read);
+      if (source === "delivery") {
+        order.thoi_gian_theo_tin = `${row[columns.get("tu_ngay")!]} -> ${row[columns.get("den_ngay")!]}`;
+      }
     }
     return { order, record };
   });
@@ -200,18 +189,9 @@ function hasValidTiming(order: Order, service: Service, completed: number) {
       finish >= from && finish < through + 24 * 60 * minuteMicros;
   }
 
-  const duration = (finish - start) / minuteMicros;
-  if (duration < 5 || duration > 240) return false;
-  const schedule = /^(?:(T2-T6)|(\d{2})\/(\d{2})\/(20\d{2}))\s+(\d{2}:\d{2}(?::\d{2})?)$/i.exec(order.thoi_gian_theo_tin);
-  if (!schedule) return false;
-  const [, weekly, day, month, year, time] = schedule;
-  const localDay = weekly ? asLocalInput(new Date(Math.floor(start / 1000))).slice(0, 10) : `${year}-${month}-${day}`;
-  if (weekly) {
-    const weekday = new Date(localDay + "T00:00:00Z").getUTCDay();
-    if (weekday === 0 || weekday === 6) return false;
-  }
-  const scheduled = timestamp(`${localDay} ${time}`);
-  return scheduled !== null && Math.abs(start - scheduled) <= 45 * minuteMicros;
+  const startDay = asLocalInput(new Date(Math.floor(start / 1000))).slice(0, 10);
+  const cutoff = timestamp(`${startDay} ${orderThresholds.rideEndTime}`);
+  return cutoff !== null && finish < cutoff && finish - start >= orderThresholds.minRideMinutes * minuteMicros;
 }
 
 function within(raw: string, min: number, max: number) {
@@ -223,7 +203,8 @@ function within(raw: string, min: number, max: number) {
 function verifiedGps(order: Order) {
   return within(order.gps_bd_lat, -90, 90) && within(order.gps_bd_lng, -180, 180) &&
     within(order.gps_kt_lat, -90, 90) && within(order.gps_kt_lng, -180, 180) &&
-    within(order.gps_bd_cach_diem_di_m, 0, 500) && within(order.gps_kt_cach_diem_den_m, 0, 500);
+    within(order.gps_bd_cach_diem_di_m, 0, orderThresholds.gpsDistanceMeters) &&
+    within(order.gps_kt_cach_diem_den_m, 0, orderThresholds.gpsDistanceMeters);
 }
 
 export function rankOrderCsv(input: string | Record<Service, string | null>, period: { starts_at: Date; ends_at: Date }): OrderReview {
@@ -284,7 +265,8 @@ export function rankOrderCsv(input: string | Record<Service, string | null>, per
     // A post can generate several transactions. A status transition can repeat a transaction.
     const key = kind + ":" + id;
     const fingerprint = JSON.stringify({ ...order, ma_giao_dich: id, dich_vu: service,
-      nguoi_ho_tro_ten: helperName, nguoi_tham_gia_ten: participantName, trang_thai: undefined });
+      nguoi_ho_tro_ten: helperName, nguoi_tham_gia_ten: participantName, trang_thai: undefined,
+      thoi_gian_theo_tin: kind === "delivery" ? order.thoi_gian_theo_tin : undefined });
     const previous = seen.get(key);
     if (previous !== undefined) {
       if (previous !== fingerprint) throw new UserError(`${record} có mã giao dịch trùng nhưng dữ liệu khác nhau.`);

@@ -61,9 +61,9 @@ export default async function Leaderboard({ searchParams }: PageProps<"/top-tuan
     })}</ol> : <Empty icon={Trophy}>{key ? "BTC chưa công bố bảng Top của đợt này." : "Bảng Top sẽ hiện sau khi BTC công bố lịch và đồng bộ số liệu."}</Empty>}
     <div className="rank-note">
       <p className="muted">{orderTop
-        ? "Khi bằng lượt, ưu tiên người có nhiều giao dịch đạt GPS hơn, sau đó ưu tiên người đạt mốc sớm hơn."
+        ? "Ai nhiều lượt hợp lệ hơn xếp trước. Nếu bằng lượt, BTC xét GPS rồi đến thời điểm hoàn tất lượt cuối."
         : "BTC có thể đồng bộ Google Sheets hằng ngày. Số lượt cộng dồn trong cả đợt."}{plan.top.count > 0 && " BTC chốt giải khi đợt kết thúc."}</p>
-      <Link href="/minigame#don-hop-le" className="text-link">Xem cách xét đơn hợp lệ <ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>
+      <Link href="/minigame#don-hop-le" className="text-link">Xem cách tính lượt và xếp Top <ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>
     </div>
     {(plan.feedback.count > 0 || round?.survey_on_hub || round?.survey_url || round?.survey_results) && <section className="page-section surface round-detail" aria-labelledby="survey-results">
       <h2 id="survey-results">{plan.feedback.count > 0 ? "Kết quả khảo sát nhận Gold" : "Kết quả khảo sát"}</h2>

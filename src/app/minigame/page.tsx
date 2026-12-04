@@ -12,6 +12,7 @@ import { defaultCampaignPrizeFund, firstRoundGame, momentPrizeBudget, momentPriz
 import { defaultMinigameCopy, minigameEligibility, roundRules } from "@/lib/campaign-copy";
 import { getCampaign, getRounds, minigamePhase, pilotWeeks, roundStatus } from "@/lib/content";
 import { techHubHome, techHubUrl } from "@/lib/config";
+import { orderThresholds } from "@/lib/order-ranking";
 import { roundTopKey } from "@/lib/top-periods";
 
 export const metadata: Metadata = { title: "Minigame" };
@@ -21,26 +22,30 @@ const pageLinks = [
   ["#lich-tuan", "Lịch Minigame"],
   ["#the-le", "Thể lệ"],
   ["#ket-qua", "Cơ cấu giải"],
-  ["#don-hop-le", "Cách xét Top đơn"],
+  ["#don-hop-le", "Cách tính lượt hợp lệ"],
   ["#tim-hieu-foxeco", "Tìm hiểu FoxEco"],
 ] as const;
 
 const orderChecks = [
   {
-    title: "Đơn hợp lệ",
-    text: "Tính cả đơn Giao hàng đã giao xong và chuyến Đi chung xe đã đến nơi trên FoxEco. BTC đối soát mã đơn hoặc mã chuyến, người tham gia và trạng thái hoàn tất, đồng thời loại bản ghi trùng, dữ liệu thử, bản nháp và giao dịch đã hủy.",
+    title: "Giao hàng",
+    text: "Đơn đã giao xong và FoxEco ghi nhận đủ các bước lấy hàng, giao hàng, hoàn thành. Ngày giao phải nằm trong khoảng ngày ghi trên tin.",
   },
   {
-    title: "Tính theo đợt hoàn tất",
-    text: "Dùng giờ giao xong hoặc giờ đến nơi, từ giờ mở đến trước giờ kết thúc đợt thi theo giờ Việt Nam. Đơn hoặc chuyến tạo trước đó được tính vào đợt hoàn tất.",
+    title: "Đi chung xe",
+    text: `Chuyến được tính khi đã đến nơi, kéo dài ít nhất ${orderThresholds.minRideMinutes} phút kể từ lúc bấm bắt đầu và kết thúc trước ${orderThresholds.rideEndTime} cùng ngày theo giờ Việt Nam.`,
   },
   {
-    title: "Tính cho cả hai bên",
-    text: "Mỗi đơn hoặc chuyến hợp lệ được cộng một lượt cho người giúp và một lượt cho người được giúp. Mỗi người được tính một lần cho cùng một mã đơn hoặc mã chuyến.",
+    title: "Tính lượt vào đợt nào?",
+    text: "Tính theo lúc đơn hoàn thành hoặc chuyến đến nơi, từ giờ mở đợt đến trước giờ kết thúc theo giờ Việt Nam. Tin đăng trước đợt vẫn được tính nếu giao dịch hoàn tất trong đợt.",
   },
   {
-    title: "Xếp hạng theo số lượt hợp lệ",
-    text: "BTC xếp theo số lượt từ cao xuống thấp. Khi bằng lượt, bảng Đợt 1 tính từ CSV ưu tiên người có nhiều giao dịch đạt kiểm tra GPS hơn, sau đó ưu tiên người đạt mốc sớm hơn. Các bảng còn lại ưu tiên người đạt mốc sớm hơn khi bằng lượt. Nếu cần phân suất giải giữa những người đồng hạng, BTC bốc thăm và lưu kết quả đối soát.",
+    title: "Ai được cộng lượt?",
+    text: "Mỗi đơn hợp lệ cộng 1 lượt cho người mang hàng và 1 lượt cho người gửi. Mỗi chuyến hợp lệ cộng 1 lượt cho người chở và 1 lượt cho người đi nhờ. Cùng một giao dịch chỉ tính một lần.",
+  },
+  {
+    title: "Thiếu GPS có được tính không?",
+    text: "Đơn hoặc chuyến thiếu GPS vẫn được cộng lượt nếu đủ điều kiện.",
   },
 ] as const;
 
@@ -118,6 +123,7 @@ export default async function Minigame() {
                   <p className="round-allocation">{plan.top.count} suất × {plan.top.gold} Gold</p>
                   {round?.awards && <p className="multiline">{round.awards}</p>}
                   {topUrl && <Link href={topUrl} className="text-link">Xem bảng Top <ArrowRight size={15} aria-hidden="true" /><PendingNavigation /></Link>}
+                  {week === 1 && <p><a href="#don-hop-le" className="text-link">Xem cách tính lượt hợp lệ</a></p>}
                 </div>}
                 {(plan.feedback.count > 0 || round?.survey_on_hub || round?.survey_url || round?.survey_results) && <div>
                   <h4>{plan.feedback.count > 0 ? "Góp ý hay" : "Khảo sát"}</h4>
@@ -164,13 +170,23 @@ export default async function Minigame() {
       roundHref={`#${featured?.id ?? `tuan-${featuredWeek}`}`} />
     <section className="page-section eligible-orders" aria-labelledby="don-hop-le">
       <div className="section-heading">
-        <h2 id="don-hop-le">Cách xét Top đơn theo đợt</h2>
-        <p>BTC cộng dồn số lượt trong cả đợt và chốt giải sau khi đợt kết thúc.</p>
+        <h2 id="don-hop-le">Cách tính lượt hợp lệ và xếp Top Đợt 1</h2>
+        <p>BTC cộng dồn lượt Giao hàng và Đi chung xe hợp lệ trong Đợt 1 rồi chốt giải sau khi đợt kết thúc.</p>
       </div>
       <ol className="order-checks">
         {orderChecks.map(({ title, text }) => <li key={title}>
           <h3>{title}</h3><p>{text}</p>
         </li>)}
+        <li>
+          <h3>Bảng Top xếp theo thứ tự nào?</h3>
+          <ol className="guide-steps">
+            <li><strong>So tổng lượt hợp lệ.</strong> Ai nhiều lượt hơn xếp trước.</li>
+            <li><strong>Nếu bằng tổng lượt,</strong> ai có nhiều lượt được GPS xác nhận hơn xếp trước.</li>
+            <li><strong>Nếu vẫn bằng,</strong> ai hoàn tất lượt hợp lệ cuối cùng sớm hơn xếp trước.</li>
+          </ol>
+          <p>Ví dụ, An và Bình cùng có 3 lượt hợp lệ, mỗi người có 2 lượt được GPS xác nhận. An hoàn tất lượt thứ 3 lúc 8 giờ sáng, Bình lúc 9 giờ sáng cùng ngày. An xếp trước.</p>
+          <p>Nếu bằng cả ba tiêu chí, bảng hiển thị theo tên. BTC bốc thăm nếu cần phân suất giải.</p>
+        </li>
       </ol>
     </section>
 
