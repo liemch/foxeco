@@ -73,12 +73,10 @@ export async function OrderTopAdmin({ round }: { round?: Round }) {
             <thead><tr>
               <th scope="col">Hạng</th><th scope="col">Người tham gia</th><th scope="col">Tổng lượt</th>
               <th scope="col">Giao hàng</th><th scope="col">Đi chung xe</th>
-              <th scope="col">Lượt có GPS đạt</th><th scope="col">Đạt mốc lúc</th>
             </tr></thead>
             <tbody>{draft.entries.map(entry => <tr key={entry.employee}>
               <td>{entry.rank}</td><th scope="row">{entry.name} <span className="muted">({entry.employee})</span></th>
               <td>{entry.orders}</td><td>{entry.delivery}</td><td>{entry.carpool}</td>
-              <td>{entry.gpsOrders ?? "Không cần xét"}</td><td>{formatDate(entry.reachedAt, true)}</td>
             </tr>)}</tbody>
           </table>
         </div>

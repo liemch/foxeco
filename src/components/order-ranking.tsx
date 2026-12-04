@@ -5,7 +5,12 @@ export function OrderRankingList({ entries }: { entries: OrderEntry[] }) {
   return <ol className="rank-list">{entries.map((entry, index) =>
     <li className="rank-row" key={index} data-rank={entry.rank}>
       <span className="rank-number" aria-label={`Hạng ${entry.rank}`}>{entry.rank}</span>
-      <div className="rank-copy"><strong>{entry.name}</strong></div>
+      <div className="rank-copy">
+        <strong>{entry.name}</strong>
+        {entry.delivery != null && entry.carpool != null && <p className="muted">
+          Giao hàng {entry.delivery.toLocaleString("vi-VN")} · Đi chung xe {entry.carpool.toLocaleString("vi-VN")}
+        </p>}
+      </div>
       <span className="rank-score">{entry.orders.toLocaleString("vi-VN")} lượt</span>
     </li>
   )}</ol>;

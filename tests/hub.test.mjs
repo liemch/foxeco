@@ -671,7 +671,11 @@ test("Order CSV publication uses the exact reviewed draft, hides private fields 
     assert.equal(await getPublishedOrderTop(), null);
     const deliveryFile = new File([deliveryExport(rawDelivery)], "Giaohang.txt");
     const carpool = new File([carpoolExport(rawRide)], "Dichungxe.txt");
-    const unselected = new File([], "");
+    const multipart = new FormData();
+    multipart.set("delivery_csv", new Blob([], { type: "application/octet-stream" }));
+    const parsed = await new Request("http://localhost/admin", { method: "POST", body: multipart }).formData();
+    const unselected = parsed.get("delivery_csv");
+    assert.ok(unselected instanceof File && unselected.name && unselected.size === 0);
     await assert.rejects(importOrderTop({ delivery: null, carpool: unselected }, demoAdminId), /Chọn ít nhất một tệp/);
     assert.equal((await getOrderTopReview(seededRound)).draft_id, draft.draft_id);
     await importOrderTop({ delivery: deliveryFile, carpool: null }, demoAdminId);
@@ -686,7 +690,9 @@ test("Order CSV publication uses the exact reviewed draft, hides private fields 
     const firstPublication = await getOrderTopReview(seededRound);
     const firstTop = await getPublishedOrderTop();
     assert.deepEqual(firstTop.entries.map(entry => entry.rank), [1, 1]);
-    assert.deepEqual(Object.keys(firstTop.entries[0]).sort(), ["name", "orders", "rank"]);
+    assert.deepEqual(firstTop.entries[0], {
+      rank: 1, name: "Bùi Minh An", orders: 1, delivery: 0, carpool: 1,
+    });
     await publish(current);
     assert.equal((await getOrderTopReview(seededRound)).publication_id, firstPublication.publication_id);
 

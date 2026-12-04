@@ -45,7 +45,7 @@ function requireFile(file: FormDataEntryValue | null, label: string) {
 }
 
 function optionalFile(file: FormDataEntryValue | null, label: string) {
-  if (file === null || file === "" || (typeof file !== "string" && !file.name && !file.size)) return null;
+  if (file === "" || (typeof file !== "string" && !file?.size)) return null;
   return requireFile(file, label);
 }
 
@@ -113,7 +113,7 @@ export async function publishOrderTop(revision: unknown, actor: string) {
     if (!review || review.draft_id !== revision) throw new UserError("Đã có bản nháp mới. Mở lại bảng để duyệt.");
     if (!review.current_window) throw new UserError("Lịch Đợt 1 đã đổi. Vui lòng tải lại tệp.");
     const entries: OrderEntry[] = review.draft.entries.filter(entry => entry.rank <= orderTopLimit)
-      .map(({ rank, name, orders }) => ({ rank, name, orders }));
+      .map(({ rank, name, orders, delivery, carpool }) => ({ rank, name, orders, delivery, carpool }));
     if (!entries.length) throw new UserError("Bản nháp chưa có giao dịch hợp lệ để công bố.");
     if (review.published_draft_id === revision && review.public_window) return;
     const publication = randomUUID();

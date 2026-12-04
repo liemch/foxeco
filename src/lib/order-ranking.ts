@@ -48,7 +48,7 @@ const scheduleColumns: Record<Service, string[]> = {
 export const orderTopLimit = 10;
 export const orderFileLimit = 900 * 1024;
 
-export type OrderEntry = { rank: number; name: string; orders: number };
+export type OrderEntry = { rank: number; name: string; orders: number; delivery?: number; carpool?: number };
 type ReviewEntry = OrderEntry & {
   employee: string; delivery: number; carpool: number; gpsOrders: number | null; reachedAt: string;
 };
