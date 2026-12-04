@@ -586,10 +586,35 @@ const carpoolOrder = (override = {}) => deliveryOrder({
   bat_dau_luc: "2026-12-02 07:00:00", ket_thuc_luc: "2026-12-02 07:20:00",
   hoan_thanh_luc: "2026-12-02 07:20:00", ...override,
 });
-const orderCsv = (...rows) => "\uFEFF" + [
-  orderColumns,
-  ...rows.map(row => orderColumns.map(column => row[column] ?? "NULL")),
+const csvWithHeaders = (columns, rows) => "\uFEFF" + [
+  columns,
+  ...rows.map(row => columns.map(column => row[column] ?? "NULL")),
 ].map(row => row.map(cell => '"' + cell.replaceAll('"', '""') + '"').join(",")).join("\r\n");
+const orderCsv = (...rows) => csvWithHeaders(orderColumns, rows);
+const deliveryExport = (...rows) => csvWithHeaders([
+  "interaction_id", "trang_thai", "tu_ngay", "den_ngay", "lay_hang_luc", "giao_hang_luc", "hoan_thanh_luc",
+  "nguoi_mang_hang_ma_nv", "nguoi_mang_hang_ten", "nguoi_gui_ma_nv", "nguoi_gui_ten",
+], rows);
+const carpoolExport = (...rows) => csvWithHeaders([
+  "request_id", "trang_thai", "lich", "ngay_tin", "gio_tin", "bat_dau_luc", "ket_thuc_luc",
+  "nguoi_cho_ma_nv", "nguoi_cho_ten", "nguoi_di_nho_ma_nv", "nguoi_di_nho_ten",
+  "gps_bd_lat", "gps_bd_lng", "gps_kt_lat", "gps_kt_lng", "gps_bd_cach_diem_don_m", "gps_kt_cach_diem_den_m",
+], rows);
+const rawDelivery = {
+  interaction_id: randomUUID(), trang_thai: "COMPLETED", tu_ngay: "2026-11-30", den_ngay: "2026-12-02",
+  lay_hang_luc: "2026-11-30 09:00:00", giao_hang_luc: "2026-12-01 10:05:00",
+  hoan_thanh_luc: "2026-12-01 10:15:00",
+  nguoi_mang_hang_ma_nv: "00000101", nguoi_mang_hang_ten: "BÃ¹i Minh An",
+  nguoi_gui_ma_nv: "00000102", nguoi_gui_ten: "Nguyễn Văn Bình",
+};
+const rawRide = {
+  request_id: randomUUID(), trang_thai: "THANKED", lich: "SPECIFIC_DATE", ngay_tin: "2026-12-02",
+  gio_tin: "07:00:00", bat_dau_luc: "2026-12-02 07:00:00", ket_thuc_luc: "2026-12-02 07:20:00",
+  nguoi_cho_ma_nv: "00000103", nguoi_cho_ten: "Nguyễn Văn Cường",
+  nguoi_di_nho_ma_nv: "00000101", nguoi_di_nho_ten: "Bùi Minh An",
+  gps_bd_lat: "10.7", gps_bd_lng: "106.7", gps_kt_lat: "10.8", gps_kt_lng: "106.8",
+  gps_bd_cach_diem_don_m: "500", gps_kt_cach_diem_den_m: "400",
+};
 
 test("Order CSV uses the round boundary, combines employee roles, and checks GPS only for ties", async () => {
   const { rankOrderCsv } = await import("../src/lib/order-ranking.ts");
@@ -612,12 +637,29 @@ test("Order CSV uses the round boundary, combines employee roles, and checks GPS
   assert.throws(() => rankOrderCsv(orderCsv(delivery, { ...delivery, nguoi_ho_tro_ten: "Tên khác" }), orderPeriod), /trùng/);
 });
 
+test("Separate order exports use service-specific columns and rank together", async () => {
+  const { rankOrderCsv } = await import("../src/lib/order-ranking.ts");
+  const exports = {
+    delivery: deliveryExport(rawDelivery),
+    carpool: carpoolExport(rawRide, { ...rawRide, trang_thai: "ARRIVED" },
+      { ...rawRide, request_id: randomUUID(), lich: "WEEKLY_MON_FRI", ngay_tin: "NULL", ket_thuc_luc: "2026-12-02 07:02:00" }),
+  };
+  const review = rankOrderCsv(exports, orderPeriod);
+  assert.deepEqual(review.sourceTotals, { delivery: 1, carpool: 3 });
+  assert.deepEqual([review.delivery, review.carpool, review.duplicates, review.invalidTime], [1, 1, 1, 1]);
+  assert.deepEqual(review.entries.map(({ rank, name, delivery, carpool, gpsOrders }) => [rank, name, delivery, carpool, gpsOrders]), [
+    [1, "Bùi Minh An", 1, 1, null], [2, "Nguyễn Văn Cường", 0, 1, 1], [3, "Nguyễn Văn Bình", 1, 0, 0],
+  ]);
+  assert.throws(() => rankOrderCsv({ delivery: exports.carpool, carpool: exports.delivery }, orderPeriod),
+    /Tệp Giao hàng thiếu cột interaction_id/);
+});
+
 test("Order CSV publication uses the exact reviewed draft, hides private fields and invalidates a changed round", async () => {
   const { getOrderTopReview, getPublishedOrderTop, importOrderTop, publishOrderTop, withdrawOrderTop } =
     await import("../src/lib/order-top.ts");
   const [original] = await db.query("select starts_at,ends_at from foxeco.rounds where id=$1", [seededRound]);
   const delivery = deliveryOrder();
-  const upload = (...rows) => importOrderTop(new File([orderCsv(...rows)], "export.txt"), demoAdminId);
+  const upload = (...rows) => importOrderTop({ combined: new File([orderCsv(...rows)], "export.txt") }, demoAdminId);
   const publish = draft => publishOrderTop(draft.draft_id, demoAdminId);
   try {
     await db.query("update foxeco.rounds set starts_at=$2,ends_at=$3 where id=$1",
@@ -625,9 +667,13 @@ test("Order CSV publication uses the exact reviewed draft, hides private fields 
     await upload(delivery);
     const draft = await getOrderTopReview(seededRound);
     assert.equal(await getPublishedOrderTop(), null);
-    await upload(carpoolOrder());
+    const carpool = new File([carpoolExport(rawRide)], "Dichungxe.txt");
+    await assert.rejects(importOrderTop({ delivery: null, carpool }, demoAdminId), /Chọn tệp Giao hàng/);
+    assert.equal((await getOrderTopReview(seededRound)).draft_id, draft.draft_id);
+    await importOrderTop({ delivery: new File([deliveryExport()], "Giaohang.txt"), carpool }, demoAdminId);
     await assert.rejects(publish(draft), /bản nháp mới/);
     const current = await getOrderTopReview(seededRound);
+    assert.deepEqual(current.draft.sourceTotals, { delivery: 0, carpool: 1 });
     await publish(current);
     const firstPublication = await getOrderTopReview(seededRound);
     const firstTop = await getPublishedOrderTop();

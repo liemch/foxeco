@@ -7,8 +7,43 @@ const orderColumns = [
 const gpsColumns = [
   "gps_bd_lat", "gps_bd_lng", "gps_kt_lat", "gps_kt_lng", "gps_bd_cach_diem_di_m", "gps_kt_cach_diem_den_m",
 ] as const;
-type Order = Record<typeof orderColumns[number] | typeof gpsColumns[number], string>;
+type OrderColumn = typeof orderColumns[number] | typeof gpsColumns[number];
+type Order = Record<OrderColumn, string>;
 type Service = "delivery" | "carpool";
+type Source = Service | "combined";
+
+const exportColumns: Record<Service, Partial<Record<OrderColumn, string>>> = {
+  delivery: {
+    ma_giao_dich: "interaction_id",
+    bat_dau_luc: "lay_hang_luc",
+    ket_thuc_luc: "giao_hang_luc",
+    nguoi_ho_tro_ma_nv: "nguoi_mang_hang_ma_nv",
+    nguoi_ho_tro_ten: "nguoi_mang_hang_ten",
+    nguoi_tham_gia_ma_nv: "nguoi_gui_ma_nv",
+    nguoi_tham_gia_ten: "nguoi_gui_ten",
+    gps_bd_lat: "gps_lay_hang_lat",
+    gps_bd_lng: "gps_lay_hang_lng",
+    gps_kt_lat: "gps_giao_hang_lat",
+    gps_kt_lng: "gps_giao_hang_lng",
+    gps_bd_cach_diem_di_m: "gps_lay_hang_cach_diem_lay_m",
+    gps_kt_cach_diem_den_m: "gps_giao_hang_cach_diem_giao_m",
+  },
+  carpool: {
+    ma_giao_dich: "request_id",
+    hoan_thanh_luc: "ket_thuc_luc",
+    nguoi_ho_tro_ma_nv: "nguoi_cho_ma_nv",
+    nguoi_ho_tro_ten: "nguoi_cho_ten",
+    nguoi_tham_gia_ma_nv: "nguoi_di_nho_ma_nv",
+    nguoi_tham_gia_ten: "nguoi_di_nho_ten",
+    gps_bd_cach_diem_di_m: "gps_bd_cach_diem_don_m",
+  },
+};
+const sourceLabel: Record<Source, string> = {
+  combined: "Tệp CSV gộp", delivery: "Tệp Giao hàng", carpool: "Tệp Đi chung xe",
+};
+const scheduleColumns: Record<Service, string[]> = {
+  delivery: ["tu_ngay", "den_ngay"], carpool: ["lich", "ngay_tin", "gio_tin"],
+};
 
 export const orderTopLimit = 10;
 export const orderFileLimit = 900 * 1024;
@@ -27,9 +62,10 @@ export type OrderReview = {
   invalidParticipant: number;
   incomplete: number;
   duplicates: number;
+  sourceTotals?: Record<Service, number>;
 };
 
-function csvRows(text: string) {
+function csvRows(text: string, label: string) {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -45,7 +81,7 @@ function csvRows(text: string) {
     if (row.some(Boolean)) rows.push(row);
     row = [];
   };
-  const malformed = () => new UserError(`CSV sai định dạng tại bản ghi ${rows.length + 1}.`);
+  const malformed = () => new UserError(`${label} sai định dạng tại bản ghi ${rows.length + 1}.`);
   for (let index = 0; index < text.length; index++) {
     const char = text[index];
     if (quoted) {
@@ -75,6 +111,48 @@ function csvRows(text: string) {
   if (quoted) throw malformed();
   nextRow();
   return rows;
+}
+
+function carpoolSchedule(read: (column: string) => string) {
+  const schedule = read("lich").toUpperCase();
+  const time = read("gio_tin");
+  if (schedule === "WEEKLY_MON_FRI") return `T2-T6 ${time}`;
+  if (schedule !== "TODAY" && schedule !== "TOMORROW" && schedule !== "SPECIFIC_DATE") return "";
+  const date = /^(20\d{2})-(\d{2})-(\d{2})$/.exec(read("ngay_tin"));
+  if (!date) return "";
+  const [, year, month, day] = date;
+  return `${day}/${month}/${year} ${time}`;
+}
+
+function readOrders(input: string, source: Source) {
+  const label = sourceLabel[source];
+  const [header, ...rows] = csvRows(input.replace(/^\uFEFF/, ""), label);
+  if (!header) throw new UserError(`${label} thiếu hàng tiêu đề.`);
+  const columns = new Map(header.map((name, index) => [name.toLowerCase(), index]));
+  if (columns.size !== header.length) throw new UserError(`${label} có tên cột bị trùng.`);
+
+  const fieldName = (key: OrderColumn) => (source === "combined" ? key : exportColumns[source][key] ?? key);
+  const required = source === "combined" ? orderColumns : [
+    ...orderColumns.filter(key => key !== "dich_vu" && key !== "thoi_gian_theo_tin").map(fieldName),
+    ...scheduleColumns[source],
+  ];
+  for (const key of new Set(required)) {
+    if (!columns.has(key)) throw new UserError(`${label} thiếu cột ${key}.`);
+  }
+  const indexed = [...orderColumns, ...gpsColumns].map(key => [key, columns.get(fieldName(key))] as const);
+  return rows.map((row, index) => {
+    const record = `${label}, bản ghi ${index + 2}`;
+    if (row.length !== header.length) throw new UserError(`${record} có số cột khác hàng tiêu đề.`);
+    const order = Object.fromEntries(indexed.map(([key, column]) => [key, column === undefined ? "" : row[column]])) as Order;
+    if (source !== "combined") {
+      const read = (column: string) => row[columns.get(column)!];
+      order.dich_vu = source === "delivery" ? "GIAO HANG" : "DI CHUNG XE";
+      order.thoi_gian_theo_tin = source === "delivery"
+        ? `${read("tu_ngay")} -> ${read("den_ngay")}`
+        : carpoolSchedule(read);
+    }
+    return { order, record };
+  });
 }
 
 const utf8 = new TextDecoder("utf-8", { fatal: true });
@@ -149,32 +227,32 @@ function verifiedGps(order: Order) {
     within(order.gps_bd_cach_diem_di_m, 0, 500) && within(order.gps_kt_cach_diem_den_m, 0, 500);
 }
 
-export function rankOrderCsv(input: string, period: { starts_at: Date; ends_at: Date }): OrderReview {
-  const [header, ...rows] = csvRows(input.replace(/^\uFEFF/, ""));
-  if (!header || !rows.length) throw new UserError("Tệp CSV chưa có dữ liệu giao dịch.");
-  const columns = new Map(header.map((name, index) => [name.toLowerCase(), index]));
-  if (columns.size !== header.length) throw new UserError("CSV có tên cột bị trùng.");
-  for (const key of orderColumns) {
-    if (!columns.has(key)) throw new UserError(`CSV thiếu cột ${key}.`);
+export function rankOrderCsv(input: string | Record<Service, string>, period: { starts_at: Date; ends_at: Date }): OrderReview {
+  let rows: ReturnType<typeof readOrders>;
+  let sourceTotals: OrderReview["sourceTotals"];
+  if (typeof input === "string") {
+    rows = readOrders(input, "combined");
+  } else {
+    const delivery = readOrders(input.delivery, "delivery");
+    const carpool = readOrders(input.carpool, "carpool");
+    rows = [...delivery, ...carpool];
+    sourceTotals = { delivery: delivery.length, carpool: carpool.length };
   }
-
-  const indexed = [...orderColumns, ...gpsColumns].map(key => [key, columns.get(key)] as const);
+  if (!rows.length) throw new UserError("Tệp CSV chưa có dữ liệu giao dịch.");
   const review: OrderReview = {
     entries: [], total: rows.length, delivery: 0, carpool: 0, outside: 0, invalidTime: 0,
     invalidParticipant: 0, incomplete: 0, duplicates: 0,
   };
+  if (sourceTotals) review.sourceTotals = sourceTotals;
   type Person = { employee: string; name: string; reached: number; delivery: number; carpool: number; orders: Order[] };
   const people = new Map<string, Person>();
   const seen = new Map<string, string>();
   const startBoundary = period.starts_at.getTime() * 1000;
   const endBoundary = period.ends_at.getTime() * 1000;
-  for (const [index, row] of rows.entries()) {
-    const record = index + 2;
-    if (row.length !== header.length) throw new UserError(`Bản ghi ${record} có số cột khác tiêu đề CSV.`);
-    const order = Object.fromEntries(indexed.map(([key, column]) => [key, column === undefined ? "" : row[column]])) as Order;
+  for (const { order, record } of rows) {
     const service = order.dich_vu.normalize("NFD").replace(/\p{Diacritic}/gu, "").toUpperCase().replace(/Đ/g, "D");
     if (service !== "GIAO HANG" && service !== "DI CHUNG XE") {
-      throw new UserError(`Bản ghi ${record} có dịch vụ chưa được hỗ trợ.`);
+      throw new UserError(`${record} có dịch vụ chưa được hỗ trợ.`);
     }
     const kind = service === "GIAO HANG" ? "delivery" : "carpool";
     const status = order.trang_thai.toUpperCase();
@@ -210,7 +288,7 @@ export function rankOrderCsv(input: string, period: { starts_at: Date; ends_at: 
       nguoi_ho_tro_ten: helperName, nguoi_tham_gia_ten: participantName, trang_thai: undefined });
     const previous = seen.get(key);
     if (previous !== undefined) {
-      if (previous !== fingerprint) throw new UserError(`Bản ghi ${record} có mã giao dịch trùng nhưng dữ liệu khác nhau.`);
+      if (previous !== fingerprint) throw new UserError(`${record} có mã giao dịch trùng nhưng dữ liệu khác nhau.`);
       review.duplicates++;
       continue;
     }

@@ -10,6 +10,8 @@ type Review = {
   publication_id: string | null; published_draft_id: string | null; published_at: Date | null; public_window: boolean | null;
 };
 export type PublishedOrderTop = Period & { entries: OrderEntry[]; published_at: Date };
+type Upload = { combined: FormDataEntryValue | null } |
+  { delivery: FormDataEntryValue | null; carpool: FormDataEntryValue | null };
 
 const roundWhere = "r.campaign_id=$1 and r.pilot_week=1";
 const currentWindow = "tstzrange(r.starts_at,r.ends_at,'[)')";
@@ -37,20 +39,37 @@ async function audit(query: Query, actor: string, roundId: string, action: strin
     [actor, roundId, action, revision]);
 }
 
-export async function importOrderTop(file: FormDataEntryValue | null, actor: string) {
-  if (typeof file === "string" || !file?.size) throw new UserError("Chọn tệp CSV đối soát.");
-  if (file.size > orderFileLimit) throw new UserError("Tệp CSV cần nhỏ hơn hoặc bằng 900 KB.");
+function requireFile(file: FormDataEntryValue | null, label: string) {
+  if (typeof file === "string" || !file?.size) throw new UserError(`Chọn ${label} để đối soát.`);
+  return file;
+}
+
+async function readCsv(file: File, label: string) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+  } catch {
+    throw new UserError(`Lưu ${label} dưới dạng CSV UTF-8 rồi thử lại.`);
+  }
+}
+
+async function readUpload(upload: Upload) {
+  if ("combined" in upload) {
+    const file = requireFile(upload.combined, "tệp CSV gộp");
+    if (file.size > orderFileLimit) throw new UserError("Tệp CSV cần nhỏ hơn hoặc bằng 900 KB.");
+    return readCsv(file, "tệp CSV gộp");
+  }
+  const delivery = requireFile(upload.delivery, "tệp Giao hàng");
+  const carpool = requireFile(upload.carpool, "tệp Đi chung xe");
+  if (delivery.size + carpool.size > orderFileLimit) throw new UserError("Tổng dung lượng hai tệp cần nhỏ hơn hoặc bằng 900 KB.");
+  const [deliveryCsv, carpoolCsv] = await Promise.all([readCsv(delivery, "tệp Giao hàng"), readCsv(carpool, "tệp Đi chung xe")]);
+  return { delivery: deliveryCsv, carpool: carpoolCsv };
+}
+
+export async function importOrderTop(upload: Upload, actor: string) {
   const [period] = await database().query<Period>(`
     select r.id,r.starts_at,r.ends_at from foxeco.rounds r where ${roundWhere}`, [campaignId]);
   if (!period) throw new UserError("Cần cấu hình lịch Đợt 1 trước khi tải tệp.");
-
-  let text: string;
-  try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
-  } catch {
-    throw new UserError("Lưu tệp dưới dạng CSV UTF-8 rồi thử lại.");
-  }
-  const review = rankOrderCsv(text, period);
+  const review = rankOrderCsv(await readUpload(upload), period);
 
   await database().transaction(async query => {
     const [sameWindow] = await query(`

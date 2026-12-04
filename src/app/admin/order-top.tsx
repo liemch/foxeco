@@ -22,19 +22,38 @@ export async function OrderTopAdmin({ round }: { round?: Round }) {
       Từ {formatDate(round.starts_at, true)} đến trước {formatDate(round.ends_at, true)} (giờ Việt Nam).
       Tính theo cột hoàn thành của cả Giao hàng và Đi chung xe.
     </p>
-    <p className="muted">Dùng tệp có đủ giao dịch cộng dồn từ đầu đợt đến thời điểm muốn công bố.</p>
-    <ActionForm action={orderTopAction} className="admin-form">
-      <input type="hidden" name="intent" value="import" />
-      <label>Tệp đối soát (.csv hoặc .txt, UTF-8, tối đa 900 KB)
-        <input type="file" name="csv" accept=".csv,.txt,text/csv,text/plain" required />
-      </label>
-      <Submit>Tính bảng xếp hạng</Submit>
-    </ActionForm>
+    <p className="muted">Xuất cả hai tệp cùng khoảng thời gian, từ đầu đợt đến thời điểm muốn công bố.
+      Dùng .csv hoặc .txt, mã hóa UTF-8, tổng dung lượng tối đa 900 KB.</p>
+    <div className="admin-stack">
+      <ActionForm action={orderTopAction} className="admin-form">
+        <input type="hidden" name="intent" value="import-separate" />
+        <div className="form-grid">
+          <label>Tệp Giao hàng
+            <input type="file" name="delivery_csv" accept=".csv,.txt,text/csv,text/plain" required />
+          </label>
+          <label>Tệp Đi chung xe
+            <input type="file" name="carpool_csv" accept=".csv,.txt,text/csv,text/plain" required />
+          </label>
+        </div>
+        <Submit>Tính bảng xếp hạng</Submit>
+      </ActionForm>
+      <details>
+        <summary>Dùng một tệp CSV gộp</summary>
+        <ActionForm action={orderTopAction} className="admin-form">
+          <input type="hidden" name="intent" value="import" />
+          <label>Tệp CSV gộp
+            <input type="file" name="csv" accept=".csv,.txt,text/csv,text/plain" required />
+          </label>
+          <Submit kind="outline">Tính từ tệp gộp</Submit>
+        </ActionForm>
+      </details>
+    </div>
     {review && draft && <div className="admin-stack">
       <div>
         <h3>Bản xem trước</h3>
         <p className="muted">{formatDate(review.imported_at, true)} · {draft.total} bản ghi · {draft.entries.length} người có lượt hợp lệ</p>
-        <p>{draft.delivery} đơn Giao hàng và {draft.carpool} chuyến Đi chung xe được tính.</p>
+        <p>{draft.delivery}{draft.sourceTotals && `/${draft.sourceTotals.delivery}`} đơn Giao hàng và{" "}
+          {draft.carpool}{draft.sourceTotals && `/${draft.sourceTotals.carpool}`} chuyến Đi chung xe được tính.</p>
         <p className="muted">
           Bỏ qua {draft.outside} bản ghi ngoài đợt, {draft.invalidTime} sai hoặc thiếu thời gian,
           {" "}{draft.invalidParticipant} thiếu thông tin người tham gia hoặc mã giao dịch,

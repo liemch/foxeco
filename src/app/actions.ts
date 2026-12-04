@@ -72,7 +72,10 @@ export async function orderTopAction(_: ActionState, data: FormData): Promise<Ac
     let message: string;
     switch (data.get("intent")) {
       case "import":
-        await importOrderTop(data.get("csv"), actor);
+      case "import-separate":
+        await importOrderTop(data.get("intent") === "import"
+          ? { combined: data.get("csv") }
+          : { delivery: data.get("delivery_csv"), carpool: data.get("carpool_csv") }, actor);
         revalidatePath("/admin");
         return { ok: true, message: "Đã tính xong bản nháp. BTC có thể kiểm tra danh sách bên dưới." };
       case "publish":
