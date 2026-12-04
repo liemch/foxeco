@@ -4,7 +4,7 @@ import type { OrderEntry } from "@/lib/order-ranking";
 export function OrderRankingList({ entries }: { entries: OrderEntry[] }) {
   return <ol className="rank-list">{entries.map((entry, index) =>
     <li className="rank-row" key={index} data-rank={entry.rank}>
-      <span className="rank-number" aria-label={`Hạng ${entry.rank}`}>{entry.rank}</span>
+      <span className="rank-number" aria-label={`Vị trí ${index + 1}`}>{index + 1}</span>
       <div className="rank-copy">
         <strong>{entry.name}</strong>
         {entry.delivery != null && entry.carpool != null && <p className="muted">

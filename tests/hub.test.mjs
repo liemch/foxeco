@@ -709,9 +709,26 @@ test("Order CSV publication uses the exact reviewed draft, hides private fields 
     assert.equal(await getPublishedOrderTop(), null);
     await publish(revised);
 
+    await upload(...Array.from({ length: 6 }, (_, index) => deliveryOrder({
+      nguoi_ho_tro_ma_nv: String(200 + index * 2),
+      nguoi_tham_gia_ma_nv: String(201 + index * 2),
+      hoan_thanh_luc: `2026-12-01 10:15:0${index}`,
+    })));
+    const fullDraft = await getOrderTopReview(seededRound);
+    await publish(fullDraft);
+    const fullTop = await getPublishedOrderTop();
+    assert.equal(fullTop.entries.length, 12);
+
+    // A publication from before the removal of the ten-person limit can be approved again.
+    await db.query("update foxeco.round_order_top set entries=$2::jsonb where round_id=$1",
+      [seededRound, JSON.stringify(fullTop.entries.slice(0, 10))]);
+    assert.equal((await getOrderTopReview(seededRound)).published_count, 10);
+    await publish(fullDraft);
+    assert.deepEqual((await getPublishedOrderTop()).entries, fullTop.entries);
+
     await db.query("update foxeco.rounds set ends_at=ends_at+interval '1 hour' where id=$1", [seededRound]);
     assert.equal(await getPublishedOrderTop(), null);
-    await assert.rejects(publish(revised), /Lịch Đợt 1 đã đổi/);
+    await assert.rejects(publish(fullDraft), /Lịch Đợt 1 đã đổi/);
   } finally {
     await db.query("delete from foxeco.round_order_top where round_id=$1", [seededRound]);
     await db.query("update foxeco.rounds set starts_at=$2,ends_at=$3 where id=$1",

@@ -49,7 +49,7 @@ export default async function Home() {
         <h2 id="order-top-heading">Top Đợt 1</h2>
         <OrderRankingPeriod start={orderTop.starts_at} end={orderTop.ends_at} />
       </div>
-      <OrderRankingList entries={orderTop.entries.filter(entry => entry.rank <= 3)} />
+      <OrderRankingList entries={orderTop.entries} />
       <Link href={`/top-tuan?week=${roundTopKey(orderTop)}`} className="text-link">Xem bảng Top Đợt 1 <PendingNavigation /></Link>
     </section>}
 

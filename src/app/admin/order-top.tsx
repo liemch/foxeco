@@ -2,7 +2,6 @@ import { orderTopAction } from "@/app/actions";
 import { ActionForm, Submit } from "@/components/action-form";
 import { formatDate } from "@/lib/config";
 import type { Round } from "@/lib/content";
-import { orderTopLimit } from "@/lib/order-ranking";
 import { getOrderTopReview } from "@/lib/order-top";
 
 export async function OrderTopAdmin({ round }: { round?: Round }) {
@@ -16,7 +15,8 @@ export async function OrderTopAdmin({ round }: { round?: Round }) {
   const sourceTotals = draft?.sourceTotals;
   const onlyService = sourceTotals?.delivery === null ? "Đi chung xe"
     : sourceTotals?.carpool === null ? "Giao hàng" : null;
-  const isPublished = review?.current_window && review.draft_id === review.published_draft_id;
+  const isPublished = review?.public_window && review.draft_id === review.published_draft_id
+    && review.published_count === draft?.entries.length;
   const unpublished = !round.published_at || round.published_at > new Date();
 
   return <section className="surface admin-section">
@@ -64,18 +64,18 @@ export async function OrderTopAdmin({ round }: { round?: Round }) {
           {" "}{draft.invalidParticipant} thiếu thông tin người tham gia hoặc mã giao dịch,
           {" "}{draft.incomplete} chưa hoàn tất và {draft.duplicates} trùng.
         </p>
-        <p className="muted">GPS chỉ được xét khi bằng lượt. Sau đó ưu tiên người đạt mốc sớm hơn. Các trường hợp vẫn bằng nhau được hiển thị đồng hạng.</p>
+        <p className="muted">GPS chỉ được xét khi bằng lượt. Sau đó ưu tiên người đạt mốc sớm hơn. Nếu vẫn bằng nhau, danh sách hiển thị theo tên.</p>
         {!review.current_window && <p role="status">Lịch Đợt 1 đã đổi. Tải lại tệp để tính theo lịch mới.</p>}
       </div>
       {draft.entries.length > 0 && <>
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Bảng xem trước Top Đợt 1">
           <table>
             <thead><tr>
-              <th scope="col">Hạng</th><th scope="col">Người tham gia</th><th scope="col">Tổng lượt</th>
+              <th scope="col">Vị trí</th><th scope="col">Người tham gia</th><th scope="col">Tổng lượt</th>
               <th scope="col">Giao hàng</th><th scope="col">Đi chung xe</th>
             </tr></thead>
-            <tbody>{draft.entries.map(entry => <tr key={entry.employee}>
-              <td>{entry.rank}</td><th scope="row">{entry.name} <span className="muted">({entry.employee})</span></th>
+            <tbody>{draft.entries.map((entry, index) => <tr key={entry.employee}>
+              <td>{index + 1}</td><th scope="row">{entry.name} <span className="muted">({entry.employee})</span></th>
               <td>{entry.orders}</td><td>{entry.delivery}</td><td>{entry.carpool}</td>
             </tr>)}</tbody>
           </table>
@@ -84,7 +84,7 @@ export async function OrderTopAdmin({ round }: { round?: Round }) {
         {review.current_window && !isPublished && !unpublished && <ActionForm action={orderTopAction} key={review.draft_id}>
           <input type="hidden" name="intent" value="publish" />
           <input type="hidden" name="revision" value={review.draft_id} />
-          <p className="muted">Công bố đến hạng {orderTopLimit}, gồm tất cả người đồng hạng ở mốc này.</p>
+          <p className="muted">Công bố đủ {draft.entries.length} người trong bản xem trước.</p>
           <Submit confirm={onlyService
             ? `Bản nháp chỉ có dữ liệu ${onlyService}. Công bố danh sách này trên trang công khai?`
             : "Duyệt danh sách này để hiển thị Top Đợt 1 trên trang công khai?"}>Duyệt và công bố</Submit>
@@ -94,7 +94,8 @@ export async function OrderTopAdmin({ round }: { round?: Round }) {
         <input type="hidden" name="intent" value="withdraw" />
         <input type="hidden" name="publication" value={review.publication_id} />
         <p className="muted">
-          Bản CSV công bố lúc {formatDate(review.published_at, true)}{review.public_window ? "" : " · Lịch Đợt 1 đã thay đổi"}.
+          Bản CSV công bố lúc {formatDate(review.published_at, true)} · {review.published_count} người
+          {review.public_window ? "" : " · Lịch Đợt 1 đã thay đổi"}.
         </p>
         <Submit kind="outline" confirm="Gỡ bản Top từ CSV khỏi trang công khai?">Gỡ bản công bố CSV</Submit>
       </ActionForm>}

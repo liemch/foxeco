@@ -2,12 +2,13 @@ import { randomUUID } from "node:crypto";
 import { campaignId, UserError, uuid } from "./config";
 import { published } from "./content";
 import { database, type Query } from "./db";
-import { orderFileLimit, orderTopLimit, rankOrderCsv, type OrderEntry, type OrderReview } from "./order-ranking";
+import { orderFileLimit, rankOrderCsv, type OrderEntry, type OrderReview } from "./order-ranking";
 
 type Period = { id: string; starts_at: Date; ends_at: Date };
 type Review = {
   draft_id: string; draft: OrderReview; imported_at: Date; current_window: boolean;
   publication_id: string | null; published_draft_id: string | null; published_at: Date | null; public_window: boolean | null;
+  published_count: number | null;
 };
 export type PublishedOrderTop = Period & { entries: OrderEntry[]; published_at: Date };
 type Upload = { combined: FormDataEntryValue | null } |
@@ -19,7 +20,8 @@ const currentWindow = "tstzrange(r.starts_at,r.ends_at,'[)')";
 export async function getOrderTopReview(roundId: string) {
   const [review] = await database().query<Review>(`
     select t.draft_id, t.draft, t.imported_at, t.draft_window=${currentWindow} current_window,
-      t.publication_id, t.published_draft_id, t.published_at, t.publication_window=${currentWindow} public_window
+      t.publication_id, t.published_draft_id, t.published_at, t.publication_window=${currentWindow} public_window,
+      jsonb_array_length(t.entries) published_count
     from foxeco.round_order_top t join foxeco.rounds r on r.id=t.round_id
     where ${roundWhere} and r.id=$2`, [campaignId, roundId]);
   return review ?? null;
@@ -105,17 +107,17 @@ export async function publishOrderTop(revision: unknown, actor: string) {
       select r.id from foxeco.rounds r join foxeco.campaigns c on c.id=r.campaign_id
       where ${roundWhere} and ${published} for share of c,r`, [campaignId]);
     if (!round) throw new UserError("Cần công bố chiến dịch và lịch Đợt 1 trước khi công bố Top.");
-    const [review] = await query<Pick<Review, "draft_id" | "draft" | "current_window" | "published_draft_id" | "public_window">>(`
+    const [review] = await query<Pick<Review, "draft_id" | "draft" | "current_window" | "published_draft_id" | "public_window" | "published_count">>(`
       select t.draft_id, t.draft, t.draft_window=${currentWindow} current_window,
-        t.published_draft_id, t.publication_window=${currentWindow} public_window
+        t.published_draft_id, t.publication_window=${currentWindow} public_window, jsonb_array_length(t.entries) published_count
       from foxeco.round_order_top t join foxeco.rounds r on r.id=t.round_id
       where t.round_id=$1 for update of t`, [round.id]);
     if (!review || review.draft_id !== revision) throw new UserError("Đã có bản nháp mới. Mở lại bảng để duyệt.");
     if (!review.current_window) throw new UserError("Lịch Đợt 1 đã đổi. Vui lòng tải lại tệp.");
-    const entries: OrderEntry[] = review.draft.entries.filter(entry => entry.rank <= orderTopLimit)
+    const entries: OrderEntry[] = review.draft.entries
       .map(({ rank, name, orders, delivery, carpool }) => ({ rank, name, orders, delivery, carpool }));
     if (!entries.length) throw new UserError("Bản nháp chưa có giao dịch hợp lệ để công bố.");
-    if (review.published_draft_id === revision && review.public_window) return;
+    if (review.published_draft_id === revision && review.public_window && review.published_count === entries.length) return;
     const publication = randomUUID();
     await query(`
       update foxeco.round_order_top
