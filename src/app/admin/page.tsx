@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, ClipboardList, Download, FileUp, LayoutDashboard, LockKeyhole, LogOut, NotebookText, Plus, Settings2, Trophy } from "lucide-react";
+import { CalendarDays, ClipboardList, Download, FileUp, Flag, LayoutDashboard, LockKeyhole, LogOut, NotebookText, Plus, Settings2, Trophy } from "lucide-react";
 import { adminAction, authAction, logout } from "@/app/actions";
 import { ReleaseNotesAdmin } from "./release-notes";
 import { OrderTopAdmin } from "./order-top";
+import { LuckyDrawGame } from "./lucky-draw";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PendingNavigation } from "@/components/nav";
 import { RoundPrizeFields } from "@/components/round-prize-fields";
@@ -17,6 +18,7 @@ import { defaultMinigameCopy, roundRules } from "@/lib/campaign-copy";
 import { asLocalInput, formatDate, isDemo, validWeek } from "@/lib/config";
 import { type Campaign, type PilotWeek, type Round, type Result, getAnalytics, getCampaign, getResults, getRounds, pilotWeeks } from "@/lib/content";
 import { database } from "@/lib/db";
+import { getLuckyDraw } from "@/lib/lucky-draw";
 import { surveyResponseCounts } from "@/lib/survey";
 import { defaultSurveyVersionId } from "@/lib/survey-questions";
 import { surveyVersions, type SurveyVersion } from "@/lib/survey-templates";
@@ -29,7 +31,7 @@ export const dynamic = "force-dynamic";
 
 const tabs = [
   ["tong-quan", "Tổng quan", LayoutDashboard], ["lich", "Chiến dịch và lịch", CalendarDays], ["khao-sat", "Khảo sát", ClipboardList],
-  ["top", "Top theo đợt", Trophy], ["giai", "Công bố giải", Settings2],
+  ["top", "Top theo đợt", Trophy], ["lucky-draw", "Lucky Draw", Flag], ["giai", "Công bố giải", Settings2],
   ["release-notes", "Release Notes", NotebookText],
 ] as const;
 
@@ -261,6 +263,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
     {tab === "tong-quan" && <Dashboard />}
     {tab === "khao-sat" && <SurveyLibrary surveys={surveys} selected={params.bo} saved={params["da-luu"] === "1"} />}
+    {tab === "lucky-draw" && <LuckyDrawGame initialDraw={await getLuckyDraw(actor)} />}
     {tab === "release-notes" && <ReleaseNotesAdmin selected={params.ban} saved={params["da-luu"] === "1"} />}
     {tab === "lich" && <div className="admin-stack">
       {campaign && <CampaignForm campaign={campaign} />}

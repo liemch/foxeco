@@ -1,0 +1,437 @@
+.game {
+  display: grid;
+  gap: 18px;
+}
+
+.masthead {
+  display: flex;
+  min-height: 164px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px clamp(18px, 4vw, 46px);
+  border: 1px solid #e0c8a2;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 82% 85%, #f9cc8b, transparent 47%), #fbefda;
+  overflow: hidden;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #8e381a;
+  font-weight: 750;
+}
+
+.masthead h2 {
+  font-size: clamp(35px, 6vw, 62px);
+  line-height: 1.04;
+  margin: 6px 0 8px;
+}
+
+.mastheadFox {
+  object-fit: contain;
+  flex: none;
+  width: clamp(105px, 23vw, 240px);
+  height: auto;
+  max-height: 152px;
+  filter: drop-shadow(1px 9px 6px #7946192c);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 280px);
+  gap: 16px;
+  align-items: start;
+}
+
+.stage {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: clamp(12px, 2.4vw, 24px);
+  border-radius: 16px;
+  color: #fff9e7;
+  background: #153e31;
+}
+
+.expanded,
+.stage:fullscreen {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: clamp(16px, 4vw, 44px);
+  border-radius: 0;
+  overflow: auto;
+}
+
+.stageHead, .stageFooter, .panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stageHead h3 {
+  font-size: clamp(24px, 3vw, 36px);
+}
+
+.stageHead p {
+  margin-top: 4px;
+  color: #c4e1d3;
+}
+
+.screenButton {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #83a79a;
+  border-radius: 10px;
+  background: #ffffff15;
+}
+
+.screenButton:hover {
+  background: #ffffff2a;
+}
+
+.stage :focus-visible {
+  outline-color: #ffd475;
+}
+
+.raceway {
+  --name-width: clamp(98px, 20%, 164px);
+  --rider-size: clamp(45px, 11vw, 75px);
+  --finish-width: 14px;
+  overflow: hidden;
+  border: 1px solid #74988c;
+  border-radius: 11px;
+  background: #2b4c43;
+}
+
+.trackHeader, .lane {
+  display: grid;
+  grid-template-columns: var(--name-width) minmax(0, 1fr);
+}
+
+.trackHeader {
+  padding-block: 7px;
+  border-bottom: 1px solid #8caa9f;
+  color: #e1f1e9;
+  background: #23473b;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.trackHeader > span {
+  padding-inline-start: 10px;
+}
+
+.trackHeader div,
+.trackHeader div > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.trackHeader div {
+  justify-content: space-between;
+  padding-inline: 12px;
+}
+
+.lanes {
+  position: relative;
+  max-height: min(58dvh, 405px);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  scrollbar-color: #9cc1ac #294a3f;
+  scroll-behavior: auto;
+}
+
+.expanded .lanes,
+.stage:fullscreen .lanes {
+  max-height: max(140px, calc(100dvh - 265px));
+}
+
+.lane {
+  min-height: clamp(55px, 7vw, 68px);
+  border-bottom: 1px dashed #8dab9d80;
+}
+
+.lane:last-child {
+  border-bottom: 0;
+}
+
+.racerName {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+  padding-inline: 7px;
+  border-right: 2px solid #b9cbb596;
+  background: #203e37;
+  color: #fff9eb;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.racerName > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+.number {
+  display: grid;
+  min-width: 22px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  padding-inline: 2px;
+  border-radius: 5px;
+  background: var(--team-color);
+  color: #21362d;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.road {
+  position: relative;
+  min-width: 0;
+  background: linear-gradient(180deg, #fff0, #eefae709), #344d49;
+}
+
+.lane:nth-child(even) .road {
+  background-color: #3c5550;
+}
+
+.road::after {
+  position: absolute;
+  top: 0;
+  right: var(--finish-width);
+  bottom: 0;
+  width: 14px;
+  background: repeating-conic-gradient(#f5f3e2 0 25%, #23342e 0 50%) left top / 14px 14px;
+  content: "";
+  pointer-events: none;
+}
+
+.runway {
+  position: absolute;
+  inset: 0 calc(var(--finish-width) + 14px) 0 calc(var(--rider-size) + 4px);
+}
+
+.rider {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 50%;
+  width: var(--rider-size);
+  transform: translate(-100%, -50%);
+}
+
+.rider img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 62px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 2px #12262090);
+}
+
+.rider::after {
+  position: absolute;
+  bottom: 0;
+  left: 25%;
+  width: 40%;
+  height: 3px;
+  border-radius: 12px;
+  background: var(--team-color);
+  content: "";
+}
+
+.racing {
+  animation: drive var(--race-duration) linear both;
+}
+
+@keyframes drive {
+  0% { left: 0; }
+  22% { left: var(--pace-one); }
+  46% { left: var(--pace-two); }
+  70% { left: var(--pace-three); }
+  87% { left: var(--pace-four); }
+  100% { left: var(--finish); }
+}
+
+.progress {
+  height: 4px;
+  background: #23473b;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  transform-origin: left center;
+  background: #ffbd62;
+  animation: progress linear both;
+}
+
+@keyframes progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.emptyTrack {
+  display: grid;
+  min-height: 164px;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px;
+  color: #deeee6;
+  text-align: center;
+}
+
+.stageFooter {
+  min-height: 65px;
+  flex-wrap: wrap;
+}
+
+.result {
+  min-width: 0;
+  color: #e3f3ea;
+}
+
+.result span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffda8f;
+  font-weight: 730;
+}
+
+.result strong {
+  display: block;
+  color: #fff9e8;
+  font-size: clamp(23px, 5vw, 42px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.raceButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 47px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: #ffcf7b;
+  color: #332013;
+  font-weight: 790;
+}
+
+.raceButton:hover:not(:disabled) {
+  background: #ffdf9d;
+}
+
+.raceButton:disabled {
+  opacity: .53;
+}
+
+.sidebar {
+  min-width: 0;
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.panel h3 {
+  font-size: 22px;
+}
+
+.panel p:not(.error), .panelHead > span {
+  color: var(--muted);
+}
+
+.panel label {
+  margin-bottom: -7px;
+}
+
+.panel textarea {
+  margin: 0;
+  min-height: 120px;
+}
+
+.panelActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.panel > button {
+  justify-self: start;
+}
+
+.winners {
+  max-height: 290px;
+  overflow: auto;
+  list-style: none;
+}
+
+.winners li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+
+.winners li + li {
+  border-top: 1px solid var(--line);
+}
+
+.winners li span {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #f7e8d1;
+  color: #8a3b21;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  color: #a0173b;
+  font-weight: 650;
+}
+
+.stage .error {
+  color: #ffb6a9;
+}
+
+@media (max-width: 780px) {
+  .layout { display: flex; flex-direction: column-reverse; }
+  .stage, .sidebar { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .racing, .progress span { animation: none; }
+}

@@ -11,6 +11,7 @@ import { getBrowser, limitRequest } from "@/lib/session";
 import { recordSurveyResponse } from "@/lib/survey";
 import { saveSurveyTemplate } from "@/lib/survey-templates";
 import { saveReleaseNote } from "@/lib/release-notes";
+import { pickLuckyWinner, saveLuckyDraw, type LuckyDraw } from "@/lib/lucky-draw";
 import type { ActionState } from "@/lib/action-state";
 
 function failure(error: unknown) {
@@ -64,6 +65,19 @@ export async function releaseNoteAction(_: ActionState, data: FormData): Promise
     return { error: failure(error) };
   }
   redirect(`/admin?tab=release-notes&ban=${id}&da-luu=1`);
+}
+
+export async function luckyDrawAction(
+  intent: "setup" | "race", revision: unknown, names?: string,
+): Promise<{ draw: LuckyDraw } | { error: string }> {
+  try {
+    const actor = await requireAdmin();
+    if (intent === "setup") return { draw: await saveLuckyDraw(actor, names, revision) };
+    if (intent === "race") return { draw: await pickLuckyWinner(actor, revision) };
+    throw new UserError("Thao tác chưa hợp lệ.");
+  } catch (error) {
+    return { error: failure(error) };
+  }
 }
 
 export async function orderTopAction(_: ActionState, data: FormData): Promise<ActionState> {

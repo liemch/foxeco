@@ -751,3 +751,34 @@ test("Order CSV publication uses the exact reviewed draft, hides private fields 
       [seededRound, original.starts_at, original.ends_at]);
   }
 });
+
+test("Lucky Draw persists one distinct winner per race and protects against stale tabs", async () => {
+  const { getLuckyDraw, pickLuckyWinner, saveLuckyDraw } = await import("../src/lib/lucky-draw.ts");
+  const other = randomUUID();
+  const revision = draw => ({ id: draw.id, turn: draw.winners.length });
+  assert.equal(await getLuckyDraw(demoAdminId), null);
+  await assert.rejects(saveLuckyDraw(demoAdminId, "An\n AN ", null), /bị trùng/);
+  const start = await saveLuckyDraw(demoAdminId, "An\r\n\r\nBình\nChâu", null);
+  assert.deepEqual(start.names, ["An", "Bình", "Châu"]);
+  assert.deepEqual(await getLuckyDraw(demoAdminId), start);
+  assert.equal(await getLuckyDraw(other), null);
+  await assert.rejects(pickLuckyWinner(other, revision(start)), /đã thay đổi/);
+  await assert.rejects(pickLuckyWinner(demoAdminId, { id: start.id, turn: 1 }), /đã thay đổi/);
+
+  const [first, retry] = await Promise.all([
+    pickLuckyWinner(demoAdminId, revision(start)), pickLuckyWinner(demoAdminId, revision(start)),
+  ]);
+  assert.deepEqual(first, retry);
+  assert.equal(first.winners.length, 1);
+  await assert.rejects(saveLuckyDraw(demoAdminId, "Danh sách mới", revision(start)), /đã thay đổi/);
+  const second = await pickLuckyWinner(demoAdminId, revision(first));
+  const third = await pickLuckyWinner(demoAdminId, revision(second));
+  assert.deepEqual(third.winners.toSorted(), [0, 1, 2]);
+  await assert.rejects(pickLuckyWinner(demoAdminId, revision(third)), /đã quay hết/);
+  assert.deepEqual(await getLuckyDraw(demoAdminId), third);
+
+  const reset = await saveLuckyDraw(demoAdminId, "Hà", revision(third));
+  assert.deepEqual(reset.winners, []);
+  await assert.rejects(pickLuckyWinner(demoAdminId, revision(third)), /đã thay đổi/);
+  assert.deepEqual((await pickLuckyWinner(demoAdminId, revision(reset))).winners, [0]);
+});
