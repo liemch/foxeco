@@ -65,10 +65,32 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  padding: clamp(16px, 4vw, 44px);
+  gap: clamp(5px, 1vh, 10px);
+  padding: clamp(5px, 1vw, 16px);
   border-radius: 0;
   overflow: auto;
+}
+
+:is(.expanded, .stage:fullscreen) > :not(.raceway) {
+  flex: none;
+}
+
+:is(.expanded, .stage:fullscreen) .stageHead h3 {
+  font-size: clamp(19px, 2.5vw, 28px);
+  line-height: 1.08;
+}
+
+:is(.expanded, .stage:fullscreen) .stageHead p {
+  margin-top: 1px;
+  font-size: 14px;
+}
+
+:is(.expanded, .stage:fullscreen) .raceSettings {
+  padding-block: 4px;
+}
+
+:is(.expanded, .stage:fullscreen) .stageFooter {
+  min-height: 0;
 }
 
 .stageHead, .stageFooter, .panelHead {
@@ -197,10 +219,19 @@
   container-type: inline-size;
 }
 
-.expanded .raceway,
-.stage:fullscreen .raceway {
-  align-self: center;
-  width: min(100%, max(300px, calc((100dvh - 264px) * 16 / 9)), 1330px);
+:is(.expanded, .stage:fullscreen) .raceway {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  flex: 1;
+  width: 100%;
+  min-height: 100px;
+  max-height: calc(62dvw + 43px);
+}
+
+:is(.expanded, .stage:fullscreen) .trackScene {
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: auto;
 }
 
 .trackBackdrop {
@@ -217,8 +248,6 @@
 
 .trackCenter {
   position: absolute;
-  top: 57.2%;
-  left: 50%;
   display: grid;
   justify-items: center;
   gap: clamp(2px, .55cqw, 6px);

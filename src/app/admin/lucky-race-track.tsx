@@ -4,71 +4,74 @@ import Image from "next/image";
 import { Flag, Trophy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
-  lapProgress, luckyRacerImage, raceClock, raceGrid, raceTrickPair, raceTrickSchedule,
-  type RaceCar, type Racer, type RaceTrickKind,
+  isRaceProjectile, lapProgress, luckyRacerImage, raceClock, raceGrid, raceTrickPair, raceTrickSchedule, trickContact, trickPose,
+  type RaceCar, type Racer, type RaceTrick, type RaceTrickKind,
 } from "@/lib/lucky-race";
-import { paintDriverLabels, paintTrick, trickMotion, trickNames, type PositionedCar, type RacePoint } from "./lucky-race-effects";
+import { trackAt, trackHud } from "./lucky-race-course";
+import { paintDriverLabels, paintTrick, trickNames, type PositionedCar, type RacePoint } from "./lucky-race-effects";
 import styles from "./lucky-draw.module.css";
 
-const backdrop = "/illustrations/minigame/duong-dua-rung-cao-uon-luon.webp";
+const backdrop = "/illustrations/minigame/duong-dua-rung-cao-nhieu-cua.webp";
+const hudPosition = { left: trackHud.x * 100 + "%", top: trackHud.y * 100 + "%" };
 const colors = ["#ffd087", "#b8e7bb", "#9ccfff", "#ffab97", "#e6bcff", "#fae46f", "#a8e9df"];
 const cell = 128;
 
-// Centerline positions on the 950 × 535 artwork preview, beginning at the finish gate.
-const anchors: [number, number][] = [
-  [475, 409], [557, 409], [639, 409], [721, 408], [792, 384], [838, 334], [855, 270], [840, 205],
-  [804, 156], [744, 135], [670, 144], [600, 170], [535, 199], [475, 210], [410, 199], [344, 172],
-  [277, 145], [207, 138], [144, 158], [104, 207], [87, 270], [103, 333], [151, 383], [220, 407],
-  [302, 409], [388, 409],
-].map(([x, y]) => [x / 950, y / 535]);
-const trackWidth = .13;
 type Scene = { width: number; height: number };
 type Race = { startedAt: number; winner: number; durationMs: number };
 type Lead = { car: RaceCar; progress: number };
+type ActiveTrick = RaceTrick & { actor: RaceCar; target: RaceCar };
 
-function interpolate(a: number, b: number, c: number, d: number, t: number) {
-  const position = b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
-  const tangent = .5 * (c - a + t * (2 * (2 * a - 5 * b + 4 * c - d) + 3 * t * (3 * (b - c) + d - a)));
-  return [position, tangent];
-}
-
-function trackAt(scene: Scene, progress: number, lane: number) {
-  const length = anchors.length;
-  const offset = (((progress % 1) + 1) % 1) * length;
-  const index = Math.floor(offset);
-  const t = offset - index;
-  const a = anchors[(index + length - 1) % length];
-  const b = anchors[index];
-  const c = anchors[(index + 1) % length];
-  const d = anchors[(index + 2) % length];
-  const [x, dx] = interpolate(a[0], b[0], c[0], d[0], t);
-  const [y, dy] = interpolate(a[1], b[1], c[1], d[1], t);
-  const vx = dx * scene.width;
-  const vy = dy * scene.height;
-  const speed = Math.hypot(vx, vy) || 1;
-  const lateral = scene.height * trackWidth * lane * .43;
-  return { x: x * scene.width - vy / speed * lateral, y: y * scene.height + vx / speed * lateral, vx, vy };
+function moveTrick(scene: Scene, stunt: ActiveTrick, phase: number, fraction: number, duration: number, size: number) {
+  const contact = trickContact(stunt.kind);
+  const pose = trickPose(stunt.kind, phase);
+  const actorProgress = lapProgress(stunt.actor, fraction);
+  const targetProgress = lapProgress(stunt.target, fraction);
+  const contactFraction = (stunt.start + stunt.length * contact) / duration;
+  const sinceHit = Math.max(0, targetProgress - lapProgress(stunt.target, contactFraction));
+  const skid = Math.min(.028, sinceHit * .82) * (1 - pose.recovery);
+  const steer = isRaceProjectile(stunt.kind) ? 0 : pose.lunge * (stunt.kind === "kick" ? .65 : .90);
+  const actor = trackAt(scene, actorProgress + (targetProgress - actorProgress) * steer,
+    stunt.actor.lane + (stunt.target.lane - stunt.actor.lane) * steer);
+  const target = trackAt(scene, targetProgress - skid, stunt.target.lane);
+  const side = target.vx < 0 ? -1 : 1;
+  target.y += pose.fall * size * .14;
+  return { actor, target, fall: pose.fall, rotation: side * pose.fall * 1.68 };
 }
 
 function paintGate(ctx: CanvasRenderingContext2D, scene: Scene) {
   const { x, y } = trackAt(scene, 0, 0);
-  const tile = scene.height * trackWidth / 8;
+  const shoulder = trackAt(scene, 0, 1);
+  const dx = shoulder.x - x;
+  const dy = shoulder.y - y;
+  const tile = Math.hypot(dx, dy) / .43 / 8;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2);
   for (let row = 0; row < 8; row++) {
     for (let col = 0; col < 2; col++) {
       ctx.fillStyle = (row + col) % 2 ? "#132e27" : "#fff5c8";
-      ctx.fillRect(x + (col - 1) * tile, y + (row - 4) * tile, tile, tile);
+      ctx.fillRect((col - 1) * tile, (row - 4) * tile, tile, tile);
     }
   }
+  ctx.restore();
 }
 
-function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement, car: RaceCar, point: RacePoint, size: number) {
+function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement, car: RaceCar, point: RacePoint, size: number, rotation = 0) {
   const { x, y, vx, vy } = point;
   const direction = vx < 0 ? -1 : 1;
   const lean = Math.abs(vy) > Math.abs(vx) * .43 ? Math.sign(vy * direction) : 0;
   const color = colors[car.index % colors.length];
   if (sprite.width) {
     const column = (direction === 1 ? 0 : 3) + lean + 1;
-    ctx.drawImage(sprite, column * cell, 0, cell, cell, x - size / 2, y - size * .62, size, size);
+    if (rotation) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation);
+      ctx.drawImage(sprite, column * cell, 0, cell, cell, -size / 2, -size * .62, size, size);
+      ctx.restore();
+    } else {
+      ctx.drawImage(sprite, column * cell, 0, cell, cell, x - size / 2, y - size * .62, size, size);
+    }
   } else {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -77,8 +80,9 @@ function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement, car:
   }
 }
 
-export function LuckyRaceTrack({ racers, race, durationMs, winner }: {
+export function LuckyRaceTrack({ racers, race, durationMs, winner, onImpact }: {
   racers: Racer[]; race: Race | null; durationMs: number; winner: { name: string; turn: number } | null;
+  onImpact: (kind: RaceTrickKind) => void;
 }) {
   const screen = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<{
@@ -97,7 +101,8 @@ export function LuckyRaceTrack({ racers, race, durationMs, winner }: {
     const cues = race ? raceTrickSchedule(race.durationMs, cars.length) : [];
     const labelCache = new Map<string, { text: string; width: number }>();
     let pair: ReturnType<typeof raceTrickPair> = null;
-    let lastCue = -1;
+    let lastCue: RaceTrick | undefined;
+    let impactPlayed = false;
     let frame = 0;
     let lastFrame = -Infinity;
     let lastUpdate = -Infinity;
@@ -112,29 +117,27 @@ export function LuckyRaceTrack({ racers, race, durationMs, winner }: {
         lastFrame = now;
         context.clearRect(0, 0, scene.width, scene.height);
         paintGate(context, scene);
-        const size = Math.min(61, Math.max(13, scene.height * .14 / Math.max(1, (cars.length / 12) ** .34)));
+        const size = Math.min(84, Math.max(13, scene.height * .14 / Math.max(1, (cars.length / 12) ** .34)));
+        const featuredSize = Math.max(29, size);
         const cue = cues.find(({ start, length }) => elapsed >= start && elapsed < start + length);
-        const cueNumber = cue?.number ?? -1;
-        const cueChanged = cueNumber !== lastCue;
+        const cueChanged = cue !== lastCue;
         if (cueChanged) {
-          lastCue = cueNumber;
-          pair = cue ? raceTrickPair(cars, fraction, cue.number) : null;
+          lastCue = cue;
+          impactPlayed = false;
+          pair = cue && race ? raceTrickPair(cars, (cue.start + cue.length * trickContact(cue.kind)) / race.durationMs, cue.kind) : null;
         }
         const phase = cue ? (elapsed - cue.start) / cue.length : 0;
-        const stunt = cue && pair ? { kind: cue.kind, ...pair } : null;
-        const motion = stunt ? trickMotion(stunt.kind,
-          trackAt(scene, lapProgress(stunt.actor, fraction), stunt.actor.lane),
-          trackAt(scene, lapProgress(stunt.target, fraction), stunt.target.lane),
-          phase, size) : null;
+        const stunt = cue && pair ? { ...cue, ...pair } : null;
+        const motion = stunt && race ? moveTrick(scene, stunt, phase, fraction, race.durationMs, featuredSize) : null;
         const leads: Lead[] = [];
         const drivers: PositionedCar[] = [];
         for (const car of cars) {
           const progress = lapProgress(car, fraction);
-          const point = motion && stunt && car.index === stunt.actor.index ? motion.actor
-            : motion && stunt && car.index === stunt.target.index ? motion.target
-              : trackAt(scene, progress, car.lane);
+          const featured = motion && stunt && (car.index === stunt.actor.index ? motion.actor
+            : car.index === stunt.target.index ? motion.target : null);
+          const point = featured ?? trackAt(scene, progress, car.lane);
           drivers.push({ car, point });
-          paintCar(context, sprite, car, point, size);
+          if (!featured) paintCar(context, sprite, car, point, size);
           if (leads.length < 3 || progress > leads[leads.length - 1].progress) {
             leads.push({ car, progress });
             leads.sort((a, b) => b.progress - a.progress);
@@ -142,9 +145,17 @@ export function LuckyRaceTrack({ racers, race, durationMs, winner }: {
           }
         }
         const priority = leads.map(({ car }) => car.index);
-        if (stunt) priority.unshift(stunt.actor.index, stunt.target.index);
+        if (motion && stunt) {
+          paintCar(context, sprite, stunt.actor, motion.actor, featuredSize);
+          paintCar(context, sprite, stunt.target, motion.target, featuredSize, motion.rotation);
+          priority.unshift(stunt.actor.index, stunt.target.index);
+          if (!impactPlayed && phase >= trickContact(stunt.kind)) {
+            impactPlayed = true;
+            onImpact(stunt.kind);
+          }
+        }
         paintDriverLabels(context, scene, drivers, size, priority, elapsed, labelCache, colors);
-        if (motion && stunt) paintTrick(context, stunt.kind, motion.actor, motion.target, phase, motion.contact);
+        if (motion && stunt) paintTrick(context, stunt.kind, motion.actor, motion.target, phase, motion.fall, elapsed);
         if (race && (cueChanged || now - lastUpdate >= 230 || fraction === 1)) {
           lastUpdate = now;
           setView({
@@ -197,7 +208,7 @@ export function LuckyRaceTrack({ racers, race, durationMs, winner }: {
       resize.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [racers, race]);
+  }, [racers, race, onImpact]);
 
   const live = view?.start === race?.startedAt ? view : null;
   const seconds = live?.seconds ?? (race?.durationMs ?? durationMs) / 1000;
@@ -205,10 +216,10 @@ export function LuckyRaceTrack({ racers, race, durationMs, winner }: {
     <div className={styles.trackScene}>
       <Image src={backdrop} alt="" fill unoptimized priority className={styles.trackBackdrop} />
       <canvas ref={screen} className={styles.trackCanvas} aria-hidden="true" />
-      {winner && !race ? <div className={`${styles.trackCenter} ${styles.trackWinner}`} role="status">
+      {winner && !race ? <div className={`${styles.trackCenter} ${styles.trackWinner}`} style={hudPosition} role="status">
         <span><Trophy size={17} aria-hidden="true" /> Về nhất lượt {winner.turn}</span>
         <strong>{winner.name}</strong>
-      </div> : <div className={styles.trackCenter} aria-hidden="true">
+      </div> : <div className={styles.trackCenter} style={hudPosition} aria-hidden="true">
         <span>{race ? "Còn lại" : "Thời gian đua"}</span>
         <strong>{raceClock(seconds)}</strong>
         <div className={styles.lapMeter}><i style={{ width: `${race ? 100 - seconds * 100_000 / race.durationMs : 0}%` }} /></div>

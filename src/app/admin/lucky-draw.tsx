@@ -2,11 +2,11 @@
 
 import Image from "next/image";
 import { Flag, Maximize, Minimize, Play, RotateCcw, Timer, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { luckyDrawAction } from "@/app/actions";
 import type { LuckyDraw } from "@/lib/lucky-draw";
-import { luckyRacerImage, luckyRaceTiming, raceDuration } from "@/lib/lucky-race";
-import { enableRaceAudio, soundRaceFinish, soundRaceStart, type RaceAudio } from "./lucky-race-audio";
+import { luckyRacerImage, luckyRaceTiming, raceDuration, type RaceTrickKind } from "@/lib/lucky-race";
+import { enableRaceAudio, soundRaceFinish, soundRaceImpact, soundRaceStart, type RaceAudio } from "./lucky-race-audio";
 import { LuckyRaceTrack } from "./lucky-race-track";
 import styles from "./lucky-draw.module.css";
 
@@ -26,6 +26,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   const [seconds, setSeconds] = useState(String(luckyRaceTiming.defaultSeconds));
   const stage = useRef<HTMLElement>(null);
   const audio = useRef<RaceAudio | null>(null);
+  const playImpact = useCallback((kind: RaceTrickKind) => soundRaceImpact(audio.current, kind), []);
 
   const remaining = useMemo(() => {
     const won = new Set(draw?.winners);
@@ -197,6 +198,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
 
         <LuckyRaceTrack racers={remaining} race={race}
           durationMs={durationMs ?? luckyRaceTiming.defaultSeconds * 1000}
+          onImpact={playImpact}
           winner={winnerName ? { name: winnerName, turn } : null} />
 
         <div className={styles.stageFooter}>

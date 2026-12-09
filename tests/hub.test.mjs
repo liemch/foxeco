@@ -797,6 +797,9 @@ test("The Lucky Draw track animates a full field and only the chosen winner fini
     assert.ok(lapProgress(car, 0) < 0);
     assert.ok(lapProgress(car, .99) < 1);
     assert.ok(car.pace.every((value, index) => index === 0 || value > car.pace[index - 1]));
+    const sprintStart = lapProgress(car, .85) - lapProgress(car, .80);
+    const sprintEnd = lapProgress(car, 1) - lapProgress(car, .95);
+    assert.ok(sprintEnd > sprintStart);
   }
   assert.deepEqual(grid.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [chosen]);
 });
@@ -812,24 +815,69 @@ test("Lucky Draw accepts a custom whole-second duration and formats the race clo
   assert.equal(raceClock(300), "05:00");
 });
 
-test("Lucky Draw schedules all three stunts within the race and selects two distinct racers", async () => {
-  const { lapProgress, raceGrid, raceTrickPair, raceTrickSchedule } = await import("../src/lib/lucky-race.ts");
+test("The Lucky Draw circuit keeps lap distance even through turns and scales all lanes with the artwork", async () => {
+  const { trackAt } = await import("../src/app/admin/lucky-race-course.ts");
+  const artwork = { width: 950, height: 535 };
+  const fullscreen = { width: 1888, height: 854 };
+  assert.deepEqual(trackAt(artwork, 1, 0), trackAt(artwork, 0, 0));
+  const steps = [];
+  let previous = trackAt(artwork, 0, 0);
+  for (let step = 1; step <= 360; step++) {
+    const progress = step / 360;
+    const next = trackAt(artwork, progress, 0);
+    steps.push(Math.hypot(next.x - previous.x, next.y - previous.y));
+    previous = next;
+    for (const lane of [-1, 1]) {
+      const normal = trackAt(artwork, progress, lane);
+      const wide = trackAt(fullscreen, progress, lane);
+      assert.ok(Math.abs(normal.x / artwork.width - wide.x / fullscreen.width) < 1e-9);
+      assert.ok(Math.abs(normal.y / artwork.height - wide.y / fullscreen.height) < 1e-9);
+    }
+  }
+  assert.ok(Math.max(...steps) / Math.min(...steps) < 1.03);
+});
+
+test("Lucky Draw varies stunt timing, type and racers while leaving time to sprint", async () => {
+  const { isRaceProjectile, raceGrid, raceTrickPair, raceTrickSchedule } = await import("../src/lib/lucky-race.ts");
   const racers = Array.from({ length: 24 }, (_, index) => ({ name: `Tay đua ${index + 1}`, index }));
   const grid = raceGrid(racers, 4);
   assert.deepEqual(raceTrickSchedule(5000, 1), []);
-  assert.equal(raceTrickPair(grid.slice(0, 1), .3, 0), null);
+  assert.equal(raceTrickPair(grid.slice(0, 1), .3, "bump"), null);
 
   for (const duration of [5000, 30_000, 300_000]) {
-    const cues = raceTrickSchedule(duration, grid.length);
-    assert.deepEqual(new Set(cues.map(cue => cue.kind)), new Set(["kick", "bump", "gift"]));
+    const early = raceTrickSchedule(duration, grid.length, () => .05);
+    const cues = raceTrickSchedule(duration, grid.length, () => .96);
+    assert.notDeepEqual(cues.map(cue => cue.start), early.map(cue => cue.start));
+    assert.notDeepEqual(cues.map(cue => cue.kind), early.map(cue => cue.kind));
+    assert.ok(cues.some(cue => cue.kind === "bump"));
+    assert.ok(cues.some(cue => isRaceProjectile(cue.kind)));
+    if (duration >= 30_000) {
+      assert.deepEqual(new Set(cues.map(cue => cue.kind)),
+        new Set(["bump", "kick", "gift", "helmet", "sandal", "pinecone", "water"]));
+    }
     let previousEnd = 0;
     for (const cue of cues) {
       assert.ok(cue.start > previousEnd);
-      assert.ok(cue.length > 0 && cue.start + cue.length < duration);
+      assert.ok(cue.length > 0 && cue.start + cue.length <= duration - Math.min(6000, duration * .14));
       previousEnd = cue.start + cue.length;
-      const { actor, target } = raceTrickPair(grid, cue.start / duration, cue.number);
+      const { actor, target } = raceTrickPair(grid, cue.start / duration, cue.kind);
       assert.notEqual(actor.index, target.index);
     }
   }
-  assert.deepEqual(grid.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [4]);
+
+  const pack = racers.map((car, index) => ({ ...car, lane: 0, pace: [index * .004, .5 + index * .004] }));
+  const firstPair = raceTrickPair(pack, .5, "bump", () => 0);
+  const differentPair = raceTrickPair(pack, .5, "bump", () => .99);
+  assert.notEqual(firstPair.actor.index, differentPair.actor.index);
+});
+
+test("A Lucky Draw hit tips the car over and lets it recover before the next stunt", async () => {
+  const { trickContact, trickPose } = await import("../src/lib/lucky-race.ts");
+  for (const kind of ["kick", "bump", "gift", "helmet", "sandal", "pinecone", "water"]) {
+    const contact = trickContact(kind);
+    assert.equal(trickPose(kind, contact).fall, 0);
+    assert.equal(trickPose(kind, contact + (1 - contact) * .35).fall, 1);
+    assert.ok(trickPose(kind, contact + (1 - contact) * .73).fall < .6);
+    assert.deepEqual(trickPose(kind, 1), { fall: 0, recovery: 1, lunge: 0 });
+  }
 });

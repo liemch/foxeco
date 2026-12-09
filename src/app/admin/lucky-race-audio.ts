@@ -1,3 +1,5 @@
+import type { RaceTrickKind } from "@/lib/lucky-race";
+
 export type RaceAudio = { context: AudioContext; volume: GainNode };
 
 export function enableRaceAudio(previous: RaceAudio | null) {
@@ -48,14 +50,29 @@ export function soundRaceStart(audio: RaceAudio | null, seconds: number) {
   filter.type = "lowpass";
   filter.frequency.value = 215;
   engine.frequency.setValueAtTime(52, playAt);
-  engine.frequency.linearRampToValueAtTime(96, playAt + seconds * .6);
-  engine.frequency.linearRampToValueAtTime(63, playAt + seconds - .35);
+  engine.frequency.linearRampToValueAtTime(88, playAt + seconds * .76);
+  engine.frequency.linearRampToValueAtTime(119, playAt + seconds - .35);
   envelope.gain.setValueAtTime(.001, playAt);
   envelope.gain.linearRampToValueAtTime(.052, playAt + .35);
-  envelope.gain.exponentialRampToValueAtTime(.001, playAt + seconds - .25);
+  envelope.gain.setValueAtTime(.052, playAt + seconds - .38);
+  envelope.gain.exponentialRampToValueAtTime(.001, playAt + seconds - .22);
   engine.connect(filter).connect(envelope).connect(volume);
   engine.start(playAt);
   engine.stop(playAt + seconds - .22);
+}
+
+const impactNotes: Record<RaceTrickKind, [number, number, number][]> = {
+  bump: [[0, 114, .15], [.04, 165, .10]],
+  kick: [[0, 205, .09], [.06, 136, .10]],
+  gift: [[0, 420, .11], [.06, 630, .14]],
+  helmet: [[0, 233, .11], [.06, 294, .12]],
+  sandal: [[0, 350, .07], [.04, 260, .10]],
+  pinecone: [[0, 220, .09], [.05, 175, .11]],
+  water: [[0, 690, .07], [.05, 370, .16]],
+};
+
+export function soundRaceImpact(audio: RaceAudio | null, kind: RaceTrickKind) {
+  if (audio?.context.state === "running") playNotes(audio, impactNotes[kind]);
 }
 
 export function soundRaceFinish(audio: RaceAudio | null) {
