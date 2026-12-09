@@ -1,5 +1,15 @@
-export const luckyRaceMs = 9500;
 export const luckyRacerImage = "/illustrations/minigame/cao-dua-xe.webp";
+export const luckyRaceTiming = { defaultSeconds: 30, minSeconds: 5, maxSeconds: 300 } as const;
+
+export function raceDuration(value: string) {
+  const seconds = Number(value);
+  return /^\d+$/.test(value) && seconds >= luckyRaceTiming.minSeconds && seconds <= luckyRaceTiming.maxSeconds
+    ? seconds * 1000 : null;
+}
+
+export function raceClock(seconds: number) {
+  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 export type Racer = { name: string; index: number };
 export type RaceCar = Racer & { lane: number; pace: number[] };

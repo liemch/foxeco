@@ -1,16 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { Flag, Maximize, Minimize, Play, RotateCcw, Trophy, Volume2, VolumeX } from "lucide-react";
+import { Flag, Maximize, Minimize, Play, RotateCcw, Timer, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { luckyDrawAction } from "@/app/actions";
 import type { LuckyDraw } from "@/lib/lucky-draw";
-import { luckyRaceMs, luckyRacerImage } from "@/lib/lucky-race";
+import { luckyRacerImage, luckyRaceTiming, raceDuration } from "@/lib/lucky-race";
 import { enableRaceAudio, soundRaceFinish, soundRaceStart, type RaceAudio } from "./lucky-race-audio";
 import { LuckyRaceTrack } from "./lucky-race-track";
 import styles from "./lucky-draw.module.css";
 
-type ActiveRace = { result: LuckyDraw; winner: number; startedAt: number };
+type ActiveRace = { result: LuckyDraw; winner: number; startedAt: number; durationMs: number };
+const durationKey = "foxeco-lucky-race-seconds";
+const durationPresets = [15, 30, 60, 120];
 
 export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }) {
   const [draw, setDraw] = useState(initialDraw);
@@ -21,6 +23,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [sound, setSound] = useState(true);
+  const [seconds, setSeconds] = useState(String(luckyRaceTiming.defaultSeconds));
   const stage = useRef<HTMLElement>(null);
   const audio = useRef<RaceAudio | null>(null);
 
@@ -32,6 +35,14 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   const latest = draw?.winners.at(-1);
   const winnerName = latest === undefined ? null : draw?.names[latest];
   const busy = pending || race !== null;
+  const durationMs = raceDuration(seconds);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(durationKey);
+      if (saved && raceDuration(saved) !== null) setSeconds(saved);
+    } catch { /* The default works when browser storage is disabled. */ }
+  }, []);
 
   useEffect(() => {
     if (!race) return;
@@ -39,7 +50,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
       soundRaceFinish(audio.current);
       setDraw(race.result);
       setRace(null);
-    }, Math.max(0, race.startedAt + luckyRaceMs + 350 - performance.now()));
+    }, Math.max(0, race.startedAt + race.durationMs + 350 - performance.now()));
     return () => window.clearTimeout(finish);
   }, [race]);
 
@@ -84,6 +95,14 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
     setSound(!sound);
   }
 
+  function changeDuration(value: string) {
+    setSeconds(value);
+    if (raceDuration(value) === null) return;
+    try {
+      window.localStorage.setItem(durationKey, value);
+    } catch { /* The current selection still works. */ }
+  }
+
   async function setup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -106,7 +125,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   }
 
   async function startRace() {
-    if (busy || !draw || !remaining.length) return;
+    if (busy || !draw || !remaining.length || durationMs === null) return;
     if (sound) audio.current = enableRaceAudio(audio.current);
     setError("");
     setPending(true);
@@ -123,8 +142,8 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
         setDraw(result);
         return;
       }
-      soundRaceStart(audio.current, luckyRaceMs / 1000);
-      setRace({ result, winner, startedAt: performance.now() });
+      soundRaceStart(audio.current, durationMs / 1000);
+      setRace({ result, winner, startedAt: performance.now(), durationMs });
     } catch {
       setError("Kết nối bị gián đoạn. Bấm quay lại để lấy kết quả của lượt này.");
     } finally {
@@ -160,16 +179,33 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
           </div>
         </div>
 
-        <LuckyRaceTrack racers={remaining} race={race} />
+        <div className={styles.raceSettings}>
+          <label className={styles.durationLabel} htmlFor="lucky-duration"><Timer size={18} aria-hidden="true" /> Thời gian đua</label>
+          <div className={styles.timeInput}>
+            <input type="number" id="lucky-duration" inputMode="numeric" value={seconds} disabled={busy}
+              min={luckyRaceTiming.minSeconds} max={luckyRaceTiming.maxSeconds} step={1}
+              aria-invalid={durationMs === null} aria-describedby={durationMs === null ? "lucky-duration-error" : undefined}
+              onChange={event => changeDuration(event.target.value)} />
+            <span aria-hidden="true">giây</span>
+          </div>
+          <div className={styles.presets} role="group" aria-label="Chọn nhanh thời gian đua">
+            {durationPresets.map(preset => <button key={preset} type="button" disabled={busy}
+              aria-pressed={durationMs === preset * 1000} onClick={() => changeDuration(String(preset))}>{preset} giây</button>)}
+          </div>
+        </div>
+        {durationMs === null && <p id="lucky-duration-error" className={styles.error}>Nhập từ {luckyRaceTiming.minSeconds} đến {luckyRaceTiming.maxSeconds} giây để bắt đầu.</p>}
+
+        <LuckyRaceTrack racers={remaining} race={race}
+          durationMs={durationMs ?? luckyRaceTiming.defaultSeconds * 1000}
+          winner={winnerName ? { name: winnerName, turn } : null} />
 
         <div className={styles.stageFooter}>
           <div aria-live="polite" className={styles.result}>
             {race ? <p>Đang đua lượt {turn + 1}…</p>
-              : winnerName ? <><span><Trophy size={17} aria-hidden="true" /> Về nhất lượt {turn}</span><strong>{winnerName}</strong>
-                {!remaining.length && <p>Tất cả tay đua đã được gọi tên.</p>}</>
+              : winnerName ? <p>{remaining.length ? "Sẵn sàng quay tiếp." : "Tất cả tay đua đã được gọi tên."}</p>
                 : <p>{draw ? "Sẵn sàng xuất phát." : "Chưa có danh sách."}</p>}
           </div>
-          <button className={styles.raceButton} type="button" onClick={startRace} disabled={busy || editing || !remaining.length}>
+          <button className={styles.raceButton} type="button" onClick={startRace} disabled={busy || editing || !remaining.length || durationMs === null}>
             <Play size={18} aria-hidden="true" />
             {race ? "Đang đua" : pending && !editing ? "Đang chuẩn bị…" : turn ? "Quay tiếp" : "Bắt đầu đua"}
           </button>

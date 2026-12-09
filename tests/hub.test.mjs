@@ -800,3 +800,14 @@ test("The Lucky Draw track animates a full field and only the chosen winner fini
   }
   assert.deepEqual(grid.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [chosen]);
 });
+
+test("Lucky Draw accepts a custom whole-second duration and formats the race clock", async () => {
+  const { luckyRaceTiming, raceDuration, raceClock } = await import("../src/lib/lucky-race.ts");
+  assert.equal(raceDuration(String(luckyRaceTiming.defaultSeconds)), 30_000);
+  assert.equal(raceDuration("5"), 5_000);
+  assert.equal(raceDuration("300"), 300_000);
+  for (const invalid of ["", "4", "301", "7.5", "1e2"]) assert.equal(raceDuration(invalid), null);
+  assert.equal(raceClock(0), "00:00");
+  assert.equal(raceClock(65), "01:05");
+  assert.equal(raceClock(300), "05:00");
+});
