@@ -782,3 +782,21 @@ test("Lucky Draw persists one distinct winner per race and protects against stal
   await assert.rejects(pickLuckyWinner(demoAdminId, revision(third)), /đã thay đổi/);
   assert.deepEqual((await pickLuckyWinner(demoAdminId, revision(reset))).winners, [0]);
 });
+
+test("The Lucky Draw track animates a full field and only the chosen winner finishes the lap", async () => {
+  const { lapProgress, raceGrid } = await import("../src/lib/lucky-race.ts");
+  const participants = Array.from({ length: 1000 }, (_, index) => ({ name: `Tay đua ${index + 1}`, index }));
+  const chosen = 987;
+  const grid = raceGrid(participants, chosen);
+
+  assert.deepEqual(raceGrid([]), []);
+  assert.equal(grid.length, participants.length);
+  assert.equal(new Set(grid.map(car => car.index)).size, participants.length);
+  for (const car of grid) {
+    assert.ok(car.lane >= -1 && car.lane <= 1);
+    assert.ok(lapProgress(car, 0) < 0);
+    assert.ok(lapProgress(car, .99) < 1);
+    assert.ok(car.pace.every((value, index) => index === 0 || value > car.pace[index - 1]));
+  }
+  assert.deepEqual(grid.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [chosen]);
+});

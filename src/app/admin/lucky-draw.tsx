@@ -1,17 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { Flag, Maximize, Minimize, Play, RotateCcw, Trophy } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { Flag, Maximize, Minimize, Play, RotateCcw, Trophy, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { luckyDrawAction } from "@/app/actions";
 import type { LuckyDraw } from "@/lib/lucky-draw";
+import { luckyRaceMs, luckyRacerImage } from "@/lib/lucky-race";
+import { enableRaceAudio, soundRaceFinish, soundRaceStart, type RaceAudio } from "./lucky-race-audio";
+import { LuckyRaceTrack } from "./lucky-race-track";
 import styles from "./lucky-draw.module.css";
 
-const raceMs = 7000;
-const racerImage = "/illustrations/minigame/cao-dua-xe.webp";
-const teamColors = ["#f8b14d", "#a8ddad", "#a6c8ff", "#ffb1a1", "#ddbcf4", "#fcdf74"];
-
-type ActiveRace = { result: LuckyDraw; winner: number; paces: Record<number, string[]> };
+type ActiveRace = { result: LuckyDraw; winner: number; startedAt: number };
 
 export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }) {
   const [draw, setDraw] = useState(initialDraw);
@@ -21,11 +20,14 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   const [race, setRace] = useState<ActiveRace | null>(null);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(false);
+  const [sound, setSound] = useState(true);
   const stage = useRef<HTMLElement>(null);
-  const track = useRef<HTMLOListElement>(null);
+  const audio = useRef<RaceAudio | null>(null);
 
-  const won = new Set(draw?.winners);
-  const remaining = (draw?.names ?? []).map((name, index) => ({ name, index })).filter(({ index }) => !won.has(index));
+  const remaining = useMemo(() => {
+    const won = new Set(draw?.winners);
+    return (draw?.names ?? []).map((name, index) => ({ name, index })).filter(({ index }) => !won.has(index));
+  }, [draw]);
   const turn = draw?.winners.length ?? 0;
   const latest = draw?.winners.at(-1);
   const winnerName = latest === undefined ? null : draw?.names[latest];
@@ -33,22 +35,18 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
 
   useEffect(() => {
     if (!race) return;
-    const area = track.current;
-    area?.scrollTo({ top: 0 });
-    const focus = window.setTimeout(() => {
-      const leader = area?.querySelector<HTMLElement>(`[data-racer="${race.winner}"]`);
-      if (leader && area) area.scrollTo({ top: leader.offsetTop - area.clientHeight / 2, behavior: "smooth" });
-    }, raceMs - 1750);
     const finish = window.setTimeout(() => {
-      area?.scrollTo({ top: 0 });
+      soundRaceFinish(audio.current);
       setDraw(race.result);
       setRace(null);
-    }, raceMs);
-    return () => {
-      window.clearTimeout(focus);
-      window.clearTimeout(finish);
-    };
+    }, Math.max(0, race.startedAt + luckyRaceMs + 350 - performance.now()));
+    return () => window.clearTimeout(finish);
   }, [race]);
+
+  useEffect(() => () => {
+    if (audio.current) void audio.current.context.close().catch(() => {});
+    audio.current = null;
+  }, []);
 
   useEffect(() => {
     if (!expanded) return;
@@ -76,6 +74,16 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
     await stage.current?.requestFullscreen?.().catch(() => {});
   }
 
+  function toggleSound() {
+    if (sound) {
+      const output = audio.current;
+      if (output) output.volume.gain.setTargetAtTime(0, output.context.currentTime, .02);
+    } else {
+      audio.current = enableRaceAudio(audio.current);
+    }
+    setSound(!sound);
+  }
+
   async function setup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -99,6 +107,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
 
   async function startRace() {
     if (busy || !draw || !remaining.length) return;
+    if (sound) audio.current = enableRaceAudio(audio.current);
     setError("");
     setPending(true);
     try {
@@ -110,13 +119,12 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
       const result = response.draw;
       const winner = result.winners[turn];
       if (result.winners.length !== turn + 1 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (result.winners.length === turn + 1) soundRaceFinish(audio.current);
         setDraw(result);
         return;
       }
-      const paces = Object.fromEntries(remaining.map(({ index }) => [
-        index, [[12, 14], [35, 17], [57, 16], [79, 12]].map(([base, range]) => `${base + Math.random() * range}%`),
-      ]));
-      setRace({ result, winner, paces });
+      soundRaceStart(audio.current, luckyRaceMs / 1000);
+      setRace({ result, winner, startedAt: performance.now() });
     } catch {
       setError("Kết nối bị gián đoạn. Bấm quay lại để lấy kết quả của lượt này.");
     } finally {
@@ -131,7 +139,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
         <h2 id="lucky-draw-heading">Cáo về đích</h2>
         <p>Mỗi lượt đua chọn ngẫu nhiên một người thắng.</p>
       </div>
-      <Image src={racerImage} alt="" className={styles.mastheadFox} width={310} height={281} priority />
+      <Image src={luckyRacerImage} alt="" className={styles.mastheadFox} width={310} height={281} priority />
     </header>
 
     <div className={styles.layout}>
@@ -141,49 +149,24 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
             <h3 id="lucky-track-heading">Đường đua</h3>
             <p>{remaining.length} tay đua còn lại</p>
           </div>
-          <button type="button" className={styles.screenButton} onClick={toggleFullscreen} aria-label={expanded ? "Thoát toàn màn hình" : "Mở toàn màn hình"} title={expanded ? "Thoát toàn màn hình" : "Mở toàn màn hình"}>
-            {expanded ? <Minimize size={20} aria-hidden="true" /> : <Maximize size={20} aria-hidden="true" />}
-          </button>
+          <div className={styles.stageControls}>
+            <button type="button" className={styles.screenButton} onClick={toggleSound} aria-label="Âm thanh đường đua"
+              aria-pressed={sound} title={sound ? "Tắt âm thanh" : "Bật âm thanh"}>
+              {sound ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
+            </button>
+            <button type="button" className={styles.screenButton} onClick={toggleFullscreen} aria-label={expanded ? "Thoát toàn màn hình" : "Mở toàn màn hình"} title={expanded ? "Thoát toàn màn hình" : "Mở toàn màn hình"}>
+              {expanded ? <Minimize size={20} aria-hidden="true" /> : <Maximize size={20} aria-hidden="true" />}
+            </button>
+          </div>
         </div>
 
-        <div className={styles.raceway}>
-          <div className={styles.trackHeader} aria-hidden="true">
-            <span>Tay đua</span><div><span>Xuất phát</span><span>Về đích <Flag size={15} /></span></div>
-          </div>
-          {remaining.length ? <ol ref={track} className={styles.lanes} tabIndex={0} aria-label="Các tay đua còn lại">
-            {remaining.map(({ name, index }) => {
-              const pace = race?.paces[index];
-              const style = {
-                "--team-color": teamColors[index % teamColors.length],
-                "--race-duration": `${raceMs}ms`,
-                "--pace-one": pace?.[0], "--pace-two": pace?.[1], "--pace-three": pace?.[2], "--pace-four": pace?.[3],
-                "--finish": race?.winner === index ? "calc(100% + 14px)" : `${91 + index % 6 / 2}%`,
-              } as CSSProperties;
-              return <li key={index} data-racer={index} className={styles.lane} style={style}>
-                <div className={styles.racerName}>
-                  <span className={styles.number} aria-hidden="true">{index + 1}</span>
-                  <span title={name}>{name}</span>
-                </div>
-                <div className={styles.road} aria-hidden="true">
-                  <div className={styles.runway}>
-                    <div className={`${styles.rider} ${race ? styles.racing : ""}`}>
-                      <Image src={racerImage} alt="" width={75} height={68} unoptimized />
-                    </div>
-                  </div>
-                </div>
-              </li>;
-            })}
-          </ol> : <div className={styles.emptyTrack}>
-            <Flag aria-hidden="true" size={30} />
-            <p>{draw ? "Tất cả tay đua đã được gọi tên." : "Thêm danh sách để mở đường đua."}</p>
-          </div>}
-          <div className={styles.progress} aria-hidden="true">{race && <span style={{ animationDuration: `${raceMs}ms` }} />}</div>
-        </div>
+        <LuckyRaceTrack racers={remaining} race={race} />
 
         <div className={styles.stageFooter}>
           <div aria-live="polite" className={styles.result}>
             {race ? <p>Đang đua lượt {turn + 1}…</p>
-              : winnerName ? <><span><Trophy size={17} aria-hidden="true" /> Về nhất lượt {turn}</span><strong>{winnerName}</strong></>
+              : winnerName ? <><span><Trophy size={17} aria-hidden="true" /> Về nhất lượt {turn}</span><strong>{winnerName}</strong>
+                {!remaining.length && <p>Tất cả tay đua đã được gọi tên.</p>}</>
                 : <p>{draw ? "Sẵn sàng xuất phát." : "Chưa có danh sách."}</p>}
           </div>
           <button className={styles.raceButton} type="button" onClick={startRace} disabled={busy || editing || !remaining.length}>
