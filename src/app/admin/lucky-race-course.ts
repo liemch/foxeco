@@ -53,6 +53,8 @@ for (let i = 1, segment = 1; i < samples; i++) {
 }
 evenParameters.push(anchors.length);
 
+export const cityCrosswalks = [6, 13, 19, 25, 29, 36].map(index => distanceAt[index * subdivisions] / distance);
+
 export function trackAt({ width, height }: Scene, progress: number, lane: number) {
   const index = (((progress % 1) + 1) % 1) * samples;
   const step = Math.floor(index);

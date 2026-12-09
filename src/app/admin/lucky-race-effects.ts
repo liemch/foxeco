@@ -1,16 +1,23 @@
 import { isRaceProjectile, trickContact, type RaceCar, type RaceTrickKind } from "@/lib/lucky-race";
-import { trackHud } from "./lucky-race-course";
 
 export type RacePoint = { x: number; y: number; vx: number; vy: number };
 export type PositionedCar = { car: RaceCar; point: RacePoint };
 type Bounds = { width: number; height: number };
 type Label = { text: string; width: number };
 
-export const trickNames: Record<RaceTrickKind, string> = {
-  kick: "Đạp xe!", bump: "Tông xe!", gift: "Ném quà!",
-  helmet: "Ném nón bảo hiểm!", sandal: "Ném dép!",
-  pinecone: "Ném quả thông!", water: "Ném bóng nước!",
+const trickCalls: Record<RaceTrickKind, (actor: string, target: string) => string> = {
+  kick: (actor, target) => actor + " tung cú đạp, " + target + " loạng choạng!",
+  bump: (actor, target) => actor + " tông sát sườn, " + target + " mất lái!",
+  gift: (actor, target) => actor + " ném quà, " + target + " lọt giữa màn pháo giấy!",
+  helmet: (actor, target) => actor + " ném nón, xe của " + target + " nảy lên!",
+  sandal: (actor, target) => actor + " quăng dép, " + target + " xoay một vòng!",
+  pinecone: (actor, target) => actor + " ném quả thông, " + target + " xóc cả xe!",
+  water: (actor, target) => actor + " ném bóng nước, " + target + " trượt ngang!",
 };
+
+export function trickComment(kind: RaceTrickKind, actor: string, target: string) {
+  return trickCalls[kind](actor, target);
+}
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 function spark(ctx: CanvasRenderingContext2D, x: number, y: number, phase: number, color: string) {
@@ -112,11 +119,12 @@ function paintProjectile(ctx: CanvasRenderingContext2D, kind: RaceTrickKind) {
 
 export function paintTrick(
   ctx: CanvasRenderingContext2D, kind: RaceTrickKind, actor: RacePoint, target: RacePoint,
-  phase: number, fall: number, elapsed: number,
+  phase: number, fall: number, elapsed: number, missed: boolean,
 ) {
   const contact = trickContact(kind);
-  if (isRaceProjectile(kind) && phase < contact) {
-    const flight = clamp01((phase - .12) / (contact - .12));
+  const landing = missed ? contact + .19 : contact;
+  if (isRaceProjectile(kind) && phase < landing) {
+    const flight = clamp01((phase - .12) / (landing - .12));
     const gap = Math.hypot(target.x - actor.x, target.y - actor.y);
     const lift = Math.sin(Math.PI * flight) * Math.min(86, 22 + gap * .23);
     ctx.save();
@@ -143,10 +151,27 @@ export function paintTrick(
     ctx.restore();
   }
   const impact = (phase - contact) / .30;
-  if (impact >= 0 && impact < 1) {
+  if (!missed && impact >= 0 && impact < 1) {
     spark(ctx, kind === "bump" ? (actor.x + target.x) / 2 : target.x, target.y - 6, impact,
       kind === "water" ? "#a7edff" : kind === "gift" ? "#ffb2df" : "#ffe08b");
+    if (kind === "gift" || kind === "water") {
+      const colors = kind === "gift" ? ["#ff71a0", "#ffe17b", "#70d2b9"] : ["#6ed9ff", "#b6efff", "#edfaff"];
+      ctx.save();
+      ctx.globalAlpha = 1 - impact;
+      for (let i = 0; i < 12; i++) {
+        const angle = i * 2.4;
+        const travel = 10 + impact * (20 + i * 2);
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fillRect(target.x + Math.cos(angle) * travel, target.y - 13 + Math.sin(angle) * travel * .73,
+          3 + i % 3, kind === "gift" ? 3 : 2);
+      }
+      ctx.restore();
+    }
   }
+  paintCrashStars(ctx, target, fall, elapsed);
+}
+
+export function paintCrashStars(ctx: CanvasRenderingContext2D, target: RacePoint, fall: number, elapsed: number) {
   if (fall > 0) {
     ctx.save();
     ctx.globalAlpha = fall;
@@ -194,11 +219,7 @@ export function paintDriverLabels(
   const limit = Math.min(drivers.length, Math.max(16, Math.floor(scene.width / 9)));
   const step = drivers.length > limit ? limit : Math.max(1, Math.floor(limit / 3));
   const first = Math.floor(elapsed / 2200) * step % drivers.length;
-  const reservedWidth = Math.min(scene.width * .35, 280);
-  const occupied: Rect[] = [{
-    x: scene.width * trackHud.x - reservedWidth / 2, y: scene.height * (trackHud.y - .1025),
-    width: reservedWidth, height: scene.height * .205,
-  }];
+  const occupied: Rect[] = [];
   const featured = new Set(priority);
   const candidates = [
     ...Array.from(featured, index => drivers.find(driver => driver.car.index === index)).filter(driver => driver !== undefined),

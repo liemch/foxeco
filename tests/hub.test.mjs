@@ -881,3 +881,38 @@ test("A Lucky Draw hit tips the car over and lets it recover before the next stu
     assert.deepEqual(trickPose(kind, 1), { fall: 0, recovery: 1, lunge: 0 });
   }
 });
+
+test("City crossings line up with racers, who avoid pedestrians and recover after an animal runs out", async () => {
+  const { cityCrosswalks } = await import("../src/app/admin/lucky-race-course.ts");
+  const { crossingLane, crossingSteer, lapProgress, raceCrossings, raceGrid, raceHitMotion, trickContact } =
+    await import("../src/lib/lucky-race.ts");
+  assert.deepEqual(raceCrossings([], cityCrosswalks, 5000), []);
+  for (const racers of [1, 32, 1000]) {
+    const grid = raceGrid(Array.from({ length: racers }, (_, index) => ({ name: "Tay đua " + index, index })), 0);
+    for (const duration of [5000, 30_000, 300_000]) {
+      for (const seed of [.05, .95]) {
+        const cues = raceCrossings(grid, cityCrosswalks, duration, () => seed);
+        assert.deepEqual(new Set(cues.map(cue => cue.kind)), new Set(["pedestrian", "animal"]));
+        let lastEnd = 0;
+        for (const cue of cues) {
+          assert.ok(cue.start > lastEnd && cue.start + cue.length < duration);
+          lastEnd = cue.start + cue.length;
+          const phase = trickContact(cue.kind);
+          const progress = lapProgress(cue.target, (cue.start + cue.length * phase) / duration);
+          assert.ok(Math.abs(progress - cue.progress) < .00001);
+          const lane = crossingLane(cue, phase);
+          const steered = crossingSteer(cue, cue.target, cue.progress, phase);
+          if (cue.kind === "pedestrian") assert.ok(Math.abs(lane - steered) >= .86);
+          else assert.equal(steered, lane);
+          assert.equal(crossingSteer(cue, cue.target, cue.progress, 1), cue.target.lane);
+          assert.ok(Math.abs(crossingLane(cue, 1) + cue.side * 1.68) < 1e-9);
+        }
+      }
+    }
+  }
+  assert.ok(raceHitMotion("animal", .84).rotation > Math.PI);
+  assert.equal(raceHitMotion("animal", 1).fall, 0);
+  assert.ok(raceHitMotion("sandal", 1).rotation > Math.PI);
+  assert.ok(raceHitMotion("water", .68).slide > 0);
+  assert.ok(raceHitMotion("helmet", .58).lift < 0);
+});

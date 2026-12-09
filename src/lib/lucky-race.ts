@@ -55,12 +55,25 @@ export function lapProgress(car: RaceCar, fraction: number) {
 const trickKinds = ["bump", "kick", "gift", "helmet", "sandal", "pinecone", "water"] as const;
 export type RaceTrickKind = typeof trickKinds[number];
 export type RaceTrick = { kind: RaceTrickKind; start: number; length: number };
+export type CrossingKind = "pedestrian" | "animal";
+export type RaceImpactKind = RaceTrickKind | CrossingKind;
+export type RaceCrossing = {
+  kind: CrossingKind;
+  start: number;
+  length: number;
+  progress: number;
+  side: 1 | -1;
+  target: RaceCar;
+  animal: "duck" | "cat";
+  lanes: ReadonlyMap<number, number>;
+};
 
 export function isRaceProjectile(kind: RaceTrickKind) {
   return kind !== "kick" && kind !== "bump";
 }
 
-export function trickContact(kind: RaceTrickKind) {
+export function trickContact(kind: RaceImpactKind) {
+  if (kind === "animal" || kind === "pedestrian") return .46;
   return isRaceProjectile(kind) ? .44 : .32;
 }
 
@@ -69,13 +82,29 @@ function ease(amount: number) {
   return t * t * (3 - 2 * t);
 }
 
-export function trickPose(kind: RaceTrickKind, phase: number) {
+export function trickPose(kind: RaceImpactKind, phase: number) {
   const contact = trickContact(kind);
   const afterHit = (phase - contact) / (1 - contact);
   const recovery = ease((afterHit - .47) / .53);
   const fall = ease(afterHit / .24) * (1 - recovery);
   const lunge = ease(phase / contact) * (1 - ease(afterHit / .55));
   return { fall, recovery, lunge };
+}
+
+export function raceHitMotion(kind: RaceTrickKind | "animal", phase: number) {
+  const { fall, recovery } = trickPose(kind, phase);
+  const impact = Math.max(0, (phase - trickContact(kind)) / (1 - trickContact(kind)));
+  if (kind === "sandal" || kind === "animal") {
+    return { fall, recovery, rotation: 2 * Math.PI * ease(impact / .85), lift: -fall * .27, slide: 0 };
+  }
+  if (kind === "water") {
+    return { fall, recovery, rotation: -fall * 1.02, lift: fall * .07, slide: fall * .55 };
+  }
+  if (kind === "helmet" || kind === "pinecone") {
+    const bounce = Math.sin(Math.PI * ease(impact / .56));
+    return { fall, recovery, rotation: (kind === "helmet" ? 1.94 : 1.36) * fall, lift: -.38 * bounce, slide: 0 };
+  }
+  return { fall, recovery, rotation: fall * (kind === "gift" ? 1.18 : 1.68), lift: fall * .14, slide: 0 };
 }
 
 export function raceTrickSchedule(durationMs: number, entrants: number, random = Math.random): RaceTrick[] {
@@ -113,4 +142,76 @@ export function raceTrickPair(cars: RaceCar[], fraction: number, kind: RaceTrick
   }
   const closest = pairs.reduce((best, pair) => pair.gap < best.gap ? pair : best);
   return { actor: closest.actor, target: closest.target };
+}
+
+function timeAtProgress(car: RaceCar, progress: number, duration: number) {
+  let first = 0;
+  let last = 1;
+  for (let i = 0; i < 19; i++) {
+    const middle = (first + last) / 2;
+    if (lapProgress(car, middle) < progress) first = middle;
+    else last = middle;
+  }
+  return (first + last) / 2 * duration;
+}
+
+export function crossingLane(crossing: Pick<RaceCrossing, "kind" | "side" | "target">, phase: number) {
+  const contact = trickContact(crossing.kind);
+  const edge = crossing.side * 1.68;
+  const middle = crossing.kind === "animal" ? crossing.target.lane : Math.max(-.45, Math.min(.45, crossing.target.lane));
+  if (phase < contact) return edge + (middle - edge) * ease(phase / contact);
+  const exit = ease((phase - contact) / (crossing.kind === "animal" ? .36 : 1 - contact));
+  return middle + (-edge - middle) * exit;
+}
+
+export function crossingSteer(crossing: RaceCrossing, car: RaceCar, progress: number, phase: number) {
+  const safeLane = crossing.lanes.get(car.index);
+  if (safeLane === undefined) return car.lane;
+  const near = ease(1 - Math.abs(progress - crossing.progress) / .036);
+  const present = ease(phase / .19) * (1 - ease((phase - .79) / .21));
+  return car.lane + (safeLane - car.lane) * near * present;
+}
+
+export function raceCrossings(cars: RaceCar[], sites: readonly number[], duration: number, random = Math.random): RaceCrossing[] {
+  if (!cars.length || !sites.length) return [];
+  const length = Math.min(2450, duration * .24);
+  const kindFirst = random() < .5 ? "pedestrian" : "animal";
+  const count = Math.min(sites.length + 1, Math.max(2, Math.round(duration / 18_000)));
+  const rows = sites.map(progress => ({
+    progress, passes: cars.map(car => ({ car, time: timeAtProgress(car, progress, duration) })),
+  }));
+  const cues: RaceCrossing[] = [];
+  for (let slot = 0; slot < count; slot++) {
+    const kind = slot % 2 === 0 ? kindFirst : kindFirst === "animal" ? "pedestrian" : "animal";
+    const contact = length * trickContact(kind);
+    const middle = duration * (.27 + .39 * slot / (count - 1));
+    const jitter = Math.min(2600, duration * .055);
+    const previous = cues.at(-1);
+    const earliest = Math.max(duration * .065, previous ? previous.start + previous.length + duration * .014 : 0);
+    const available = rows.flatMap(row => row.passes.map(pass => ({
+      row, pass, start: pass.time - contact, distance: Math.abs(pass.time - middle),
+    }))).filter(entry => entry.start >= earliest && entry.start + length <= duration * .88)
+      .sort((a, b) => a.distance - b.distance);
+    if (!available.length) continue;
+    const near = available.filter(entry => entry.distance <= available[0].distance + jitter);
+    const alternatives = near.filter(entry => entry.row.progress !== previous?.progress);
+    const choices = alternatives.length ? alternatives : near;
+    const { row, pass, start } = choices[Math.floor(random() * choices.length)];
+    const lanes = new Map<number, number>();
+    const crossing: RaceCrossing = {
+      kind, start, length, progress: row.progress, target: pass.car, lanes,
+      side: random() < .5 ? 1 : -1, animal: random() < .5 ? "cat" : "duck",
+    };
+    for (const { car, time } of row.passes) {
+      const phase = (time - start) / length;
+      if (phase <= .12 || phase >= .86 || (kind === "animal" && car.index === pass.car.index)) continue;
+      const obstacle = crossingLane(crossing, phase);
+      if (Math.abs(obstacle - car.lane) >= .82) continue;
+      const shift = obstacle + (car.lane < obstacle ? -.87 : .87);
+      lanes.set(car.index, shift >= -1.15 && shift <= 1.15 ? shift
+        : Math.max(-1.15, Math.min(1.15, obstacle - (car.lane < obstacle ? -.87 : .87))));
+    }
+    cues.push(crossing);
+  }
+  return cues;
 }

@@ -1,4 +1,4 @@
-import type { RaceTrickKind } from "@/lib/lucky-race";
+import type { RaceImpactKind } from "@/lib/lucky-race";
 
 export type RaceAudio = { context: AudioContext; volume: GainNode };
 
@@ -61,7 +61,7 @@ export function soundRaceStart(audio: RaceAudio | null, seconds: number) {
   engine.stop(playAt + seconds - .22);
 }
 
-const impactNotes: Record<RaceTrickKind, [number, number, number][]> = {
+const impactNotes: Record<RaceImpactKind, [number, number, number][]> = {
   bump: [[0, 114, .15], [.04, 165, .10]],
   kick: [[0, 205, .09], [.06, 136, .10]],
   gift: [[0, 420, .11], [.06, 630, .14]],
@@ -69,9 +69,11 @@ const impactNotes: Record<RaceTrickKind, [number, number, number][]> = {
   sandal: [[0, 350, .07], [.04, 260, .10]],
   pinecone: [[0, 220, .09], [.05, 175, .11]],
   water: [[0, 690, .07], [.05, 370, .16]],
+  pedestrian: [[0, 554, .11], [.09, 740, .17]],
+  animal: [[0, 310, .09], [.06, 165, .18]],
 };
 
-export function soundRaceImpact(audio: RaceAudio | null, kind: RaceTrickKind) {
+export function soundRaceImpact(audio: RaceAudio | null, kind: RaceImpactKind) {
   if (audio?.context.state === "running") playNotes(audio, impactNotes[kind]);
 }
 

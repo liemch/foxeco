@@ -5,7 +5,7 @@ import { Flag, Maximize, Minimize, Play, RotateCcw, Timer, Volume2, VolumeX } fr
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { luckyDrawAction } from "@/app/actions";
 import type { LuckyDraw } from "@/lib/lucky-draw";
-import { luckyRacerImage, luckyRaceTiming, raceDuration, type RaceTrickKind } from "@/lib/lucky-race";
+import { luckyRacerImage, luckyRaceTiming, raceDuration, type RaceImpactKind } from "@/lib/lucky-race";
 import { enableRaceAudio, soundRaceFinish, soundRaceImpact, soundRaceStart, type RaceAudio } from "./lucky-race-audio";
 import { LuckyRaceTrack } from "./lucky-race-track";
 import styles from "./lucky-draw.module.css";
@@ -26,7 +26,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   const [seconds, setSeconds] = useState(String(luckyRaceTiming.defaultSeconds));
   const stage = useRef<HTMLElement>(null);
   const audio = useRef<RaceAudio | null>(null);
-  const playImpact = useCallback((kind: RaceTrickKind) => soundRaceImpact(audio.current, kind), []);
+  const playImpact = useCallback((kind: RaceImpactKind) => soundRaceImpact(audio.current, kind), []);
 
   const remaining = useMemo(() => {
     const won = new Set(draw?.winners);
@@ -196,9 +196,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
         </div>
         {durationMs === null && <p id="lucky-duration-error" className={styles.error}>Nhập từ {luckyRaceTiming.minSeconds} đến {luckyRaceTiming.maxSeconds} giây để bắt đầu.</p>}
 
-        <LuckyRaceTrack racers={remaining} race={race}
-          durationMs={durationMs ?? luckyRaceTiming.defaultSeconds * 1000}
-          onImpact={playImpact}
+        <LuckyRaceTrack racers={remaining} race={race} onImpact={playImpact}
           winner={winnerName ? { name: winnerName, turn } : null} />
 
         <div className={styles.stageFooter}>
