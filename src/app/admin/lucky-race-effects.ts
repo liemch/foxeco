@@ -10,7 +10,7 @@ const trickCalls: Record<RaceTrickKind, (actor: string, target: string) => strin
   bump: (actor, target) => actor + " tông sát sườn, " + target + " mất lái!",
   gift: (actor, target) => actor + " ném quà, " + target + " lọt giữa màn pháo giấy!",
   helmet: (actor, target) => actor + " ném nón, xe của " + target + " nảy lên!",
-  sandal: (actor, target) => actor + " quăng dép, " + target + " xoay một vòng!",
+  sandal: (actor, target) => actor + " quăng dép, " + target + " xoay một vòng và mất đà!",
   pinecone: (actor, target) => actor + " ném quả thông, " + target + " xóc cả xe!",
   water: (actor, target) => actor + " ném bóng nước, " + target + " trượt ngang!",
 };

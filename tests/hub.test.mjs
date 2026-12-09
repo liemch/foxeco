@@ -884,7 +884,7 @@ test("A Lucky Draw hit tips the car over and lets it recover before the next stu
 
 test("City crossings line up with racers, who avoid pedestrians and recover after an animal runs out", async () => {
   const { cityCrosswalks } = await import("../src/app/admin/lucky-race-course.ts");
-  const { crossingLane, crossingSteer, lapProgress, raceCrossings, raceGrid, raceHitMotion, trickContact } =
+  const { crossingLane, crossingSteer, isCrossingCrash, lapProgress, raceCrossings, raceGrid, raceHitMotion, trickContact } =
     await import("../src/lib/lucky-race.ts");
   assert.deepEqual(raceCrossings([], cityCrosswalks, 5000), []);
   for (const racers of [1, 32, 1000]) {
@@ -902,7 +902,7 @@ test("City crossings line up with racers, who avoid pedestrians and recover afte
           assert.ok(Math.abs(progress - cue.progress) < .00001);
           const lane = crossingLane(cue, phase);
           const steered = crossingSteer(cue, cue.target, cue.progress, phase);
-          if (cue.kind === "pedestrian") assert.ok(Math.abs(lane - steered) >= .86);
+          if (!isCrossingCrash(cue)) assert.ok(Math.abs(lane - steered) >= .86);
           else assert.equal(steered, lane);
           assert.equal(crossingSteer(cue, cue.target, cue.progress, 1), cue.target.lane);
           assert.ok(Math.abs(crossingLane(cue, 1) + cue.side * 1.68) < 1e-9);
@@ -915,4 +915,54 @@ test("City crossings line up with racers, who avoid pedestrians and recover afte
   assert.ok(raceHitMotion("sandal", 1).rotation > Math.PI);
   assert.ok(raceHitMotion("water", .68).slide > 0);
   assert.ok(raceHitMotion("helmet", .58).lift < 0);
+});
+
+test("A hit costs track position through the tumble and recovery without changing the finish winner", async () => {
+  const { raceProgress, raceSlowdown } = await import("../src/lib/lucky-race.ts");
+  const duration = 30_000;
+  const winner = { index: 0, name: "An", lane: 0, pace: [-.001, 1] };
+  const chasing = { index: 1, name: "Bình", lane: .6, pace: [-.012, .99] };
+  const hit = raceSlowdown("sandal", 8000, 2000);
+  const position = at => raceProgress(winner, at, duration, [hit], true);
+  const rival = at => raceProgress(chasing, at, duration);
+
+  assert.equal(position(hit.start), raceProgress(winner, hit.start, duration));
+  assert.ok(position(hit.start) > rival(hit.start));
+  assert.ok(position(9700) < rival(9700));
+  assert.ok(position(10_450) < rival(10_450));
+  assert.ok(position(9700) - position(9500) < (rival(9700) - rival(9500)) * .05);
+  assert.ok(position(10_800) - position(10_600) > position(9700) - position(9500));
+
+  const second = raceSlowdown("sandal", 12_000, 2000);
+  const twice = at => raceProgress(winner, at, duration, [hit, second], true);
+  const duringSecond = second.start + 300;
+  assert.ok(twice(duringSecond + 150) - twice(duringSecond) < .0002);
+
+  const late = raceSlowdown("animal", 3200, 1150);
+  for (let at = 3250; at < 5000; at += 25) {
+    assert.ok(raceProgress(winner, at + 25, 5000, [late], true) >= raceProgress(winner, at, 5000, [late], true));
+    assert.ok(raceProgress(winner, at, 5000, [late], true) < 1);
+  }
+  assert.equal(raceProgress(winner, 5000, 5000, [late], true), 1);
+  assert.ok(raceProgress(chasing, 5000, 5000, [late]) < 1);
+});
+
+test("City scenes vary their characters and timing between races, and collisions follow slowed racers", async () => {
+  const { cityCrosswalks } = await import("../src/app/admin/lucky-race-course.ts");
+  const { alignRaceCrossing, isCrossingCrash, raceCrossings, raceProgress, raceSlowdown, trickContact } =
+    await import("../src/lib/lucky-race.ts");
+  const racer = { index: 0, name: "An", lane: .2, pace: [-.05, 1] };
+  const duration = 30_000;
+  const first = raceCrossings([racer], cityCrosswalks, duration, () => .05);
+  const different = raceCrossings([racer], cityCrosswalks, duration, () => .95);
+  const next = raceCrossings([racer], cityCrosswalks, duration, () => .05, first);
+  assert.notDeepEqual(first.map(cue => [cue.start, cue.character]), different.map(cue => [cue.start, cue.character]));
+  assert.ok(next.slice(0, 2).every(cue => !first.some(earlier => earlier.character === cue.character)));
+  const collision = first.find(isCrossingCrash);
+  assert.ok(collision);
+  const hit = raceSlowdown("sandal", collision.start - 1300, 1600);
+  const progress = (car, at) => raceProgress(car, at, duration, [hit], true);
+  const crossing = alignRaceCrossing(collision, [racer], duration, progress);
+  assert.notEqual(crossing.progress, collision.progress);
+  assert.equal(crossing.progress, progress(racer, crossing.start + crossing.length * trickContact(crossing.kind)));
 });

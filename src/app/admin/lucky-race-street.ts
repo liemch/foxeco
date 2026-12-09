@@ -1,8 +1,26 @@
-import type { RaceCrossing } from "@/lib/lucky-race";
+import { isCrossingCrash, type CrossingCharacter, type RaceCrossing } from "@/lib/lucky-race";
 import { cityCrosswalks, trackAt } from "./lucky-race-course";
 import type { RacePoint } from "./lucky-race-effects";
 
 type Scene = { width: number; height: number };
+const streetCalls: Record<CrossingCharacter, string> = {
+  shopper: "Có người xách đồ qua đường!",
+  courier: "Anh giao hàng đang băng qua!",
+  umbrella: "Có người cầm ô chờ qua đường!",
+  duck: "Vịt con đang lạch bạch qua đường!",
+  cat: "Mèo phóng ra từ vỉa hè!",
+  dog: "Chó con mải đuổi theo quả bóng!",
+};
+
+export function crossingComment(crossing: RaceCrossing, contact: boolean) {
+  if (!contact) return streetCalls[crossing.character];
+  if (isCrossingCrash(crossing)) {
+    const animal = crossing.character === "dog" ? "Chó con" : "Mèo";
+    return animal + " chạy ngang, " + crossing.target.name + " lăn một vòng và hụt đà!";
+  }
+  if (!crossing.lanes.has(crossing.target.index)) return streetCalls[crossing.character];
+  return crossing.target.name + (crossing.character === "duck" ? " lách xe nhường vịt con!" : " đánh lái nhường người qua đường!");
+}
 
 export function paintCrosswalks(ctx: CanvasRenderingContext2D, scene: Scene) {
   ctx.save();
@@ -34,7 +52,7 @@ function oval(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h:
 export function paintCrossing(
   ctx: CanvasRenderingContext2D, scene: Scene, crossing: RaceCrossing, point: RacePoint, phase: number,
 ) {
-  const walking = Math.sin(phase * Math.PI * 10);
+  const walking = Math.sin(phase * Math.PI * (crossing.character === "courier" ? 15 : 10));
   const scale = Math.min(1.6, Math.max(.65, scene.height / 490));
   const edge = trackAt(scene, crossing.progress, -crossing.side);
   const center = trackAt(scene, crossing.progress, 0);
@@ -54,23 +72,62 @@ export function paintCrossing(
     ctx.moveTo(3, -8);
     ctx.lineTo(3 - walking * 5, 0);
     ctx.stroke();
+    const courier = crossing.character === "courier";
+    const umbrella = crossing.character === "umbrella";
     ctx.strokeStyle = "#502a43";
     ctx.lineWidth = 1.5;
-    oval(ctx, 0, -13, 7, 8, "#e84969", true);
-    oval(ctx, -5, -13, 3, 5, "#ffd26b");
+    oval(ctx, 0, -13, 7, 8, courier ? "#20a79b" : umbrella ? "#7158bf" : "#e84969", true);
+    if (courier) {
+      ctx.fillStyle = "#ffd468";
+      ctx.fillRect(-9, -19, 7, 12);
+      ctx.strokeRect(-9, -19, 7, 12);
+    } else if (!umbrella) {
+      ctx.fillStyle = "#ffe1a3";
+      ctx.fillRect(4, -12, 7, 7);
+      ctx.strokeRect(4, -12, 7, 7);
+    }
     oval(ctx, 1, -23, 7, 6.5, "#ffc496", true);
-    oval(ctx, -1, -27, 6, 3.2, "#513042");
+    oval(ctx, -1, -27, 6, 3.2, courier ? "#167c71" : "#513042");
     oval(ctx, 4, -23, 1.25, 1.25, "#34243d");
+    if (umbrella) {
+      ctx.beginPath();
+      ctx.moveTo(6, -12);
+      ctx.lineTo(6, -32);
+      ctx.stroke();
+      ctx.fillStyle = "#ffbf58";
+      ctx.beginPath();
+      ctx.arc(6, -31, 13, Math.PI, 2 * Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
   } else {
     const after = Math.max(0, phase - .46);
-    const hop = Math.abs(Math.sin(phase * 5 * Math.PI)) * 3 + Math.sin(Math.PI * Math.min(1, after / .26)) * 10;
+    const hop = isCrossingCrash(crossing)
+      ? Math.abs(Math.sin(phase * 7 * Math.PI)) * 3 + Math.sin(Math.PI * Math.min(1, after / .26)) * 10
+      : walking * 1.25;
     ctx.translate(0, -4 - hop);
-    if (crossing.animal === "duck") {
+    if (crossing.character === "duck") {
       oval(ctx, -2, -2, 10, 6, "#ffce53", true);
       oval(ctx, -4, -2, 5, 3, "#eba749");
       oval(ctx, 5, -8, 6, 6, "#ffe37c", true);
       oval(ctx, 11, -7, 3.5, 2, "#ef862c");
       oval(ctx, 7, -10, 1.15, 1.15, "#34243d");
+    } else if (crossing.character === "dog") {
+      ctx.strokeStyle = "#85502f";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-8, -4);
+      ctx.quadraticCurveTo(-15, -9, -13, -13 + walking * 2);
+      ctx.stroke();
+      ctx.lineWidth = 1.5;
+      oval(ctx, -2, -2, 9, 5.5, "#eeb66c", true);
+      oval(ctx, 6, -7, 6, 6, "#eeb66c", true);
+      oval(ctx, 3, -6, 2.8, 5, "#85502f");
+      oval(ctx, 11, -5, 3, 2.5, "#ffe4ae");
+      oval(ctx, 12, -6, 1.25, 1.25, "#34243d");
+      oval(ctx, 8, -9, 1, 1, "#34243d");
+      oval(ctx, 18 + phase * 5, 0, 3.4, 3.4, "#fc7e5d", true);
     } else {
       ctx.strokeStyle = "#644178";
       ctx.lineWidth = 3.4;

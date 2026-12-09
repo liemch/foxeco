@@ -4,13 +4,14 @@ import Image from "next/image";
 import { Flag, Trophy } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  crossingLane, crossingSteer, isRaceProjectile, lapProgress, luckyRacerImage, raceClock, raceCrossings, raceGrid,
-  raceHitMotion, raceTrickPair, raceTrickSchedule, trickContact, trickPose,
-  type RaceCar, type RaceCrossing, type RaceImpactKind, type Racer, type RaceTrick, type RaceTrickKind,
+  alignRaceCrossing, crossingLane, crossingSteer, isCrossingCrash, isRaceProjectile, luckyRacerImage,
+  raceClock, raceCrossings, raceGrid, raceHitMotion, raceProgress, raceSlowdown, raceTrickPair, raceTrickSchedule,
+  trickContact, trickPose, type RaceCar, type RaceCrossing, type RaceImpactKind, type Racer,
+  type RaceSlowdown, type RaceTrick, type RaceTrickKind,
 } from "@/lib/lucky-race";
 import { cityCrosswalks, trackAt, trackHud } from "./lucky-race-course";
 import { paintCrashStars, paintDriverLabels, paintTrick, trickComment, type PositionedCar, type RacePoint } from "./lucky-race-effects";
-import { paintCrossing, paintCrosswalks } from "./lucky-race-street";
+import { crossingComment, paintCrossing, paintCrosswalks } from "./lucky-race-street";
 import styles from "./lucky-draw.module.css";
 
 const backdrop = "/illustrations/minigame/duong-dua-pho-cao.webp";
@@ -28,29 +29,25 @@ type Scene = { width: number; height: number };
 type Race = { startedAt: number; winner: number; durationMs: number };
 type Lead = { car: RaceCar; progress: number };
 type ActiveTrick = RaceTrick & { actor: RaceCar; target: RaceCar; missed: boolean };
-type Crash = Pick<RaceTrick, "start" | "length"> & { kind: RaceTrickKind | "animal"; target: RaceCar };
 
-function crashCar(scene: Scene, hit: Crash, phase: number, fraction: number, duration: number, size: number) {
-  const response = raceHitMotion(hit.kind, phase);
-  const contactFraction = (hit.start + hit.length * trickContact(hit.kind)) / duration;
-  const progress = lapProgress(hit.target, fraction);
-  const sinceHit = Math.max(0, progress - lapProgress(hit.target, contactFraction));
-  const skid = Math.min(.028, sinceHit * .82) * (1 - response.recovery);
-  const side = hit.target.lane < 0 ? 1 : -1;
-  const point = trackAt(scene, progress - skid, hit.target.lane + response.slide * side);
+function crashCar(scene: Scene, car: RaceCar, progress: number, kind: RaceTrickKind | "animal", phase: number, size: number) {
+  const response = raceHitMotion(kind, phase);
+  const side = car.lane < 0 ? 1 : -1;
+  const point = trackAt(scene, progress, car.lane + response.slide * side);
   point.y += response.lift * size;
   return { point, fall: response.fall, rotation: (point.vx < 0 ? -1 : 1) * response.rotation };
 }
 
-function moveTrick(scene: Scene, stunt: ActiveTrick, phase: number, fraction: number, duration: number, size: number) {
+function moveTrick(scene: Scene, stunt: ActiveTrick, phase: number, progressOf: (car: RaceCar) => number, size: number) {
   const pose = trickPose(stunt.kind, phase);
-  const actorProgress = lapProgress(stunt.actor, fraction);
-  const targetProgress = lapProgress(stunt.target, fraction);
+  const actorProgress = progressOf(stunt.actor);
+  const targetProgress = progressOf(stunt.target);
   const steer = isRaceProjectile(stunt.kind) ? 0 : pose.lunge * (stunt.kind === "kick" ? .65 : .90);
-  const actor = trackAt(scene, actorProgress + (targetProgress - actorProgress) * steer,
+  const approach = Math.max(0, Math.min(.014, targetProgress - actorProgress));
+  const actor = trackAt(scene, actorProgress + approach * steer,
     stunt.actor.lane + (stunt.target.lane - stunt.actor.lane) * steer);
   if (!stunt.missed) {
-    const hit = crashCar(scene, stunt, phase, fraction, duration, size);
+    const hit = crashCar(scene, stunt.target, targetProgress, stunt.kind, phase, size);
     return { actor, hit, aim: hit.point };
   }
   const side = stunt.target.lane < 0 ? 1 : -1;
@@ -106,6 +103,7 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
   onImpact: (kind: RaceImpactKind) => void;
 }) {
   const screen = useRef<HTMLCanvasElement>(null);
+  const previousCrossings = useRef<{ start: number; cues: RaceCrossing[] } | null>(null);
   const [view, setView] = useState<{
     start: number; seconds: number; leaders: Racer[];
     comment: string | null;
@@ -119,12 +117,24 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
     sprite.width = 0;
     const source = new window.Image();
     const cars = raceGrid(racers, race?.winner);
-    const crossings = race ? raceCrossings(cars, cityCrosswalks, race.durationMs) : [];
+    const previous = previousCrossings.current;
+    const crossings = !race ? [] : previous?.start === race.startedAt ? previous.cues
+      : raceCrossings(cars, cityCrosswalks, race.durationMs, Math.random, previous?.cues);
+    if (race) previousCrossings.current = { start: race.startedAt, cues: crossings };
     const cues = race ? raceTrickSchedule(race.durationMs, cars.length).filter(cue =>
       !crossings.some(crossing => cue.start < crossing.start + crossing.length && crossing.start < cue.start + cue.length)) : [];
     const labelCache = new Map<string, { text: string; width: number }>();
+    const slowdowns = new Map<number, RaceSlowdown[]>();
+    const progressAt = (car: RaceCar, at: number) =>
+      raceProgress(car, at, race?.durationMs ?? 1, slowdowns.get(car.index), car.index === race?.winner);
+    const slowCar = (car: RaceCar, kind: RaceTrickKind | "animal", start: number, length: number) => {
+      const hits = slowdowns.get(car.index) ?? [];
+      hits.push(raceSlowdown(kind, start, length));
+      slowdowns.set(car.index, hits);
+    };
     let pair: ReturnType<typeof raceTrickPair> = null;
     let lastCue: RaceTrick | RaceCrossing | undefined;
+    let crossing: RaceCrossing | undefined;
     let impactPlayed = false;
     let missed = false;
     let frame = 0;
@@ -136,6 +146,7 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
       if (!scene) return;
       const elapsed = race ? Math.max(0, now - race.startedAt) : 0;
       const fraction = race ? Math.min(1, elapsed / race.durationMs) : 0;
+      const progressOf = (car: RaceCar) => progressAt(car, elapsed);
       const shouldDraw = fraction === 1 || now - lastFrame >= (cars.length > 180 ? 27 : 12);
       if (shouldDraw) {
         lastFrame = now;
@@ -145,26 +156,30 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
         const size = Math.min(84, Math.max(13, scene.height * .14 / Math.max(1, (cars.length / 12) ** .34)));
         const featuredSize = Math.max(29, size);
         const cue = cues.find(({ start, length }) => elapsed >= start && elapsed < start + length);
-        const crossing = crossings.find(({ start, length }) => elapsed >= start && elapsed < start + length);
-        const sceneCue = crossing ?? cue;
+        const streetCue = crossings.find(({ start, length }) => elapsed >= start && elapsed < start + length);
+        const sceneCue = streetCue ?? cue;
         const cueChanged = sceneCue !== lastCue;
         if (cueChanged) {
           lastCue = sceneCue;
           impactPlayed = false;
-          pair = cue && race ? raceTrickPair(cars, (cue.start + cue.length * trickContact(cue.kind)) / race.durationMs, cue.kind) : null;
+          crossing = streetCue && race ? alignRaceCrossing(streetCue, cars, race.durationMs, progressAt) : undefined;
+          const hitAt = cue ? cue.start + cue.length * trickContact(cue.kind) : 0;
+          pair = cue && race ? raceTrickPair(cars, hitAt / race.durationMs, cue.kind, Math.random, car => progressAt(car, hitAt)) : null;
           missed = !!cue && isRaceProjectile(cue.kind) && Math.random() < .18;
+          if (cue && pair && !missed) slowCar(pair.target, cue.kind, cue.start, cue.length);
+          if (crossing && isCrossingCrash(crossing)) slowCar(crossing.target, "animal", crossing.start, crossing.length);
         }
         const phase = sceneCue ? (elapsed - sceneCue.start) / sceneCue.length : 0;
         const contact = sceneCue ? phase >= trickContact(sceneCue.kind) : false;
         const newImpact = contact && !impactPlayed;
         const stunt = cue && pair ? { ...cue, ...pair, missed } : null;
-        const motion = stunt && race ? moveTrick(scene, stunt, phase, fraction, race.durationMs, featuredSize) : null;
-        const animalCrash = crossing?.kind === "animal" && race
-          ? crashCar(scene, { ...crossing, kind: "animal" }, phase, fraction, race.durationMs, featuredSize) : null;
+        const motion = stunt ? moveTrick(scene, stunt, phase, progressOf, featuredSize) : null;
+        const animalCrash = crossing && isCrossingCrash(crossing)
+          ? crashCar(scene, crossing.target, progressOf(crossing.target), "animal", phase, featuredSize) : null;
         const leads: Lead[] = [];
         const drivers: PositionedCar[] = [];
         for (const car of cars) {
-          const progress = lapProgress(car, fraction);
+          const progress = progressOf(car);
           const featured = motion && stunt ? (car.index === stunt.actor.index ? motion.actor
             : car.index === stunt.target.index ? motion.hit.point : null)
             : crossing && animalCrash && car.index === crossing.target.index ? animalCrash.point : null;
@@ -194,18 +209,15 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
         }
         if (newImpact && sceneCue) {
           impactPlayed = true;
-          if (!stunt?.missed) onImpact(sceneCue.kind);
+          if (!stunt?.missed) onImpact(crossing && !animalCrash ? "pedestrian" : sceneCue.kind);
         }
         paintDriverLabels(context, scene, drivers, size, priority, elapsed, labelCache, colors);
         if (motion && stunt) paintTrick(context, stunt.kind, motion.actor, motion.aim, phase, motion.hit.fall, elapsed, stunt.missed);
         if (race && (cueChanged || newImpact || now - lastUpdate >= 230 || fraction === 1)) {
           lastUpdate = now;
           let comment = null;
-          if (crossing?.kind === "pedestrian") {
-            comment = contact ? crossing.target.name + " lách qua, nhường người đi bộ!" : "Có người đang qua đường!";
-          } else if (crossing) {
-            const animal = crossing.animal === "cat" ? "Mèo" : "Vịt";
-            comment = contact ? animal + " chạy ngang, " + crossing.target.name + " lăn một vòng!" : animal + " lao ra vạch qua đường!";
+          if (crossing) {
+            comment = crossingComment(crossing, contact);
           } else if (stunt && contact) {
             comment = stunt.missed ? stunt.target.name + " đánh lái, né món đồ của " + stunt.actor.name + " trong gang tấc!"
               : trickComment(stunt.kind, stunt.actor.name, stunt.target.name);
