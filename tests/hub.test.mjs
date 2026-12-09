@@ -804,6 +804,23 @@ test("The Lucky Draw track animates a full field and only the chosen winner fini
   assert.deepEqual(grid.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [chosen]);
 });
 
+test("Lucky Draw shuffles all seven vehicle styles independently of the selected winner", async () => {
+  const { lapProgress, raceGrid, raceVehicles } = await import("../src/lib/lucky-race.ts");
+  const kinds = Array.from(raceVehicles.keys());
+  assert.equal(kinds.length, 7);
+  const entrants = Array.from({ length: kinds.length * 2 + 3 }, (_, index) => ({ name: "Tay đua " + index, index }));
+  const grid = raceGrid(entrants, 2, () => .05);
+  const vehicles = grid.map(car => car.vehicle);
+  assert.deepEqual(vehicles.slice(0, kinds.length).toSorted((a, b) => a - b), kinds);
+  assert.deepEqual(vehicles.slice(kinds.length, kinds.length * 2).toSorted((a, b) => a - b), kinds);
+  assert.equal(new Set(vehicles.slice(kinds.length * 2)).size, 3);
+  assert.notDeepEqual(raceGrid(entrants, 2, () => .95).map(car => car.vehicle), vehicles);
+
+  const otherWinner = raceGrid(entrants, 8, () => .05);
+  assert.deepEqual(otherWinner.map(car => car.vehicle), vehicles);
+  assert.deepEqual(otherWinner.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [8]);
+});
+
 test("Lucky Draw accepts a custom whole-second duration and formats the race clock", async () => {
   const { luckyRaceTiming, raceDuration, raceClock } = await import("../src/lib/lucky-race.ts");
   assert.equal(raceDuration(String(luckyRaceTiming.defaultSeconds)), 30_000);

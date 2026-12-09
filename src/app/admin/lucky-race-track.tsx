@@ -4,13 +4,14 @@ import Image from "next/image";
 import { Flag, Trophy } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  alignRaceCrossing, crossingLane, crossingSteer, isCrossingCrash, isRaceProjectile, luckyRacerImage,
-  raceClock, raceCrossings, raceGrid, raceHitMotion, raceProgress, raceSlowdown, raceTrickPair, raceTrickSchedule,
+  alignRaceCrossing, crossingLane, crossingSteer, isCrossingCrash, isRaceProjectile,
+  raceClock, raceCrossings, raceGrid, raceHitMotion, raceProgress, raceSlowdown, raceTrickPair, raceTrickSchedule, raceVehicles,
   trickContact, trickPose, type RaceCar, type RaceCrossing, type RaceImpactKind, type Racer,
   type RaceSlowdown, type RaceTrick, type RaceTrickKind,
 } from "@/lib/lucky-race";
 import { cityCrosswalks, trackAt, trackHud } from "./lucky-race-course";
 import { paintCrashStars, paintDriverLabels, paintTrick, trickComment, type PositionedCar, type RacePoint } from "./lucky-race-effects";
+import { loadRaceSprites, spriteCell, spritePivot } from "./lucky-race-sprites";
 import { crossingComment, paintCrossing, paintCrosswalks } from "./lucky-race-street";
 import styles from "./lucky-draw.module.css";
 
@@ -23,8 +24,6 @@ const finishPieces = [...colors, ...colors].map((color, index, pieces) => {
   return { backgroundColor: color, "--finish-x": Math.cos(angle) * radius + "px",
     "--finish-y": Math.sin(angle) * radius + "px" } as CSSProperties;
 });
-const cell = 128;
-
 type Scene = { width: number; height: number };
 type Race = { startedAt: number; winner: number; durationMs: number };
 type Lead = { car: RaceCar; progress: number };
@@ -74,22 +73,24 @@ function paintGate(ctx: CanvasRenderingContext2D, scene: Scene) {
   ctx.restore();
 }
 
-function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement, car: RaceCar, point: RacePoint, size: number, rotation = 0) {
+function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement | null, car: RaceCar, point: RacePoint, size: number, rotation = 0) {
   const { x, y, vx, vy } = point;
   const direction = vx < 0 ? -1 : 1;
   const lean = Math.abs(vy) > Math.abs(vx) * .43 ? Math.sign(vy * direction) : 0;
   const color = colors[car.index % colors.length];
-  if (sprite.width) {
+  if (sprite) {
     const column = (direction === 1 ? 0 : 3) + lean + 1;
+    const sx = column * spriteCell;
+    const sy = car.vehicle * spriteCell;
     if (rotation) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(rotation);
-      ctx.drawImage(sprite, column * cell, 0, cell, cell, -size / 2, -size * .62, size, size);
-      ctx.restore();
-    } else {
-      ctx.drawImage(sprite, column * cell, 0, cell, cell, x - size / 2, y - size * .62, size, size);
     }
+    const left = (rotation ? 0 : x) - size / 2;
+    const top = (rotation ? 0 : y) - size * spritePivot;
+    ctx.drawImage(sprite, sx, sy, spriteCell, spriteCell, left, top, size, size);
+    if (rotation) ctx.restore();
   } else {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -105,7 +106,7 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
   const screen = useRef<HTMLCanvasElement>(null);
   const previousCrossings = useRef<{ start: number; cues: RaceCrossing[] } | null>(null);
   const [view, setView] = useState<{
-    start: number; seconds: number; leaders: Racer[];
+    start: number; seconds: number; leaders: Pick<RaceCar, "index" | "name" | "vehicle">[];
     comment: string | null;
   } | null>(null);
 
@@ -113,9 +114,8 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
     const canvas = screen.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
-    const sprite = document.createElement("canvas");
-    sprite.width = 0;
-    const source = new window.Image();
+    let sprite: HTMLCanvasElement | null = null;
+    let active = true;
     const cars = raceGrid(racers, race?.winner);
     const previous = previousCrossings.current;
     const crossings = !race ? [] : previous?.start === race.startedAt ? previous.cues
@@ -246,29 +246,16 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
       paint(performance.now());
     };
 
-    source.onload = () => {
-      sprite.width = cell * 6;
-      sprite.height = cell;
-      const atlas = sprite.getContext("2d");
-      if (!atlas) return;
-      const width = 92;
-      const height = width * source.naturalHeight / source.naturalWidth;
-      for (let column = 0; column < 6; column++) {
-        atlas.save();
-        atlas.translate((column + .5) * cell, cell / 2);
-        atlas.rotate((column % 3 - 1) * .28);
-        atlas.scale(column < 3 ? 1 : -1, 1);
-        atlas.drawImage(source, -width / 2, -height / 2, width, height);
-        atlas.restore();
-      }
+    void loadRaceSprites().then(atlas => {
+      if (!active || !atlas) return;
+      sprite = atlas;
       refresh();
-    };
-    source.src = luckyRacerImage;
+    });
     const resize = new ResizeObserver(refresh);
     resize.observe(canvas);
     refresh();
     return () => {
-      source.onload = null;
+      active = false;
       resize.disconnect();
       cancelAnimationFrame(frame);
     };
@@ -291,9 +278,9 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
     </div>
     {race ? <div className={styles.raceStrip}>
       <ol className={styles.leaders} aria-label="Các tay đua đang dẫn đầu">
-        {live?.leaders.map(({ index, name }) => <li key={index}>
+        {live?.leaders.map(({ index, name, vehicle }) => <li key={index}>
           <span aria-hidden="true">{index + 1}</span>
-          <strong title={name}>{name}</strong>
+          <strong title={name + " · " + raceVehicles[vehicle]}>{name}</strong>
         </li>)}
       </ol>
       <time className={styles.raceClock} dateTime={"PT" + seconds + "S"} aria-label={seconds + " giây còn lại"}>

@@ -1,5 +1,6 @@
 export const luckyRacerImage = "/illustrations/minigame/cao-dua-xe.webp";
 export const luckyRaceTiming = { defaultSeconds: 30, minSeconds: 5, maxSeconds: 300 } as const;
+export const raceVehicles = ["Xe đạp", "Xích lô", "Ba gác", "SH", "Wave", "Mô tô", "Vespa"] as const;
 
 export function raceDuration(value: string) {
   const seconds = Number(value);
@@ -12,23 +13,28 @@ export function raceClock(seconds: number) {
 }
 
 export type Racer = { name: string; index: number };
-export type RaceCar = Racer & { lane: number; pace: number[] };
+export type RaceCar = Racer & { lane: number; pace: number[]; vehicle: number };
 
-export function raceGrid(racers: Racer[], winner?: number): RaceCar[] {
+export function raceGrid(racers: Racer[], winner?: number, random = Math.random): RaceCar[] {
   if (!racers.length) return [];
   const lanes = Math.min(racers.length, Math.max(4, Math.min(14, Math.ceil(Math.sqrt(racers.length)))));
   const rows = Math.ceil(racers.length / lanes);
   const spacing = Math.min(.024, .7 / Math.max(1, rows - 1));
+  let vehicles: number[] = [];
   return racers.map((racer, place) => {
+    if (!vehicles.length) vehicles = Array.from(raceVehicles.keys());
+    const [vehicle] = vehicles.splice(Math.floor(random() * vehicles.length), 1);
     const lane = lanes === 1 ? 0 : (place % lanes) / (lanes - 1) * 2 - 1;
     const grid = -.009 - Math.floor(place / lanes) * spacing;
-    const middle = grid * .08 + .55 + Math.random() * .13;
-    const finish = racer.index === winner ? 1 : .953 + Math.random() * .038;
+    const middle = grid * .08 + .55 + random() * .13;
+    const regularFinish = .953 + random() * .038;
+    const finish = racer.index === winner ? 1 : regularFinish;
     return {
       ...racer,
       lane,
+      vehicle,
       pace: [
-        grid, grid * .52 + .15 + Math.random() * .09, grid * .24 + .33 + Math.random() * .12,
+        grid, grid * .52 + .15 + random() * .09, grid * .24 + .33 + random() * .12,
         middle, middle + (finish - middle) * .46, finish,
       ],
     };
