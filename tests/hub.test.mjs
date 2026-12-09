@@ -811,3 +811,25 @@ test("Lucky Draw accepts a custom whole-second duration and formats the race clo
   assert.equal(raceClock(65), "01:05");
   assert.equal(raceClock(300), "05:00");
 });
+
+test("Lucky Draw schedules all three stunts within the race and selects two distinct racers", async () => {
+  const { lapProgress, raceGrid, raceTrickPair, raceTrickSchedule } = await import("../src/lib/lucky-race.ts");
+  const racers = Array.from({ length: 24 }, (_, index) => ({ name: `Tay đua ${index + 1}`, index }));
+  const grid = raceGrid(racers, 4);
+  assert.deepEqual(raceTrickSchedule(5000, 1), []);
+  assert.equal(raceTrickPair(grid.slice(0, 1), .3, 0), null);
+
+  for (const duration of [5000, 30_000, 300_000]) {
+    const cues = raceTrickSchedule(duration, grid.length);
+    assert.deepEqual(new Set(cues.map(cue => cue.kind)), new Set(["kick", "bump", "gift"]));
+    let previousEnd = 0;
+    for (const cue of cues) {
+      assert.ok(cue.start > previousEnd);
+      assert.ok(cue.length > 0 && cue.start + cue.length < duration);
+      previousEnd = cue.start + cue.length;
+      const { actor, target } = raceTrickPair(grid, cue.start / duration, cue.number);
+      assert.notEqual(actor.index, target.index);
+    }
+  }
+  assert.deepEqual(grid.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [4]);
+});

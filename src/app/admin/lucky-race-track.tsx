@@ -3,18 +3,23 @@
 import Image from "next/image";
 import { Flag, Trophy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { lapProgress, luckyRacerImage, raceClock, raceGrid, type RaceCar, type Racer } from "@/lib/lucky-race";
+import {
+  lapProgress, luckyRacerImage, raceClock, raceGrid, raceTrickPair, raceTrickSchedule,
+  type RaceCar, type Racer, type RaceTrickKind,
+} from "@/lib/lucky-race";
+import { paintDriverLabels, paintTrick, trickMotion, trickNames, type PositionedCar, type RacePoint } from "./lucky-race-effects";
 import styles from "./lucky-draw.module.css";
 
-const backdrop = "/illustrations/minigame/duong-dua-rung-cao.webp";
+const backdrop = "/illustrations/minigame/duong-dua-rung-cao-uon-luon.webp";
 const colors = ["#ffd087", "#b8e7bb", "#9ccfff", "#ffab97", "#e6bcff", "#fae46f", "#a8e9df"];
 const cell = 128;
 
 // Centerline positions on the 950 × 535 artwork preview, beginning at the finish gate.
 const anchors: [number, number][] = [
-  [475, 409], [603, 409], [721, 407], [789, 381], [838, 330], [854, 270], [837, 210], [791, 158],
-  [721, 135], [602, 134], [475, 134], [347, 134], [229, 134], [163, 153], [113, 204], [91, 270],
-  [113, 337], [164, 386], [229, 409], [347, 409],
+  [475, 409], [557, 409], [639, 409], [721, 408], [792, 384], [838, 334], [855, 270], [840, 205],
+  [804, 156], [744, 135], [670, 144], [600, 170], [535, 199], [475, 210], [410, 199], [344, 172],
+  [277, 145], [207, 138], [144, 158], [104, 207], [87, 270], [103, 333], [151, 383], [220, 407],
+  [302, 409], [388, 409],
 ].map(([x, y]) => [x / 950, y / 535]);
 const trackWidth = .13;
 type Scene = { width: number; height: number };
@@ -56,11 +61,8 @@ function paintGate(ctx: CanvasRenderingContext2D, scene: Scene) {
   }
 }
 
-function paintCar(
-  ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement, scene: Scene, car: RaceCar,
-  progress: number, size: number, highlighted = false,
-) {
-  const { x, y, vx, vy } = trackAt(scene, progress, car.lane);
+function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement, car: RaceCar, point: RacePoint, size: number) {
+  const { x, y, vx, vy } = point;
   const direction = vx < 0 ? -1 : 1;
   const lean = Math.abs(vy) > Math.abs(vx) * .43 ? Math.sign(vy * direction) : 0;
   const color = colors[car.index % colors.length];
@@ -73,29 +75,16 @@ function paintCar(
     ctx.arc(x, y, Math.max(2, size * .13), 0, 2 * Math.PI);
     ctx.fill();
   }
-  if (highlighted) {
-    ctx.font = "800 11px system-ui";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const label = String(car.index + 1);
-    const width = Math.max(20, ctx.measureText(label).width + 10);
-    const top = y - size * .5 - 10;
-    ctx.fillStyle = "#132b24";
-    ctx.beginPath();
-    ctx.roundRect(x - width / 2, top - 8, width, 16, 5);
-    ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.stroke();
-    ctx.fillStyle = "#fff4d3";
-    ctx.fillText(label, x, top + 1);
-  }
 }
 
 export function LuckyRaceTrack({ racers, race, durationMs, winner }: {
   racers: Racer[]; race: Race | null; durationMs: number; winner: { name: string; turn: number } | null;
 }) {
   const screen = useRef<HTMLCanvasElement>(null);
-  const [view, setView] = useState<{ start: number; seconds: number; leaders: Racer[] } | null>(null);
+  const [view, setView] = useState<{
+    start: number; seconds: number; leaders: Racer[];
+    trick: { kind: RaceTrickKind; actor: string; target: string } | null;
+  } | null>(null);
 
   useEffect(() => {
     const canvas = screen.current;
@@ -105,6 +94,10 @@ export function LuckyRaceTrack({ racers, race, durationMs, winner }: {
     sprite.width = 0;
     const source = new window.Image();
     const cars = raceGrid(racers, race?.winner);
+    const cues = race ? raceTrickSchedule(race.durationMs, cars.length) : [];
+    const labelCache = new Map<string, { text: string; width: number }>();
+    let pair: ReturnType<typeof raceTrickPair> = null;
+    let lastCue = -1;
     let frame = 0;
     let lastFrame = -Infinity;
     let lastUpdate = -Infinity;
@@ -120,27 +113,44 @@ export function LuckyRaceTrack({ racers, race, durationMs, winner }: {
         context.clearRect(0, 0, scene.width, scene.height);
         paintGate(context, scene);
         const size = Math.min(61, Math.max(13, scene.height * .14 / Math.max(1, (cars.length / 12) ** .34)));
+        const cue = cues.find(({ start, length }) => elapsed >= start && elapsed < start + length);
+        const cueNumber = cue?.number ?? -1;
+        const cueChanged = cueNumber !== lastCue;
+        if (cueChanged) {
+          lastCue = cueNumber;
+          pair = cue ? raceTrickPair(cars, fraction, cue.number) : null;
+        }
+        const phase = cue ? (elapsed - cue.start) / cue.length : 0;
+        const stunt = cue && pair ? { kind: cue.kind, ...pair } : null;
+        const motion = stunt ? trickMotion(stunt.kind,
+          trackAt(scene, lapProgress(stunt.actor, fraction), stunt.actor.lane),
+          trackAt(scene, lapProgress(stunt.target, fraction), stunt.target.lane),
+          phase, size) : null;
         const leads: Lead[] = [];
+        const drivers: PositionedCar[] = [];
         for (const car of cars) {
           const progress = lapProgress(car, fraction);
-          paintCar(context, sprite, scene, car, progress, size);
+          const point = motion && stunt && car.index === stunt.actor.index ? motion.actor
+            : motion && stunt && car.index === stunt.target.index ? motion.target
+              : trackAt(scene, progress, car.lane);
+          drivers.push({ car, point });
+          paintCar(context, sprite, car, point, size);
           if (leads.length < 3 || progress > leads[leads.length - 1].progress) {
             leads.push({ car, progress });
             leads.sort((a, b) => b.progress - a.progress);
             if (leads.length > 3) leads.pop();
           }
         }
-        if (race && sprite.width) {
-          for (let i = leads.length - 1; i >= 0; i--) {
-            const { car, progress } = leads[i];
-            paintCar(context, sprite, scene, car, progress, Math.max(size, 30), true);
-          }
-        }
-        if (race && (now - lastUpdate >= 230 || fraction === 1)) {
+        const priority = leads.map(({ car }) => car.index);
+        if (stunt) priority.unshift(stunt.actor.index, stunt.target.index);
+        paintDriverLabels(context, scene, drivers, size, priority, elapsed, labelCache, colors);
+        if (motion && stunt) paintTrick(context, stunt.kind, motion.actor, motion.target, phase, motion.contact);
+        if (race && (cueChanged || now - lastUpdate >= 230 || fraction === 1)) {
           lastUpdate = now;
           setView({
             start: race.startedAt, seconds: Math.max(0, Math.ceil((race.durationMs - elapsed) / 1000)),
             leaders: leads.map(({ car }) => car),
+            trick: stunt ? { kind: stunt.kind, actor: stunt.actor.name, target: stunt.target.name } : null,
           });
         }
       }
@@ -152,6 +162,7 @@ export function LuckyRaceTrack({ racers, race, durationMs, winner }: {
       if (!width || !height) return;
       const ratio = Math.min(window.devicePixelRatio || 1, 2, 1900 / width, 1150 / height);
       scene = { width, height };
+      labelCache.clear();
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -201,6 +212,10 @@ export function LuckyRaceTrack({ racers, race, durationMs, winner }: {
         <span>{race ? "Còn lại" : "Thời gian đua"}</span>
         <strong>{raceClock(seconds)}</strong>
         <div className={styles.lapMeter}><i style={{ width: `${race ? 100 - seconds * 100_000 / race.durationMs : 0}%` }} /></div>
+      </div>}
+      {race && live?.trick && <div className={styles.trickCall} aria-hidden="true">
+        <strong>{trickNames[live.trick.kind]}</strong>
+        <span>{live.trick.actor} và {live.trick.target}</span>
       </div>}
     </div>
     {race && live?.leaders.length ? <ol className={styles.leaders} aria-label="Các tay đua đang dẫn đầu">

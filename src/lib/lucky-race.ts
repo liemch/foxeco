@@ -39,3 +39,34 @@ export function lapProgress(car: RaceCar, fraction: number) {
   const index = Math.min(car.pace.length - 2, Math.floor(step));
   return car.pace[index] + (car.pace[index + 1] - car.pace[index]) * (step - index);
 }
+
+const trickOrder = ["kick", "bump", "gift"] as const;
+export type RaceTrickKind = typeof trickOrder[number];
+export type RaceTrick = { kind: RaceTrickKind; start: number; length: number; number: number };
+
+export function raceTrickSchedule(durationMs: number, entrants: number): RaceTrick[] {
+  if (entrants < 2) return [];
+  const count = Math.max(3, Math.round(durationMs / 4800));
+  const start = Math.min(2400, durationMs * .13);
+  const spacing = (durationMs * .93 - start) / count;
+  return Array.from({ length: count }, (_, number) => ({
+    number,
+    kind: trickOrder[number % trickOrder.length],
+    start: start + number * spacing,
+    length: Math.min(1380, spacing * .85),
+  }));
+}
+
+export function raceTrickPair(cars: RaceCar[], fraction: number, number: number) {
+  if (cars.length < 2) return null;
+  const ordered = cars.map(car => ({ car, progress: lapProgress(car, fraction) }))
+    .sort((a, b) => a.progress - b.progress);
+  const pairs = ordered.slice(1).map((front, index) => {
+    const behind = ordered[index];
+    return {
+      actor: behind.car, target: front.car,
+      gap: front.progress - behind.progress + Math.abs(front.car.lane - behind.car.lane) * .015,
+    };
+  }).sort((a, b) => a.gap - b.gap);
+  return pairs[number % Math.min(7, pairs.length)];
+}
