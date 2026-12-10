@@ -9,6 +9,17 @@ export const spritePivot = .62;
 
 let loading: Promise<HTMLCanvasElement | null> | undefined;
 
+export function raceVehiclePortrait(vehicle: number) {
+  const rows = Math.ceil(raceVehicles.length / sourceColumns);
+  const column = vehicle % sourceColumns;
+  const row = Math.floor(vehicle / sourceColumns);
+  return {
+    backgroundImage: `url("${vehicleSheet}")`,
+    backgroundSize: `${sourceColumns * 100}% ${rows * 100}%`,
+    backgroundPosition: `${column / (sourceColumns - 1) * 100}% ${row / (rows - 1) * 100}%`,
+  };
+}
+
 export function loadRaceSprites() {
   if (loading) return loading;
   loading = new Promise(resolve => {

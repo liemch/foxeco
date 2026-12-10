@@ -1,7 +1,6 @@
 const artWidth = 950;
 const artHeight = 535;
 const trackWidth = .084;
-export const trackHud = { x: .70, y: .625 };
 
 // The finish gate sits at the end of the lower straight.
 const anchors: [number, number][] = [

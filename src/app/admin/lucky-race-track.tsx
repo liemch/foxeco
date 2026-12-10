@@ -14,25 +14,30 @@ import {
   aimRaceCamera, cameraFrame, cameraPoint, crowdedRaceSize, followCamera, paintCameraMap, wholeCamera,
   type CameraAim, type RaceCameraMode,
 } from "./lucky-race-camera";
-import { cityCrosswalks, trackAt, trackHud } from "./lucky-race-course";
+import { cityCrosswalks, trackAt } from "./lucky-race-course";
 import { paintCrashStars, paintTrick, trickComment, type PositionedCar, type RacePoint } from "./lucky-race-effects";
 import { paintDriverLabels, type LabelArea, type LabelMotion } from "./lucky-race-labels";
-import { loadRaceSprites, spriteCell, spritePivot } from "./lucky-race-sprites";
+import { loadRaceSprites, raceVehiclePortrait, spriteCell, spritePivot } from "./lucky-race-sprites";
 import { crossingComment, paintCrossing, paintCrosswalks, paintRacingMarshal } from "./lucky-race-street";
 import styles from "./lucky-draw.module.css";
 
 const backdrop = "/illustrations/minigame/duong-dua-pho-cao-mo-rong.webp";
-const hudPosition = { left: trackHud.x * 100 + "%", top: trackHud.y * 100 + "%" };
 const colors = ["#ffd087", "#b8e7bb", "#9ccfff", "#ffab97", "#e6bcff", "#fae46f", "#a8e9df"];
 const startCalls: Record<RaceLight, string> = { red: "Chuẩn bị", yellow: "Sẵn sàng", green: "Xuất phát!" };
-const finishPieces = [...colors, ...colors].map((color, index, pieces) => {
-  const angle = index / pieces.length * Math.PI * 2;
-  const radius = index % 2 ? 95 : 160;
-  return { backgroundColor: color, "--finish-x": Math.cos(angle) * radius + "px",
-    "--finish-y": Math.sin(angle) * radius + "px" } as CSSProperties;
-});
+const fireworkBursts = [
+  { left: "24%", top: "37%", delay: 0, turn: 0 },
+  { left: "76%", top: "36%", delay: 140, turn: 12 },
+  { left: "50%", top: "24%", delay: 380, turn: 7 },
+].map(({ left, top, delay, turn }, burst) => ({
+  position: { left, top, color: colors[burst * 2], "--burst-delay": `${delay}ms` } as CSSProperties,
+  sparks: Array.from({ length: 18 }, (_, spark) => ({
+    color: colors[(spark + burst * 2) % colors.length],
+    "--spark-angle": `${spark * 20 + turn}deg`,
+    "--spark-radius": spark % 2 ? .7 : 1,
+  } as CSSProperties)),
+}));
 type Scene = { width: number; height: number };
-type Race = { startedAt: number; winner: number; durationMs: number };
+export type TrackRace = { startedAt: number; winner: number; durationMs: number; cars: RaceCar[] };
 type Lead = PositionedCar & { progress: number };
 type ActiveTrick = RaceTrick & { actor: RaceCar; target: RaceCar; missed: boolean };
 
@@ -107,7 +112,8 @@ function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement | nul
 }
 
 export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, onSound }: {
-  racers: Racer[]; race: Race | null; winner: { name: string; turn: number } | null;
+  racers: Racer[]; race: TrackRace | null;
+  winner: { name: string; turn: number; vehicle?: number; startedAt?: number } | null;
   preparing: boolean;
   cameraMode: RaceCameraMode;
   onSound: (kind: RaceSound) => void;
@@ -136,7 +142,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let sprite: HTMLCanvasElement | null = null;
     let active = true;
-    const cars = raceGrid(racers, race?.winner);
+    const cars = race?.cars ?? raceGrid(racers);
     const previous = previousCrossings.current;
     const crossings = !race ? [] : previous?.start === race.startedAt ? previous.cues
       : raceCrossings(cars, cityCrosswalks, race.durationMs, Math.random, previous?.cues);
@@ -345,6 +351,8 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
   const live = view?.start === race?.startedAt ? view : null;
   const seconds = live?.seconds ?? (race?.durationMs ?? 0) / 1000;
   const light = live ? live.light : race || preparing ? "red" : null;
+  const completedStart = race?.startedAt ?? winner?.startedAt;
+  const celebrating = completedStart !== undefined && view?.start === completedStart && view.seconds === 0;
   return <div className={styles.raceway}>
     <div className={styles.trackScene} data-crowded={racers.length >= crowdedRaceSize}>
       <div ref={cameraBackdrop} className={styles.cameraBackdrop}>
@@ -358,13 +366,19 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
         </div>
         <p>Toàn đường đua</p>
       </div>
-      {winner && !race && !preparing && view?.seconds === 0 && <div key={winner.turn} className={styles.finishConfetti} style={hudPosition} aria-hidden="true">
-        {finishPieces.map((style, index) => <i key={index} style={style} />)}
+      {celebrating && <div key={completedStart} className={styles.finishFireworks} aria-hidden="true">
+        {fireworkBursts.map(({ position, sparks }, burst) => <div key={burst} className={styles.fireworkBurst} style={position}>
+          {sparks.map((style, spark) => <i key={spark} style={style} />)}
+        </div>)}
       </div>}
-      {winner && !race && !preparing && <div ref={notice} className={styles.trackWinner} style={hudPosition} role="status">
-        <span><Trophy size={17} aria-hidden="true" /> Về nhất lượt {winner.turn}</span>
-        <strong>{winner.name}</strong>
-      </div>}
+      <div className={styles.winnerAnnouncement} role="status" aria-atomic="true">
+        {winner && !race && !preparing && <div ref={notice} className={styles.trackWinner} data-celebrating={celebrating}>
+          <span><Trophy size={17} aria-hidden="true" /> Về nhất lượt {winner.turn}</span>
+          {winner.vehicle !== undefined && <div role="img" aria-label={raceVehicles[winner.vehicle]}
+            className={styles.winnerVehicle} style={raceVehiclePortrait(winner.vehicle)} />}
+          <strong>{winner.name}</strong>
+        </div>}
+      </div>
       {light && <div ref={notice} className={styles.startSignal} data-light={light} role="status">
         <div className={styles.startLights} aria-hidden="true">
           <i className={styles.startRed} /><i className={styles.startYellow} /><i className={styles.startGreen} />

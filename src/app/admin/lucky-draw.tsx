@@ -5,13 +5,14 @@ import { Flag, Map as MapIcon, Maximize, Play, RotateCcw, Timer, Video, Volume2,
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { luckyDrawAction } from "@/app/actions";
 import type { LuckyDraw } from "@/lib/lucky-draw";
-import { luckyRacerImage, luckyRaceTiming, raceDuration, raceLaunch } from "@/lib/lucky-race";
+import { luckyRacerImage, luckyRaceTiming, raceDuration, raceGrid, raceLaunch } from "@/lib/lucky-race";
 import { enableRaceAudio, soundRaceEffect, soundRaceFinish, soundRaceStart, type RaceAudio, type RaceSound } from "./lucky-race-audio";
 import type { RaceCameraMode } from "./lucky-race-camera";
-import { LuckyRaceTrack } from "./lucky-race-track";
+import { LuckyRaceTrack, type TrackRace } from "./lucky-race-track";
 import styles from "./lucky-draw.module.css";
 
-type ActiveRace = { result: LuckyDraw; winner: number; startedAt: number; durationMs: number };
+type ActiveRace = TrackRace & { result: LuckyDraw };
+type WinningRide = { drawId: string; turn: number; vehicle: number; startedAt?: number };
 const durationKey = "foxeco-lucky-race-seconds";
 const cameraKey = "foxeco-lucky-race-camera";
 const durationPresets = [15, 30, 45, 60, 120];
@@ -22,6 +23,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   const [names, setNames] = useState("");
   const [pending, setPending] = useState(false);
   const [race, setRace] = useState<ActiveRace | null>(null);
+  const [winningRide, setWinningRide] = useState<WinningRide | null>(null);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [sound, setSound] = useState(true);
@@ -40,6 +42,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   const turn = draw?.winners.length ?? 0;
   const latest = draw?.winners.at(-1);
   const winnerName = latest === undefined ? null : draw?.names[latest];
+  const ride = winningRide?.drawId === draw?.id && winningRide?.turn === turn ? winningRide : null;
   const busy = pending || race !== null;
   const durationMs = raceDuration(seconds);
   const canRace = !busy && !editing && remaining.length > 0 && durationMs !== null;
@@ -173,13 +176,22 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
       }
       const result = response.draw;
       const winner = result.winners[turn];
-      if (result.winners.length !== turn + 1 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        if (result.winners.length === turn + 1) soundRaceFinish(audio.current);
+      if (result.winners.length !== turn + 1) {
+        setDraw(result);
+        return;
+      }
+      const cars = raceGrid(remaining, winner);
+      const winningCar = cars.find(car => car.index === winner);
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!winningCar || prefersReducedMotion) {
+        if (winningCar) setWinningRide({ drawId: result.id, turn: turn + 1, vehicle: winningCar.vehicle });
+        soundRaceFinish(audio.current);
         setDraw(result);
         return;
       }
       const startedAt = performance.now() + raceLaunch.readyMs;
-      const next = { result, winner, startedAt, durationMs };
+      const next = { result, winner, cars, startedAt, durationMs };
+      setWinningRide({ drawId: result.id, turn: turn + 1, vehicle: winningCar.vehicle, startedAt });
       soundRaceStart(audio.current, next);
       setRace(next);
     } catch {
@@ -245,7 +257,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
 
         <LuckyRaceTrack racers={remaining} race={race} preparing={pending && !editing} onSound={playEffect}
           cameraMode={camera}
-          winner={winnerName ? { name: winnerName, turn } : null} />
+          winner={winnerName ? { name: winnerName, turn, vehicle: ride?.vehicle, startedAt: ride?.startedAt } : null} />
 
         {expanded && <button type="button" className={styles.presentationExit} onClick={() => void leaveFullscreen()}>
           Thoát toàn màn hình
