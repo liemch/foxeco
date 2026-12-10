@@ -21,7 +21,7 @@ import { loadRaceSprites, spriteCell, spritePivot } from "./lucky-race-sprites";
 import { crossingComment, paintCrossing, paintCrosswalks, paintRacingMarshal } from "./lucky-race-street";
 import styles from "./lucky-draw.module.css";
 
-const backdrop = "/illustrations/minigame/duong-dua-pho-cao.webp";
+const backdrop = "/illustrations/minigame/duong-dua-pho-cao-mo-rong.webp";
 const hudPosition = { left: trackHud.x * 100 + "%", top: trackHud.y * 100 + "%" };
 const colors = ["#ffd087", "#b8e7bb", "#9ccfff", "#ffab97", "#e6bcff", "#fae46f", "#a8e9df"];
 const startCalls: Record<RaceLight, string> = { red: "Chuẩn bị", yellow: "Sẵn sàng", green: "Xuất phát!" };
@@ -106,10 +106,11 @@ function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement | nul
   }
 }
 
-export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, onSound }: {
+export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, presenting, onSound }: {
   racers: Racer[]; race: Race | null; winner: { name: string; turn: number } | null;
   preparing: boolean;
   cameraMode: RaceCameraMode;
+  presenting: boolean;
   onSound: (kind: RaceSound) => void;
 }) {
   const screen = useRef<HTMLCanvasElement>(null);
@@ -117,14 +118,14 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
   const mapPanel = useRef<HTMLDivElement>(null);
   const mapScreen = useRef<HTMLCanvasElement>(null);
   const notice = useRef<HTMLDivElement>(null);
-  const cameraPreference = useRef(cameraMode);
+  const cameraPreference = useRef({ cameraMode, presenting });
   const previousCrossings = useRef<{ start: number; cues: RaceCrossing[] } | null>(null);
   const [view, setView] = useState<{
     start: number; seconds: number; leaders: Pick<RaceCar, "index" | "name" | "vehicle">[];
     comment: string | null; light: RaceLight | null;
   } | null>(null);
 
-  useEffect(() => { cameraPreference.current = cameraMode; }, [cameraMode]);
+  useEffect(() => { cameraPreference.current = { cameraMode, presenting }; }, [cameraMode, presenting]);
 
   useEffect(() => {
     const canvas = screen.current;
@@ -219,9 +220,10 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
             if (leads.length > 3) leads.pop();
           }
         }
-        const isFollowing = race && cameraPreference.current === "leaders" && !reducedMotion.matches;
+        const viewing = cameraPreference.current;
+        const isFollowing = race && !viewing.presenting && viewing.cameraMode === "leaders" && !reducedMotion.matches;
         const aim = isFollowing ? aimRaceCamera(scene, leads.map(leader => leader.point)) : wholeCamera(scene);
-        camera = followCamera(scene, camera ?? wholeCamera(scene), aim, frameElapsed);
+        camera = viewing.presenting ? aim : followCamera(scene, camera ?? wholeCamera(scene), aim, frameElapsed);
         const crop = cameraFrame(scene, camera);
         const zoomed = crop.zoom > 1.05;
         const offsetX = -crop.left * crop.zoom;

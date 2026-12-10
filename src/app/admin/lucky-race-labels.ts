@@ -106,20 +106,20 @@ export function paintDriverLabels(
   const font = scene.width < 400 ? 9 : compact ? 10 : 12;
   const height = font + 5;
   ctx.font = "700 " + font + "px system-ui";
-  ctx.textAlign = "left";
+  ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const measure = (name: string, maxWidth: number) => {
     const key = font + "|" + maxWidth + "|" + name;
     const cached = cache.get(key);
     if (cached) return cached;
     const chars = Array.from(name);
-    const padding = maxWidth < 34 ? 4 : 13;
+    const textPadding = 6;
     let text = name;
-    while (chars.length > 1 && ctx.measureText(text).width + padding > maxWidth) {
+    while (chars.length > 1 && ctx.measureText(text).width + textPadding > maxWidth) {
       chars.pop();
       text = chars.join("") + "…";
     }
-    const tag = { text, width: Math.min(maxWidth, Math.ceil(ctx.measureText(text).width) + padding) };
+    const tag = { text, width: Math.min(maxWidth, Math.ceil(ctx.measureText(text).width) + textPadding) };
     cache.set(key, tag);
     return tag;
   };
@@ -146,14 +146,7 @@ export function paintDriverLabels(
     ctx.beginPath();
     ctx.roundRect(area.x, area.y, area.width, area.height, 4);
     ctx.fill();
-    const marked = area.width >= 34;
-    if (marked) {
-      ctx.fillStyle = colors[car.index % colors.length];
-      ctx.beginPath();
-      ctx.arc(area.x + 4, area.y + area.height / 2, 1.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
     ctx.fillStyle = "#fff4d5";
-    ctx.fillText(tag.text, area.x + (marked ? 8 : 2), area.y + area.height / 2 + .4, Math.max(1, area.width - (marked ? 10 : 4)));
+    ctx.fillText(tag.text, area.x + area.width / 2, area.y + area.height / 2 + .4, Math.max(1, area.width - 6));
   }
 }

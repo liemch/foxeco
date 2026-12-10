@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { Flag, Map as MapIcon, Maximize, Minimize, Play, RotateCcw, Timer, Video, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Flag, Map as MapIcon, Maximize, Play, RotateCcw, Timer, Video, Volume2, VolumeX } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { luckyDrawAction } from "@/app/actions";
 import type { LuckyDraw } from "@/lib/lucky-draw";
 import { luckyRacerImage, luckyRaceTiming, raceDuration, raceLaunch } from "@/lib/lucky-race";
@@ -14,7 +14,7 @@ import styles from "./lucky-draw.module.css";
 type ActiveRace = { result: LuckyDraw; winner: number; startedAt: number; durationMs: number };
 const durationKey = "foxeco-lucky-race-seconds";
 const cameraKey = "foxeco-lucky-race-camera";
-const durationPresets = [15, 30, 60, 120];
+const durationPresets = [15, 30, 45, 60, 120];
 
 export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }) {
   const [draw, setDraw] = useState(initialDraw);
@@ -28,6 +28,8 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   const [camera, setCamera] = useState<RaceCameraMode>("leaders");
   const [seconds, setSeconds] = useState(String(luckyRaceTiming.defaultSeconds));
   const stage = useRef<HTMLElement>(null);
+  const fullscreenButton = useRef<HTMLButtonElement>(null);
+  const lastTap = useRef<{ time: number; x: number; y: number } | null>(null);
   const audio = useRef<RaceAudio | null>(null);
   const playEffect = useCallback((kind: RaceSound) => soundRaceEffect(audio.current, kind), []);
 
@@ -40,6 +42,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   const winnerName = latest === undefined ? null : draw?.names[latest];
   const busy = pending || race !== null;
   const durationMs = raceDuration(seconds);
+  const canRace = !busy && !editing && remaining.length > 0 && durationMs !== null;
 
   useEffect(() => {
     try {
@@ -64,30 +67,50 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
     audio.current = null;
   }, []);
 
+  const leaveFullscreen = useCallback(async () => {
+    if (stage.current && document.fullscreenElement === stage.current) {
+      await document.exitFullscreen().catch(() => {});
+      if (document.fullscreenElement === stage.current) return;
+    }
+    setExpanded(false);
+  }, []);
+
   useEffect(() => {
     if (!expanded) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    stage.current?.focus({ preventScroll: true });
     function fullscreenChanged() {
       if (document.fullscreenElement !== stage.current) setExpanded(false);
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === "Escape") setExpanded(false);
+      if (event.key === "Escape") void leaveFullscreen();
     }
     document.addEventListener("fullscreenchange", fullscreenChanged);
     document.addEventListener("keydown", escape);
     return () => {
       document.removeEventListener("fullscreenchange", fullscreenChanged);
       document.removeEventListener("keydown", escape);
+      document.body.style.overflow = previousOverflow;
+      lastTap.current = null;
+      fullscreenButton.current?.focus({ preventScroll: true });
     };
-  }, [expanded]);
+  }, [expanded, leaveFullscreen]);
 
-  async function toggleFullscreen() {
-    if (expanded) {
-      if (document.fullscreenElement === stage.current) await document.exitFullscreen().catch(() => {});
-      setExpanded(false);
-      return;
-    }
+  function openFullscreen() {
     setExpanded(true);
-    await stage.current?.requestFullscreen?.().catch(() => {});
+    void stage.current?.requestFullscreen?.().catch(() => {});
+  }
+
+  function handleStageTap(event: PointerEvent<HTMLElement>) {
+    if (!expanded || !event.isPrimary || event.button !== 0 || (event.target instanceof Element && event.target.closest("button"))) return;
+    const tap = { time: event.timeStamp, x: event.clientX, y: event.clientY };
+    const previous = lastTap.current;
+    lastTap.current = tap;
+    if (previous && tap.time - previous.time < 350 && Math.hypot(tap.x - previous.x, tap.y - previous.y) < 30) {
+      lastTap.current = null;
+      void leaveFullscreen();
+    }
   }
 
   function toggleSound() {
@@ -177,7 +200,9 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
     </header>
 
     <div className={editing ? `${styles.layout} ${styles.withEditor}` : styles.layout}>
-      <section ref={stage} className={`${styles.stage} ${expanded ? styles.expanded : ""}`} aria-labelledby="lucky-track-heading">
+      <section ref={stage} className={`${styles.stage} ${expanded ? styles.expanded : ""}`}
+        aria-labelledby={expanded ? undefined : "lucky-track-heading"} aria-label={expanded ? "Đường đua toàn màn hình" : undefined}
+        tabIndex={-1} onPointerUp={handleStageTap}>
         <div className={styles.stageHead}>
           <div>
             <h3 id="lucky-track-heading">Đường đua</h3>
@@ -188,8 +213,8 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
               aria-pressed={sound} title={sound ? "Tắt âm thanh" : "Bật âm thanh"}>
               {sound ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
             </button>
-            <button type="button" className={styles.screenButton} onClick={toggleFullscreen} aria-label={expanded ? "Thoát toàn màn hình" : "Mở toàn màn hình"} title={expanded ? "Thoát toàn màn hình" : "Mở toàn màn hình"}>
-              {expanded ? <Minimize size={20} aria-hidden="true" /> : <Maximize size={20} aria-hidden="true" />}
+            <button ref={fullscreenButton} type="button" className={styles.screenButton} onClick={openFullscreen} aria-label="Mở toàn màn hình" title="Mở toàn màn hình">
+              <Maximize size={20} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -216,23 +241,27 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
             </button>
           </div>
         </div>
-        {durationMs === null && <p id="lucky-duration-error" className={styles.error}>Nhập từ {luckyRaceTiming.minSeconds} đến {luckyRaceTiming.maxSeconds} giây để bắt đầu.</p>}
+        {durationMs === null && <p id="lucky-duration-error" className={`${styles.error} ${styles.stageError}`}>Nhập từ {luckyRaceTiming.minSeconds} đến {luckyRaceTiming.maxSeconds} giây để bắt đầu.</p>}
 
-        <LuckyRaceTrack racers={remaining} race={race} preparing={pending && !editing} onSound={playEffect} cameraMode={camera}
+        <LuckyRaceTrack racers={remaining} race={race} preparing={pending && !editing} onSound={playEffect}
+          cameraMode={camera} presenting={expanded}
           winner={winnerName ? { name: winnerName, turn } : null} />
 
+        {expanded && <button type="button" className={styles.presentationExit} onClick={() => void leaveFullscreen()}>
+          Thoát toàn màn hình
+        </button>}
         <div className={styles.stageFooter}>
           <div aria-live="polite" className={styles.result}>
             {race ? <p>Đang đua lượt {turn + 1}…</p>
               : winnerName ? <p>{remaining.length ? "Sẵn sàng quay tiếp." : "Tất cả tay đua đã được gọi tên."}</p>
                 : <p>{draw ? "Sẵn sàng xuất phát." : "Chưa có danh sách."}</p>}
           </div>
-          <button className={styles.raceButton} type="button" onClick={startRace} disabled={busy || editing || !remaining.length || durationMs === null}>
+          {(!expanded || canRace) && <button className={styles.raceButton} type="button" onClick={startRace} disabled={!canRace}>
             <Play size={18} aria-hidden="true" />
             {race ? "Đang đua" : pending && !editing ? "Đang chuẩn bị…" : turn ? "Quay tiếp" : "Bắt đầu đua"}
-          </button>
+          </button>}
         </div>
-        {error && !editing && <p className={styles.error} role="alert">{error}</p>}
+        {error && !editing && <p className={`${styles.error} ${styles.stageError}`} role="alert">{error}</p>}
       </section>
 
       <aside className={styles.sidebar} aria-label="Điều khiển Lucky Draw">

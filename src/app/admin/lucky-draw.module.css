@@ -62,39 +62,65 @@
   box-shadow: 0 15px 38px #19362023;
 }
 
-.expanded,
-.stage:fullscreen {
+.stage.expanded {
   position: fixed;
   z-index: 30;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(5px, 1vh, 10px);
-  padding: clamp(5px, 1vw, 16px);
+  display: grid;
+  place-items: center;
+  gap: 0;
+  padding: 0;
+  border: 0;
   border-radius: 0;
-  overflow: auto;
+  outline: none;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+  background: #101a1b;
 }
 
-:is(.expanded, .stage:fullscreen) > :not(.raceway) {
-  flex: none;
+.expanded :is(.stageHead, .raceSettings, .result, .raceStrip, .trackCaption) {
+  display: none;
 }
 
-:is(.expanded, .stage:fullscreen) .stageHead h3 {
-  font-size: clamp(19px, 2.5vw, 28px);
-  line-height: 1.08;
-}
-
-:is(.expanded, .stage:fullscreen) .stageHead p {
-  margin-top: 1px;
-  font-size: 14px;
-}
-
-:is(.expanded, .stage:fullscreen) .raceSettings {
-  padding-block: 4px;
-}
-
-:is(.expanded, .stage:fullscreen) .stageFooter {
+.expanded .stageFooter {
+  position: absolute;
+  z-index: 3;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
   min-height: 0;
+}
+
+.expanded .stageError {
+  position: absolute;
+  z-index: 3;
+  top: max(12px, env(safe-area-inset-top));
+  max-width: calc(100% - 24px);
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #172323eb;
+  text-align: center;
+}
+
+.presentationExit {
+  position: absolute;
+  z-index: 4;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.presentationExit:focus-visible {
+  width: auto;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  clip-path: none;
+  background: #172323;
 }
 
 .stageHead, .stageFooter, .panelHead {
@@ -267,19 +293,17 @@
   content: "";
 }
 
-:is(.expanded, .stage:fullscreen) .raceway {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  flex: 1;
-  width: 100%;
-  min-height: 100px;
-  max-height: calc(62dvw + 43px);
+.expanded .raceway {
+  width: min(100%, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-:is(.expanded, .stage:fullscreen) .trackScene {
-  min-width: 0;
+.expanded .raceway .trackScene {
   min-height: 0;
-  aspect-ratio: auto;
+  height: 100%;
 }
 
 .cameraBackdrop {
