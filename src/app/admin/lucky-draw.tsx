@@ -5,7 +5,7 @@ import { Flag, Map as MapIcon, Maximize, Minimize, Play, RotateCcw, Timer, Video
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { luckyDrawAction } from "@/app/actions";
 import type { LuckyDraw } from "@/lib/lucky-draw";
-import { luckyRacerImage, luckyRaceTiming, raceDuration, type RaceImpactKind } from "@/lib/lucky-race";
+import { luckyRacerImage, luckyRaceTiming, raceDuration, raceLaunch, type RaceImpactKind } from "@/lib/lucky-race";
 import { enableRaceAudio, soundRaceFinish, soundRaceImpact, soundRaceStart, type RaceAudio } from "./lucky-race-audio";
 import type { RaceCameraMode } from "./lucky-race-camera";
 import { LuckyRaceTrack } from "./lucky-race-track";
@@ -25,7 +25,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [sound, setSound] = useState(true);
-  const [camera, setCamera] = useState<RaceCameraMode>("action");
+  const [camera, setCamera] = useState<RaceCameraMode>("leaders");
   const [seconds, setSeconds] = useState(String(luckyRaceTiming.defaultSeconds));
   const stage = useRef<HTMLElement>(null);
   const audio = useRef<RaceAudio | null>(null);
@@ -154,8 +154,9 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
         setDraw(result);
         return;
       }
+      const startedAt = performance.now() + raceLaunch.readyMs;
       soundRaceStart(audio.current, durationMs / 1000);
-      setRace({ result, winner, startedAt: performance.now(), durationMs });
+      setRace({ result, winner, startedAt, durationMs });
     } catch {
       setError("Kết nối bị gián đoạn. Bấm quay lại để lấy kết quả của lượt này.");
     } finally {
@@ -205,8 +206,8 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
               aria-pressed={durationMs === preset * 1000} onClick={() => changeDuration(String(preset))}>{preset} giây</button>)}
           </div>
           <div className={styles.cameraControls} role="group" aria-label="Góc máy">
-            <button type="button" aria-pressed={camera === "action"} onClick={() => changeCamera("action")}>
-              <Video size={16} aria-hidden="true" /> Theo diễn biến
+            <button type="button" aria-pressed={camera === "leaders"} onClick={() => changeCamera("leaders")}>
+              <Video size={16} aria-hidden="true" /> Bám tốp đầu
             </button>
             <button type="button" aria-pressed={camera === "whole"} onClick={() => changeCamera("whole")}>
               <MapIcon size={16} aria-hidden="true" /> Toàn sân
@@ -215,7 +216,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
         </div>
         {durationMs === null && <p id="lucky-duration-error" className={styles.error}>Nhập từ {luckyRaceTiming.minSeconds} đến {luckyRaceTiming.maxSeconds} giây để bắt đầu.</p>}
 
-        <LuckyRaceTrack racers={remaining} race={race} onImpact={playImpact} cameraMode={camera}
+        <LuckyRaceTrack racers={remaining} race={race} preparing={pending && !editing} onImpact={playImpact} cameraMode={camera}
           winner={winnerName ? { name: winnerName, turn } : null} />
 
         <div className={styles.stageFooter}>
@@ -235,7 +236,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
       <aside className={styles.sidebar} aria-label="Điều khiển Lucky Draw">
         {editing ? <form className={styles.panel} onSubmit={setup}>
           <h3>Danh sách tham gia</h3>
-          <label htmlFor="lucky-names">Mỗi người một dòng</label>
+          <label htmlFor="lucky-names">Tên hoặc email FPT, mỗi người một dòng</label>
           <textarea id="lucky-names" value={names} onChange={event => setNames(event.target.value)} rows={9}
             placeholder={"Nguyễn Minh Anh\nTrần Khánh Linh\nLê Hoàng Nam"} required disabled={busy} />
           {error && <p className={styles.error} role="alert">{error}</p>}

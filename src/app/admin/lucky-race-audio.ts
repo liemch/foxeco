@@ -1,4 +1,4 @@
-import type { RaceImpactKind } from "@/lib/lucky-race";
+import { raceLaunch, type RaceImpactKind } from "@/lib/lucky-race";
 
 export type RaceAudio = { context: AudioContext; volume: GainNode };
 
@@ -40,9 +40,10 @@ function playNotes(audio: RaceAudio, notes: [number, number, number][]) {
 
 export function soundRaceStart(audio: RaceAudio | null, seconds: number) {
   if (!audio) return;
-  playNotes(audio, [[0, 392, .12], [.14, 523, .12], [.28, 784, .24]]);
+  const release = raceLaunch.readyMs / 1000;
+  playNotes(audio, [[0, 262, .18], [release - raceLaunch.yellowMs / 1000, 392, .18], [release, 784, .30]]);
   const { context, volume } = audio;
-  const playAt = context.currentTime + .25;
+  const playAt = context.currentTime + release;
   const engine = context.createOscillator();
   const envelope = context.createGain();
   const filter = context.createBiquadFilter();

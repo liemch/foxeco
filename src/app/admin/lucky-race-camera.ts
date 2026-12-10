@@ -2,48 +2,30 @@ import type { PositionedCar } from "./lucky-race-effects";
 
 type Point = { x: number; y: number };
 type Scene = { width: number; height: number };
-export type RaceCameraMode = "action" | "whole";
-export type CameraShot = "whole" | "leaders" | "event" | "finish";
-export type CameraAim = Point & { zoom: number; shot: CameraShot };
+export type RaceCameraMode = "leaders" | "whole";
+export type CameraAim = Point & { zoom: number };
 export type CameraFrame = { left: number; top: number; zoom: number };
 export const crowdedRaceSize = 40;
-
-export const cameraNames: Record<CameraShot, string> = {
-  whole: "Toàn sân", leaders: "Bám tốp đầu", event: "Cận cảnh", finish: "Vạch đích",
-};
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
 export function wholeCamera(scene: Scene): CameraAim {
-  return { x: scene.width / 2, y: scene.height / 2, zoom: 1, shot: "whole" };
+  return { x: scene.width / 2, y: scene.height / 2, zoom: 1 };
 }
 
-function frameSubjects(scene: Scene, points: Point[], shot: CameraShot, desiredZoom: number): CameraAim {
-  const left = Math.min(...points.map(point => point.x));
-  const right = Math.max(...points.map(point => point.x));
-  const top = Math.min(...points.map(point => point.y));
-  const bottom = Math.max(...points.map(point => point.y));
-  const zoom = Math.max(1, Math.min(desiredZoom,
-    scene.width / (right - left + Math.max(60, scene.width * .20)),
-    scene.height / (bottom - top + Math.max(46, scene.height * .24))));
-  return { x: (left + right) / 2, y: (top + bottom) / 2 - scene.height * .035, zoom, shot };
-}
-
-export function aimRaceCamera(scene: Scene, elapsed: number, duration: number, leaders: Point[], finish: Point,
-  action: Point[], entrants = 0) {
+export function aimRaceCamera(scene: Scene, leaders: Point[]): CameraAim {
   const first = leaders[0];
-  const opening = entrants >= crowdedRaceSize ? Math.min(1350, duration * .17) : Math.min(850, duration * .11);
-  if (!first || elapsed < opening) return wholeCamera(scene);
-  if (action.length && duration - elapsed > Math.min(1800, duration * .09)) {
-    return frameSubjects(scene, action, "event", 2.65);
-  }
-  if (duration - elapsed <= Math.min(4600, duration * .17)) {
-    return frameSubjects(scene, [first, finish], "finish", 2.7);
-  }
-  if (elapsed >= 17_000 && elapsed % 17_000 < 2000) return wholeCamera(scene);
+  if (!first) return wholeCamera(scene);
   const pack = leaders.filter(point =>
     Math.abs(point.x - first.x) < scene.width * .16 && Math.abs(point.y - first.y) < scene.height * .19);
-  return frameSubjects(scene, pack, "leaders", 2.1);
+  const left = Math.min(...pack.map(point => point.x));
+  const right = Math.max(...pack.map(point => point.x));
+  const top = Math.min(...pack.map(point => point.y));
+  const bottom = Math.max(...pack.map(point => point.y));
+  const zoom = Math.max(1, Math.min(2.1,
+    scene.width / (right - left + Math.max(60, scene.width * .20)),
+    scene.height / (bottom - top + Math.max(46, scene.height * .24))));
+  return { x: (left + right) / 2, y: (top + bottom) / 2 - scene.height * .035, zoom };
 }
 
 export function cameraLabelLimit(entrants: number, width: number, zoomed: boolean) {
@@ -55,13 +37,12 @@ export function cameraLabelLimit(entrants: number, width: number, zoomed: boolea
 export function followCamera(scene: Scene, current: CameraAim, target: CameraAim, elapsed: number): CameraAim {
   const travel = Math.hypot((current.x - target.x) / scene.width, (current.y - target.y) / scene.height);
   const aimZoom = travel > .24 ? Math.min(target.zoom, 1.58) : target.zoom;
-  const pan = 1 - Math.exp(-elapsed / (target.shot === "event" ? 122 : 168));
+  const pan = 1 - Math.exp(-elapsed / 168);
   const zoom = 1 - Math.exp(-elapsed / 200);
   return {
     x: current.x + (target.x - current.x) * pan,
     y: current.y + (target.y - current.y) * pan,
     zoom: current.zoom + (aimZoom - current.zoom) * zoom,
-    shot: target.shot,
   };
 }
 

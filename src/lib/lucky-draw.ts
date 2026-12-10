@@ -16,9 +16,12 @@ function readNames(input: unknown) {
   const names: string[] = [];
   const used = new Set<string>();
   for (const [index, line] of input.split(/\r\n?|\n/).entries()) {
-    const name = line.trim().normalize("NFC").replace(/[ \t]+/g, " ");
-    if (!name) continue;
-    if (Array.from(name).length > 120 || /[\p{Cc}\p{Cf}]/u.test(name)) {
+    const text = line.trim().normalize("NFC");
+    const quoted = (text.startsWith('"') && text.endsWith('"')) || (text.startsWith("“") && text.endsWith("”"));
+    const entry = quoted ? text.slice(1, -1).trim() : text;
+    if (!entry) continue;
+    const name = entry.replace(/@fpt\.com$/i, "").trimEnd().replace(/[ \t]+/g, " ");
+    if (!name || Array.from(name).length > 120 || /[\p{Cc}\p{Cf}]/u.test(name)) {
       throw new UserError(`Kiểm tra tên ở dòng ${index + 1}. Mỗi tên tối đa 120 ký tự.`);
     }
     const key = name.toLocaleLowerCase("vi");

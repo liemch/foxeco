@@ -1,4 +1,4 @@
-import { isCrossingCrash, type CrossingCharacter, type RaceCrossing } from "@/lib/lucky-race";
+import { isCrossingCrash, raceLaunch, type CrossingCharacter, type RaceCrossing, type RaceLight } from "@/lib/lucky-race";
 import { cityCrosswalks, trackAt } from "./lucky-race-course";
 import type { RacePoint } from "./lucky-race-effects";
 
@@ -47,6 +47,56 @@ function oval(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h:
   ctx.ellipse(x, y, w, h, 0, 0, 2 * Math.PI);
   ctx.fill();
   if (stroke) ctx.stroke();
+}
+
+export function paintRacingMarshal(ctx: CanvasRenderingContext2D, scene: Scene, light: RaceLight, sinceStart: number) {
+  const marker = trackAt(scene, .002, 1.80);
+  const size = Math.min(1.8, Math.max(.72, scene.height / 410));
+  const wave = light === "green" ? -.84 + 1.78 * (1 - Math.cos(sinceStart / raceLaunch.greenMs * Math.PI * 4)) / 2
+    : light === "yellow" ? 1.12 - 1.96 * (sinceStart + raceLaunch.yellowMs) / raceLaunch.yellowMs : 1.12;
+  ctx.save();
+  ctx.translate(marker.x, marker.y);
+  ctx.scale(size, size);
+  ctx.strokeStyle = "#283448";
+  ctx.lineCap = "round";
+  oval(ctx, 0, 2, 11, 4, "#19232f60");
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-3, -10);
+  ctx.lineTo(-5, 0);
+  ctx.moveTo(3, -10);
+  ctx.lineTo(5, 0);
+  ctx.stroke();
+  ctx.lineWidth = 1.5;
+  oval(ctx, 0, -15, 7.5, 8.5, "#ef873d", true);
+  ctx.fillStyle = "#ffe5a7";
+  ctx.fillRect(-6, -16, 12, 3);
+  oval(ctx, 0, -25, 6.5, 6.4, "#ffc69b", true);
+  oval(ctx, -1, -29, 7, 3.4, "#2e4c66", true);
+  oval(ctx, -4, -25, 1.1, 1.1, "#283448");
+  ctx.translate(5, -17);
+  ctx.rotate(wave);
+  ctx.strokeStyle = "#e79b71";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, 1);
+  ctx.lineTo(2, -10);
+  ctx.stroke();
+  ctx.strokeStyle = "#47382f";
+  ctx.lineWidth = 2.3;
+  ctx.beginPath();
+  ctx.moveTo(2, -7);
+  ctx.lineTo(2, -32);
+  ctx.stroke();
+  const cell = 6;
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 4; col++) {
+      ctx.fillStyle = (row + col) % 2 ? "#172938" : "#fff8dd";
+      ctx.fillRect(3 + col * cell, -32 + row * cell, cell, cell);
+    }
+  }
+  ctx.strokeRect(3, -32, 24, 18);
+  ctx.restore();
 }
 
 export function paintCrossing(

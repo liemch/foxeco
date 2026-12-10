@@ -397,6 +397,54 @@
   .finishConfetti { display: none; }
 }
 
+.startSignal {
+  position: absolute;
+  z-index: 2;
+  inset: clamp(8px, 2cqw, 22px) 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: 95%;
+  margin-inline: auto;
+  padding: 7px clamp(10px, 1.4cqw, 20px) 5px;
+  border: 1px solid #dab77c;
+  border-radius: 12px;
+  background: linear-gradient(165deg, #2d3540, #151d27);
+  color: #fff1ce;
+  box-shadow: 0 6px 18px #101a22b3, inset 0 1px #ffffff21;
+  font-size: clamp(12px, 1.5cqw, 18px);
+  font-weight: 780;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.startLights {
+  display: flex;
+  gap: clamp(7px, 1.1cqw, 15px);
+}
+
+.startLights i {
+  display: block;
+  width: clamp(20px, 3.2cqw, 38px);
+  aspect-ratio: 1;
+  border: 2px solid #111823;
+  border-radius: 50%;
+  background: var(--lamp-off);
+  box-shadow: inset 0 2px 6px #12171eca;
+}
+
+.startRed { --lamp-off: #563031; --lamp-on: #ff5b58; }
+.startYellow { --lamp-off: #5c5030; --lamp-on: #ffd762; }
+.startGreen { --lamp-off: #294e3b; --lamp-on: #68ed86; }
+
+.startSignal[data-light="red"] .startRed,
+.startSignal[data-light="yellow"] .startYellow,
+.startSignal[data-light="green"] .startGreen {
+  background: radial-gradient(circle at 37% 30%, #fffbd1, var(--lamp-on) 51%);
+  box-shadow: 0 0 13px var(--lamp-on);
+}
+
 .trickCall {
   position: absolute;
   z-index: 2;

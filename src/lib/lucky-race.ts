@@ -1,6 +1,15 @@
 export const luckyRacerImage = "/illustrations/minigame/cao-dua-xe.webp";
 export const luckyRaceTiming = { defaultSeconds: 30, minSeconds: 5, maxSeconds: 300 } as const;
+export const raceLaunch = { readyMs: 3000, yellowMs: 1300, greenMs: 950 } as const;
 export const raceVehicles = ["Xe đạp", "Xích lô", "Ba gác", "SH", "Wave", "Mô tô", "Vespa"] as const;
+
+export type RaceLight = "red" | "yellow" | "green";
+
+export function raceFrameTime(sinceStart: number): { elapsed: number; light: RaceLight | null } {
+  if (sinceStart < -raceLaunch.yellowMs) return { elapsed: 0, light: "red" };
+  if (sinceStart < 0) return { elapsed: 0, light: "yellow" };
+  return { elapsed: sinceStart, light: sinceStart < raceLaunch.greenMs ? "green" : null };
+}
 
 export function raceDuration(value: string) {
   const seconds = Number(value);

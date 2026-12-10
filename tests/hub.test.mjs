@@ -758,8 +758,10 @@ test("Lucky Draw persists one distinct winner per race and protects against stal
   const revision = draw => ({ id: draw.id, turn: draw.winners.length });
   assert.equal(await getLuckyDraw(demoAdminId), null);
   await assert.rejects(saveLuckyDraw(demoAdminId, "An\n AN ", null), /bị trùng/);
-  const start = await saveLuckyDraw(demoAdminId, "An\r\n\r\nBình\nChâu", null);
-  assert.deepEqual(start.names, ["An", "Bình", "Châu"]);
+  await assert.rejects(saveLuckyDraw(demoAdminId, '"NgocDN3@fpt.com"\nNGOCDN3', null), /bị trùng/);
+  await assert.rejects(saveLuckyDraw(demoAdminId, '"@FPT.COM"', null), /dòng 1/);
+  const start = await saveLuckyDraw(demoAdminId, '"An@fpt.com"\r\n\r\n“ Bình@FPT.COM ”\n"Chau@example.test"', null);
+  assert.deepEqual(start.names, ["An", "Bình", "Chau@example.test"]);
   assert.deepEqual(await getLuckyDraw(demoAdminId), start);
   assert.equal(await getLuckyDraw(other), null);
   await assert.rejects(pickLuckyWinner(other, revision(start)), /đã thay đổi/);
@@ -854,20 +856,17 @@ test("The Lucky Draw circuit keeps lap distance even through turns and scales al
   assert.ok(Math.max(...steps) / Math.min(...steps) < 1.03);
 });
 
-test("Lucky Draw camera follows the pack, frames events and the finish, and keeps the crop inside the map", async () => {
+test("Lucky Draw camera stays with the front pack and keeps the crop inside the map", async () => {
   const { aimRaceCamera, cameraFrame, cameraLabelLimit, cameraPoint, followCamera, paintCameraMap, wholeCamera } =
     await import("../src/app/admin/lucky-race-camera.ts");
   for (const scene of [{ width: 360, height: 203 }, { width: 1460, height: 821 }, { width: 1900, height: 835 }]) {
     const lead = { x: scene.width * .84, y: scene.height * .34 };
     const rival = { x: scene.width * .88, y: scene.height * .43 };
-    const finish = { x: scene.width * .65, y: scene.height * .76 };
-    assert.deepEqual(aimRaceCamera(scene, 200, 30_000, [lead], finish, []), wholeCamera(scene));
-    assert.equal(aimRaceCamera(scene, 9000, 30_000, [lead, rival], finish, []).shot, "leaders");
-    assert.equal(aimRaceCamera(scene, 1000, 30_000, [lead, rival], finish, [], 70).shot, "whole");
-    const focus = aimRaceCamera(scene, 17_500, 30_000, [lead], finish, [lead, rival]);
-    assert.equal(focus.shot, "event");
-    assert.equal(aimRaceCamera(scene, 17_500, 30_000, [lead], finish, []).shot, "whole");
-    assert.equal(aimRaceCamera(scene, 28_000, 30_000, [rival], finish, []).shot, "finish");
+    const distantRacer = { x: scene.width * .12, y: scene.height * .76 };
+    assert.deepEqual(aimRaceCamera(scene, []), wholeCamera(scene));
+    const focus = aimRaceCamera(scene, [lead, rival]);
+    assert.deepEqual(aimRaceCamera(scene, [lead, rival, distantRacer]), focus);
+    assert.equal(aimRaceCamera(scene, [distantRacer, rival]).x, distantRacer.x);
     let camera = wholeCamera(scene);
     for (let i = 0; i < 60; i++) {
       camera = followCamera(scene, camera, focus, 17);
@@ -896,6 +895,24 @@ test("Lucky Draw camera follows the pack, frames events and the finish, and keep
   const pack = Array.from({ length: 70 }, (_, index) => ({ car: { index }, point: { x: index * 10, y: 175 } }));
   paintCameraMap(map, { width: 1200, height: 650 }, pack, { left: 0, top: 0, zoom: 2 }, [0, 1], ["#fff"]);
   assert.equal(markers.filter(marker => marker.width === 2.8).length, 70);
+});
+
+test("Lucky Draw holds the grid on red and yellow and starts the full race when the light turns green", async () => {
+  const { raceFrameTime, raceGrid, raceLaunch, raceProgress } = await import("../src/lib/lucky-race.ts");
+  const entrants = Array.from({ length: 70 }, (_, index) => ({ name: "Tay đua " + index, index }));
+  const cars = raceGrid(entrants, 29, () => .5);
+  const duration = 5000;
+  const positionAt = offset => cars.map(car =>
+    raceProgress(car, raceFrameTime(offset).elapsed, duration, undefined, car.index === 29));
+  assert.deepEqual(raceFrameTime(-raceLaunch.readyMs), { light: "red", elapsed: 0 });
+  assert.deepEqual(raceFrameTime(-raceLaunch.yellowMs), { light: "yellow", elapsed: 0 });
+  assert.deepEqual(raceFrameTime(0), { light: "green", elapsed: 0 });
+  assert.equal(raceFrameTime(raceLaunch.greenMs - 1).light, "green");
+  assert.deepEqual(raceFrameTime(raceLaunch.greenMs), { light: null, elapsed: raceLaunch.greenMs });
+  assert.deepEqual(positionAt(-raceLaunch.readyMs), positionAt(-1));
+  const grid = positionAt(0);
+  assert.ok(positionAt(250).every((progress, index) => progress > grid[index]));
+  assert.deepEqual(positionAt(duration).flatMap((progress, index) => progress === 1 ? [index] : []), [29]);
 });
 
 test("Lucky Draw varies stunt timing, type and racers while leaving time to sprint", async () => {
