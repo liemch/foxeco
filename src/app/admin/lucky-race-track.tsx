@@ -106,11 +106,10 @@ function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement | nul
   }
 }
 
-export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, presenting, onSound }: {
+export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, onSound }: {
   racers: Racer[]; race: Race | null; winner: { name: string; turn: number } | null;
   preparing: boolean;
   cameraMode: RaceCameraMode;
-  presenting: boolean;
   onSound: (kind: RaceSound) => void;
 }) {
   const screen = useRef<HTMLCanvasElement>(null);
@@ -118,14 +117,14 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, pr
   const mapPanel = useRef<HTMLDivElement>(null);
   const mapScreen = useRef<HTMLCanvasElement>(null);
   const notice = useRef<HTMLDivElement>(null);
-  const cameraPreference = useRef({ cameraMode, presenting });
+  const cameraPreference = useRef(cameraMode);
   const previousCrossings = useRef<{ start: number; cues: RaceCrossing[] } | null>(null);
   const [view, setView] = useState<{
     start: number; seconds: number; leaders: Pick<RaceCar, "index" | "name" | "vehicle">[];
     comment: string | null; light: RaceLight | null;
   } | null>(null);
 
-  useEffect(() => { cameraPreference.current = { cameraMode, presenting }; }, [cameraMode, presenting]);
+  useEffect(() => { cameraPreference.current = cameraMode; }, [cameraMode]);
 
   useEffect(() => {
     const canvas = screen.current;
@@ -220,10 +219,9 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, pr
             if (leads.length > 3) leads.pop();
           }
         }
-        const viewing = cameraPreference.current;
-        const isFollowing = race && !viewing.presenting && viewing.cameraMode === "leaders" && !reducedMotion.matches;
+        const isFollowing = race && cameraPreference.current === "leaders" && !reducedMotion.matches;
         const aim = isFollowing ? aimRaceCamera(scene, leads.map(leader => leader.point)) : wholeCamera(scene);
-        camera = viewing.presenting ? aim : followCamera(scene, camera ?? wholeCamera(scene), aim, frameElapsed);
+        camera = followCamera(scene, camera ?? wholeCamera(scene), aim, frameElapsed);
         const crop = cameraFrame(scene, camera);
         const zoomed = crop.zoom > 1.05;
         const offsetX = -crop.left * crop.zoom;

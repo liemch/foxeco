@@ -871,6 +871,12 @@ test("The Lucky Draw circuit keeps lap distance even through turns and scales al
     }
   }
   assert.ok(Math.max(...steps) / Math.min(...steps) < 1.03);
+
+  const finishStartStep = 335;
+  const finishStart = trackAt(artwork, finishStartStep / steps.length, 0);
+  const distanceToGate = Math.hypot(previous.x - finishStart.x, previous.y - finishStart.y);
+  const sprintDistance = steps.slice(finishStartStep).reduce((total, step) => total + step, 0);
+  assert.ok(distanceToGate >= sprintDistance * .98, "The last stretch of the lap stays nearly straight");
 });
 
 test("Lucky Draw camera stays with the front pack and keeps the crop inside the map", async () => {

@@ -244,7 +244,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
         {durationMs === null && <p id="lucky-duration-error" className={`${styles.error} ${styles.stageError}`}>Nhập từ {luckyRaceTiming.minSeconds} đến {luckyRaceTiming.maxSeconds} giây để bắt đầu.</p>}
 
         <LuckyRaceTrack racers={remaining} race={race} preparing={pending && !editing} onSound={playEffect}
-          cameraMode={camera} presenting={expanded}
+          cameraMode={camera}
           winner={winnerName ? { name: winnerName, turn } : null} />
 
         {expanded && <button type="button" className={styles.presentationExit} onClick={() => void leaveFullscreen()}>
