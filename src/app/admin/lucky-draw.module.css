@@ -588,6 +588,29 @@
   min-width: 0;
 }
 
+.entrantList {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.entrantList summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.entrantList ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 4px 12px;
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
 .panel {
   display: grid;
   gap: 12px;
@@ -668,4 +691,8 @@
   .withEditor { display: flex; flex-direction: column-reverse; }
   .stage, .sidebar { width: 100%; }
   .cameraControls { margin-inline-start: 0; }
+}
+
+@media (max-width: 420px) {
+  .trackScene[data-crowded="true"] { min-height: 190px; }
 }

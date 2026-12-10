@@ -2,8 +2,6 @@ import { isRaceProjectile, trickContact, type RaceCar, type RaceTrickKind } from
 
 export type RacePoint = { x: number; y: number; vx: number; vy: number };
 export type PositionedCar = { car: RaceCar; point: RacePoint; size?: number };
-type Bounds = { width: number; height: number };
-type Label = { text: string; width: number };
 
 const trickCalls: Record<RaceTrickKind, (actor: string, target: string) => string> = {
   kick: (actor, target) => actor + " tung cú đạp, " + target + " loạng choạng!",
@@ -196,77 +194,5 @@ export function paintCrashStars(ctx: CanvasRenderingContext2D, target: RacePoint
       ctx.stroke();
     }
     ctx.restore();
-  }
-}
-
-type Rect = { x: number; y: number; width: number; height: number };
-const labelHeight = 17;
-
-function overlaps(a: Rect, b: Rect) {
-  return a.x < b.x + b.width + 2 && a.x + a.width + 2 > b.x
-    && a.y < b.y + b.height + 2 && a.y + a.height + 2 > b.y;
-}
-
-export function paintDriverLabels(
-  ctx: CanvasRenderingContext2D, scene: Bounds, drivers: PositionedCar[], size: number,
-  priority: number[], elapsed: number, cache: Map<string, Label>, colors: string[], reserved: Rect[] = [], maxLabels?: number,
-) {
-  if (!drivers.length) return;
-  const font = scene.width < 460 ? 10 : 12;
-  ctx.font = "700 " + font + "px system-ui";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  const limit = Math.min(drivers.length, maxLabels ?? Math.max(16, Math.floor(scene.width / 9)));
-  const step = drivers.length > limit ? limit : Math.max(1, Math.floor(limit / 3));
-  const first = Math.floor(elapsed / 2200) * step % drivers.length;
-  const occupied = [...reserved];
-  const featured = new Set(priority);
-  const candidates = [
-    ...Array.from(featured, index => drivers.find(driver => driver.car.index === index)).filter(driver => driver !== undefined),
-    ...Array.from({ length: limit }, (_, offset) => drivers[(first + offset) % drivers.length])
-      .filter(driver => !featured.has(driver.car.index)),
-  ];
-  let labels = 0;
-  for (const { car, point, size: driverSize = size } of candidates) {
-    let label = cache.get(car.name);
-    if (!label) {
-      const max = Math.max(46, Math.min(136, scene.width * .21));
-      const name = Array.from(car.name);
-      const chars = name.slice(0, 35);
-      let text = chars.length < name.length ? chars.join("") + "…" : car.name;
-      while (chars.length > 1 && ctx.measureText(text).width > max) {
-        chars.pop();
-        text = chars.join("") + "…";
-      }
-      label = { text, width: Math.ceil(ctx.measureText(text).width) + 16 };
-      cache.set(car.name, label);
-    }
-    const left = (x: number) => Math.max(3, Math.min(scene.width - label.width - 3, x - label.width / 2));
-    const centerY = point.y - driverSize * .51 - labelHeight - 2;
-    const slots = [[point.x, centerY], [point.x, centerY - 20], [point.x - label.width * .6, centerY],
-      [point.x + label.width * .6, centerY], [point.x, point.y + driverSize * .25 + 4]];
-    const box = slots.map(([x, y]) => ({ x: left(x), y, width: label.width, height: labelHeight }))
-      .find(rect => rect.y >= 2 && rect.y + rect.height <= scene.height - 2 && !occupied.some(existing => overlaps(rect, existing)));
-    if (!box) continue;
-    occupied.push(box);
-    ctx.fillStyle = featured.has(car.index) ? "#263322" : "#192b25e8";
-    const base = Math.max(box.x + 6, Math.min(box.x + box.width - 6, point.x));
-    const below = box.y > point.y;
-    const edge = below ? box.y + 1 : box.y + box.height - 1;
-    ctx.beginPath();
-    ctx.moveTo(base - 4, edge);
-    ctx.lineTo(base + 4, edge);
-    ctx.lineTo(base, edge + (below ? -4 : 4));
-    ctx.fill();
-    ctx.beginPath();
-    ctx.roundRect(box.x, box.y, box.width, box.height, 5);
-    ctx.fill();
-    ctx.fillStyle = colors[car.index % colors.length];
-    ctx.beginPath();
-    ctx.arc(box.x + 5, box.y + box.height / 2, 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#fff4d5";
-    ctx.fillText(label.text, box.x + 10, box.y + box.height / 2 + .4);
-    if (++labels === limit) break;
   }
 }

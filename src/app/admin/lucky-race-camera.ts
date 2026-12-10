@@ -28,12 +28,6 @@ export function aimRaceCamera(scene: Scene, leaders: Point[]): CameraAim {
   return { x: (left + right) / 2, y: (top + bottom) / 2 - scene.height * .035, zoom };
 }
 
-export function cameraLabelLimit(entrants: number, width: number, zoomed: boolean) {
-  if (entrants < crowdedRaceSize) return undefined;
-  if (zoomed) return width < 520 ? 5 : 7;
-  return width < 520 ? 7 : 11;
-}
-
 export function followCamera(scene: Scene, current: CameraAim, target: CameraAim, elapsed: number): CameraAim {
   const travel = Math.hypot((current.x - target.x) / scene.width, (current.y - target.y) / scene.height);
   const aimZoom = travel > .24 ? Math.min(target.zoom, 1.58) : target.zoom;

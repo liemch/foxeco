@@ -258,6 +258,12 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
             <RotateCcw size={16} aria-hidden="true" /> Danh sách mới
           </button>
         </section>}
+        {!editing && remaining.length > 0 && <details className={styles.entrantList}>
+          <summary>Danh sách {remaining.length} tay đua còn lại</summary>
+          <ul>
+            {remaining.map(({ index, name }) => <li key={index}>{name}</li>)}
+          </ul>
+        </details>}
       </aside>
     </div>
   </section>;

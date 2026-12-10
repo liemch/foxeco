@@ -29,8 +29,14 @@ export function raceGrid(racers: Racer[], winner?: number, random = Math.random)
   const lanes = Math.min(racers.length, Math.max(4, Math.min(14, Math.ceil(Math.sqrt(racers.length)))));
   const rows = Math.ceil(racers.length / lanes);
   const spacing = Math.min(.024, .7 / Math.max(1, rows - 1));
+  const startingGrid = Array.from(racers.keys());
+  for (let i = startingGrid.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [startingGrid[i], startingGrid[j]] = [startingGrid[j], startingGrid[i]];
+  }
   let vehicles: number[] = [];
-  return racers.map((racer, place) => {
+  return racers.map((racer, index) => {
+    const place = startingGrid[index];
     if (!vehicles.length) vehicles = Array.from(raceVehicles.keys());
     const [vehicle] = vehicles.splice(Math.floor(random() * vehicles.length), 1);
     const lane = lanes === 1 ? 0 : (place % lanes) / (lanes - 1) * 2 - 1;
@@ -44,7 +50,7 @@ export function raceGrid(racers: Racer[], winner?: number, random = Math.random)
       vehicle,
       pace: [
         grid, grid * .52 + .15 + random() * .09, grid * .24 + .33 + random() * .12,
-        middle, middle + (finish - middle) * .46, finish,
+        middle, middle + (regularFinish - middle) * .46, finish,
       ],
     };
   });

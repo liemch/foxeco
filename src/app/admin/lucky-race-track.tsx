@@ -10,11 +10,12 @@ import {
   type RaceLight, type RaceSlowdown, type RaceTrick, type RaceTrickKind,
 } from "@/lib/lucky-race";
 import {
-  aimRaceCamera, cameraFrame, cameraLabelLimit, cameraPoint, crowdedRaceSize, followCamera, paintCameraMap, wholeCamera,
+  aimRaceCamera, cameraFrame, cameraPoint, crowdedRaceSize, followCamera, paintCameraMap, wholeCamera,
   type CameraAim, type RaceCameraMode,
 } from "./lucky-race-camera";
 import { cityCrosswalks, trackAt, trackHud } from "./lucky-race-course";
-import { paintCrashStars, paintDriverLabels, paintTrick, trickComment, type PositionedCar, type RacePoint } from "./lucky-race-effects";
+import { paintCrashStars, paintTrick, trickComment, type PositionedCar, type RacePoint } from "./lucky-race-effects";
+import { paintDriverLabels, type LabelArea } from "./lucky-race-labels";
 import { loadRaceSprites, spriteCell, spritePivot } from "./lucky-race-sprites";
 import { crossingComment, paintCrossing, paintCrosswalks, paintRacingMarshal } from "./lucky-race-street";
 import styles from "./lucky-draw.module.css";
@@ -114,6 +115,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
   const cameraBackdrop = useRef<HTMLDivElement>(null);
   const mapPanel = useRef<HTMLDivElement>(null);
   const mapScreen = useRef<HTMLCanvasElement>(null);
+  const notice = useRef<HTMLDivElement>(null);
   const cameraPreference = useRef(cameraMode);
   const previousCrossings = useRef<{ start: number; cues: RaceCrossing[] } | null>(null);
   const [view, setView] = useState<{
@@ -160,7 +162,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
     let lastLight: RaceLight | null = null;
     let scene: Scene | undefined;
     let camera: CameraAim | undefined;
-    let mapArea: { x: number; y: number; width: number; height: number } | undefined;
+    let mapArea: LabelArea | undefined;
     let ratio = 1;
 
     const paint = (now: number) => {
@@ -234,18 +236,17 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
         const highlight = cars.length >= crowdedRaceSize && zoomed;
         const front: PositionedCar[] = [];
         context.globalAlpha = highlight ? .72 : 1;
-        const margin = featuredSize * crop.zoom;
         const labels: PositionedCar[] = [];
         for (const driver of drivers) {
           const point = crop.zoom === 1 ? driver.point : cameraPoint(driver.point, crop);
-          if (point.x < -margin || point.x > scene.width + margin || point.y < -margin || point.y > scene.height + margin) continue;
+          const screenSize = (driver.size ?? size) * crop.zoom;
+          if (point.x < -screenSize * .4 || point.x > scene.width + screenSize * .4
+            || point.y < -screenSize * .22 || point.y > scene.height + screenSize * .48) continue;
           if (driver.size === undefined) {
             if (highlight && priority.includes(driver.car.index)) front.push(driver);
             else paintCar(context, sprite, driver.car, driver.point, size);
           }
-          if (point.x >= 0 && point.x <= scene.width && point.y >= 0 && point.y <= scene.height) {
-            labels.push({ ...driver, point, size: (driver.size ?? size) * crop.zoom });
-          }
+          labels.push({ ...driver, point, size: screenSize });
         }
         context.globalAlpha = 1;
         for (const driver of front) paintCar(context, sprite, driver.car, driver.point, size);
@@ -271,8 +272,14 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
         if (zoomed && minimap && !mapArea) {
           mapArea = { x: minimap.offsetLeft, y: minimap.offsetTop, width: minimap.offsetWidth, height: minimap.offsetHeight };
         }
-        paintDriverLabels(context, scene, labels, size * crop.zoom, priority, elapsed, labelCache, colors,
-          zoomed && mapArea ? [mapArea] : [], cameraLabelLimit(cars.length, scene.width, zoomed));
+        const reserved = zoomed && mapArea ? [mapArea] : [];
+        if (notice.current) {
+          const sceneBox = canvas.getBoundingClientRect();
+          const noticeBox = notice.current.getBoundingClientRect();
+          reserved.push({ x: noticeBox.left - sceneBox.left, y: noticeBox.top - sceneBox.top,
+            width: noticeBox.width, height: noticeBox.height });
+        }
+        paintDriverLabels(context, scene, labels, size * crop.zoom, priority, labelCache, colors, reserved);
         if (zoomed && mapContext) paintCameraMap(mapContext, scene, drivers, crop, priority, colors);
         if (race && (lastLight !== light || cueChanged || newImpact || now - lastUpdate >= 230 || fraction === 1)) {
           lastUpdate = now;
@@ -329,7 +336,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
   const seconds = live?.seconds ?? (race?.durationMs ?? 0) / 1000;
   const light = live ? live.light : race || preparing ? "red" : null;
   return <div className={styles.raceway}>
-    <div className={styles.trackScene}>
+    <div className={styles.trackScene} data-crowded={racers.length >= crowdedRaceSize}>
       <div ref={cameraBackdrop} className={styles.cameraBackdrop}>
         <Image src={backdrop} alt="" fill unoptimized priority className={styles.trackBackdrop} />
       </div>
@@ -344,17 +351,17 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
       {winner && !race && !preparing && view?.seconds === 0 && <div key={winner.turn} className={styles.finishConfetti} style={hudPosition} aria-hidden="true">
         {finishPieces.map((style, index) => <i key={index} style={style} />)}
       </div>}
-      {winner && !race && !preparing && <div className={styles.trackWinner} style={hudPosition} role="status">
+      {winner && !race && !preparing && <div ref={notice} className={styles.trackWinner} style={hudPosition} role="status">
         <span><Trophy size={17} aria-hidden="true" /> Về nhất lượt {winner.turn}</span>
         <strong>{winner.name}</strong>
       </div>}
-      {light && <div className={styles.startSignal} data-light={light} role="status">
+      {light && <div ref={notice} className={styles.startSignal} data-light={light} role="status">
         <div className={styles.startLights} aria-hidden="true">
           <i className={styles.startRed} /><i className={styles.startYellow} /><i className={styles.startGreen} />
         </div>
         <span>{startCalls[light]}</span>
       </div>}
-      {race && !light && live?.comment && <div className={styles.trickCall}>{live.comment}</div>}
+      {race && !light && live?.comment && <div ref={notice} className={styles.trickCall}>{live.comment}</div>}
     </div>
     {race ? <div className={styles.raceStrip}>
       <ol className={styles.leaders} aria-label="Các tay đua đang dẫn đầu">

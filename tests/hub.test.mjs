@@ -823,6 +823,23 @@ test("Lucky Draw shuffles all seven vehicle styles independently of the selected
   assert.deepEqual(otherWinner.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [8]);
 });
 
+test("Lucky Draw shuffles starting positions and keeps early standings independent of the winner", async () => {
+  const { lapProgress, raceGrid } = await import("../src/lib/lucky-race.ts");
+  const entrants = Array.from({ length: 70 }, (_, index) => ({ name: "Tay đua " + index, index }));
+  const first = raceGrid(entrants, 2, () => .05);
+  const second = raceGrid(entrants, 29, () => .05);
+  const newRound = raceGrid(entrants, 2, () => .95);
+  const seats = cars => cars.map(car => [car.lane, lapProgress(car, 0)]);
+  assert.equal(new Set(seats(first).map(String)).size, entrants.length);
+  assert.notDeepEqual(seats(first), seats(newRound));
+  assert.deepEqual(seats(first), seats(second));
+  for (const fraction of [0, .2, .4, .5, .6]) {
+    assert.deepEqual(first.map(car => lapProgress(car, fraction)), second.map(car => lapProgress(car, fraction)));
+  }
+  assert.deepEqual(first.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [2]);
+  assert.deepEqual(second.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [29]);
+});
+
 test("Lucky Draw accepts a custom whole-second duration and formats the race clock", async () => {
   const { luckyRaceTiming, raceDuration, raceClock } = await import("../src/lib/lucky-race.ts");
   assert.equal(raceDuration(String(luckyRaceTiming.defaultSeconds)), 30_000);
@@ -857,7 +874,7 @@ test("The Lucky Draw circuit keeps lap distance even through turns and scales al
 });
 
 test("Lucky Draw camera stays with the front pack and keeps the crop inside the map", async () => {
-  const { aimRaceCamera, cameraFrame, cameraLabelLimit, cameraPoint, followCamera, paintCameraMap, wholeCamera } =
+  const { aimRaceCamera, cameraFrame, cameraPoint, followCamera, paintCameraMap, wholeCamera } =
     await import("../src/app/admin/lucky-race-camera.ts");
   for (const scene of [{ width: 360, height: 203 }, { width: 1460, height: 821 }, { width: 1900, height: 835 }]) {
     const lead = { x: scene.width * .84, y: scene.height * .34 };
@@ -885,16 +902,43 @@ test("Lucky Draw camera stays with the front pack and keeps the crop inside the 
     for (let i = 0; i < 70; i++) camera = followCamera(scene, camera, wholeCamera(scene), 17);
     assert.deepEqual(cameraFrame(scene, camera), { left: 0, top: 0, zoom: 1 });
   }
-  assert.equal(cameraLabelLimit(12, 1200, true), undefined);
-  assert.equal(cameraLabelLimit(70, 480, true), 5);
-  assert.equal(cameraLabelLimit(70, 1200, true), 7);
-  assert.equal(cameraLabelLimit(70, 1200, false), 11);
   const markers = [];
   const map = { canvas: { width: 320, height: 180 }, clearRect() {}, strokeRect() {},
     fillRect: (x, y, width, height) => markers.push({ x, y, width, height }) };
   const pack = Array.from({ length: 70 }, (_, index) => ({ car: { index }, point: { x: index * 10, y: 175 } }));
   paintCameraMap(map, { width: 1200, height: 650 }, pack, { left: 0, top: 0, zoom: 2 }, [0, 1], ["#fff"]);
   assert.equal(markers.filter(marker => marker.width === 2.8).length, 70);
+});
+
+test("Lucky Draw makes room for all 70 name labels even when the racers cluster", async () => {
+  const { paintDriverLabels, placeDriverLabels } = await import("../src/app/admin/lucky-race-labels.ts");
+  const intersects = (left, right) => left.x < right.x + right.width && left.x + left.width > right.x
+    && left.y < right.y + right.height && left.y + left.height > right.y;
+  for (const scene of [{ width: 280, height: 190 }, { width: 360, height: 203 }, { width: 1440, height: 810 }]) {
+    const pack = Array.from({ length: 70 }, (_, index) => ({
+      car: { index, name: "T" + (index + 1) },
+      point: { x: scene.width * .7, y: scene.height * .75 },
+    }));
+    const reserved = [{ x: scene.width / 2 - 55, y: 4, width: 110, height: 55 },
+      { x: 5, y: scene.height - 70, width: 110, height: 65 }];
+    const priority = [18, 26, 40];
+    const measure = (text, maxWidth) => ({ text, width: Math.min(maxWidth, text.length * 6 + 13) });
+    const labels = placeDriverLabels(scene, pack, 23, priority, reserved, scene.width < 460 ? 14 : 17, measure);
+    assert.deepEqual(labels.slice(0, 3).map(label => label.driver.car.index), priority);
+    assert.equal(labels.length, 70);
+    for (const [index, { area }] of labels.entries()) {
+      assert.ok(area.x >= 0 && area.x + area.width <= scene.width);
+      assert.ok(area.y >= 0 && area.y + area.height <= scene.height);
+      assert.ok(!labels.slice(0, index).some(label => intersects(area, label.area)));
+      assert.ok(!reserved.some(overlay => intersects(area, overlay)));
+    }
+
+    const drawn = [];
+    const ctx = new Proxy({ measureText: text => ({ width: text.length * 6 }),
+      fillText: name => drawn.push(name) }, { get: (state, key) => state[key] ?? (() => {}) });
+    paintDriverLabels(ctx, scene, pack, 23, priority, new Map(), ["#ffd087"], reserved);
+    assert.deepEqual(new Set(drawn), new Set(pack.map(driver => driver.car.name)));
+  }
 });
 
 test("Lucky Draw holds the grid on red and yellow and starts the full race when the light turns green", async () => {
