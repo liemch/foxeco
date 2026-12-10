@@ -6,16 +6,17 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   alignRaceCrossing, crossingLane, crossingSteer, isCrossingCrash, isRaceProjectile,
   raceClock, raceCrossings, raceFrameTime, raceGrid, raceHitMotion, raceProgress, raceSlowdown, raceTrickPair, raceTrickSchedule, raceVehicles,
-  trickContact, trickPose, type RaceCar, type RaceCrossing, type RaceImpactKind, type Racer,
+  trickContact, trickPose, type RaceCar, type RaceCrossing, type Racer,
   type RaceLight, type RaceSlowdown, type RaceTrick, type RaceTrickKind,
 } from "@/lib/lucky-race";
+import type { RaceSound } from "./lucky-race-audio";
 import {
   aimRaceCamera, cameraFrame, cameraPoint, crowdedRaceSize, followCamera, paintCameraMap, wholeCamera,
   type CameraAim, type RaceCameraMode,
 } from "./lucky-race-camera";
 import { cityCrosswalks, trackAt, trackHud } from "./lucky-race-course";
 import { paintCrashStars, paintTrick, trickComment, type PositionedCar, type RacePoint } from "./lucky-race-effects";
-import { paintDriverLabels, type LabelArea } from "./lucky-race-labels";
+import { paintDriverLabels, type LabelArea, type LabelMotion } from "./lucky-race-labels";
 import { loadRaceSprites, spriteCell, spritePivot } from "./lucky-race-sprites";
 import { crossingComment, paintCrossing, paintCrosswalks, paintRacingMarshal } from "./lucky-race-street";
 import styles from "./lucky-draw.module.css";
@@ -105,11 +106,11 @@ function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement | nul
   }
 }
 
-export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, onImpact }: {
+export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, onSound }: {
   racers: Racer[]; race: Race | null; winner: { name: string; turn: number } | null;
   preparing: boolean;
   cameraMode: RaceCameraMode;
-  onImpact: (kind: RaceImpactKind) => void;
+  onSound: (kind: RaceSound) => void;
 }) {
   const screen = useRef<HTMLCanvasElement>(null);
   const cameraBackdrop = useRef<HTMLDivElement>(null);
@@ -143,6 +144,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
     const cues = race ? raceTrickSchedule(race.durationMs, cars.length).filter(cue =>
       !crossings.some(crossing => cue.start < crossing.start + crossing.length && crossing.start < cue.start + cue.length)) : [];
     const labelCache = new Map<string, { text: string; width: number }>();
+    const labelOffsets: LabelMotion["offsets"] = new Map();
     const slowdowns = new Map<number, RaceSlowdown[]>();
     const progressAt = (car: RaceCar, at: number) =>
       raceProgress(car, at, race?.durationMs ?? 1, slowdowns.get(car.index), car.index === race?.winner);
@@ -155,6 +157,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
     let lastCue: RaceTrick | RaceCrossing | undefined;
     let crossing: RaceCrossing | undefined;
     let impactPlayed = false;
+    let throwPlayed = false;
     let missed = false;
     let frame = 0;
     let lastFrame = -Infinity;
@@ -184,6 +187,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
         if (cueChanged) {
           lastCue = sceneCue;
           impactPlayed = false;
+          throwPlayed = false;
           crossing = streetCue && race ? alignRaceCrossing(streetCue, cars, race.durationMs, progressAt) : undefined;
           const hitAt = cue ? cue.start + cue.length * trickContact(cue.kind) : 0;
           pair = cue && race ? raceTrickPair(cars, hitAt / race.durationMs, cue.kind, Math.random, car => progressAt(car, hitAt)) : null;
@@ -262,9 +266,13 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
           }
           paintCrossing(context, scene, crossing, crossingPoint, phase);
         }
+        if (stunt && isRaceProjectile(stunt.kind) && phase >= .13 && !contact && !throwPlayed) {
+          throwPlayed = true;
+          onSound("throw");
+        }
         if (newImpact && sceneCue) {
           impactPlayed = true;
-          if (!stunt?.missed) onImpact(crossing && !animalCrash ? "pedestrian" : sceneCue.kind);
+          onSound(stunt?.missed ? "dodge" : crossing && !animalCrash ? "pedestrian" : sceneCue.kind);
         }
         if (motion && stunt) paintTrick(context, stunt.kind, motion.actor, motion.aim, phase, motion.hit.fall, elapsed, stunt.missed);
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -279,7 +287,8 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
           reserved.push({ x: noticeBox.left - sceneBox.left, y: noticeBox.top - sceneBox.top,
             width: noticeBox.width, height: noticeBox.height });
         }
-        paintDriverLabels(context, scene, labels, size * crop.zoom, priority, labelCache, colors, reserved);
+        paintDriverLabels(context, scene, labels, size * crop.zoom, priority, labelCache, colors, reserved,
+          { now, frameMs: frameElapsed, offsets: labelOffsets });
         if (zoomed && mapContext) paintCameraMap(mapContext, scene, drivers, crop, priority, colors);
         if (race && (lastLight !== light || cueChanged || newImpact || now - lastUpdate >= 230 || fraction === 1)) {
           lastUpdate = now;
@@ -305,6 +314,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
     const refresh = () => {
       const { width, height } = canvas.getBoundingClientRect();
       if (!width || !height) return;
+      if (scene?.width !== width || scene?.height !== height) labelOffsets.clear();
       if (camera && scene) camera = { ...camera, x: camera.x * width / scene.width, y: camera.y * height / scene.height };
       ratio = Math.min(window.devicePixelRatio || 1, 2, 2200 / width, 1350 / height);
       scene = { width, height };
@@ -330,7 +340,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
       resize.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [racers, race, onImpact]);
+  }, [racers, race, onSound]);
 
   const live = view?.start === race?.startedAt ? view : null;
   const seconds = live?.seconds ?? (race?.durationMs ?? 0) / 1000;

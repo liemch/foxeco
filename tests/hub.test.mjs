@@ -941,6 +941,28 @@ test("Lucky Draw makes room for all 70 name labels even when the racers cluster"
   }
 });
 
+test("Lucky Draw labels follow the car immediately and ease into a new slot", async () => {
+  const { followDriverLabel } = await import("../src/app/admin/lucky-race-labels.ts");
+  const scene = { width: 800, height: 450 };
+  const offsets = new Map();
+  const placement = (x, y, slotX, slotY) => ({
+    driver: { car: { index: 4, name: "An" }, point: { x, y } },
+    area: { x: slotX, y: slotY, width: 36, height: 17 },
+  });
+  const paint = (label, now) => followDriverLabel(scene, label, { now, frameMs: 17, offsets }, []);
+  assert.deepEqual(paint(placement(100, 150, 82, 112), 0), { x: 82, y: 112, width: 36, height: 17 });
+  assert.deepEqual(paint(placement(108, 155, 90, 117), 17), { x: 90, y: 117, width: 36, height: 17 });
+  const newSlot = placement(108, 155, 146, 84);
+  const change = paint(newSlot, 34);
+  assert.ok(change.x > 90 && change.x < 105 && change.y < 117 && change.y > 108);
+  for (let frame = 3; frame <= 45; frame++) paint(newSlot, frame * 17);
+  const settled = paint(newSlot, 46 * 17);
+  assert.ok(Math.abs(settled.x - 146) < .1 && Math.abs(settled.y - 84) < .1);
+  const distant = paint(placement(108, 155, 400, 84), 47 * 17);
+  assert.ok(distant.x > settled.x && distant.x - settled.x <= 8.2);
+  assert.deepEqual(paint(placement(320, 200, 302, 162), 1300), { x: 302, y: 162, width: 36, height: 17 });
+});
+
 test("Lucky Draw holds the grid on red and yellow and starts the full race when the light turns green", async () => {
   const { raceFrameTime, raceGrid, raceLaunch, raceProgress } = await import("../src/lib/lucky-race.ts");
   const entrants = Array.from({ length: 70 }, (_, index) => ({ name: "Tay đua " + index, index }));

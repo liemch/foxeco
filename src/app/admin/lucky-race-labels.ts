@@ -4,6 +4,11 @@ export type LabelArea = { x: number; y: number; width: number; height: number };
 type Bounds = Pick<LabelArea, "width" | "height">;
 type NameTag = { text: string; width: number };
 type Placement = { driver: PositionedCar; area: LabelArea; tag: NameTag };
+type LabelOffset = { x: number; y: number; seenAt: number };
+export type LabelMotion = { now: number; frameMs: number; offsets: Map<number, LabelOffset> };
+const padding = 3;
+const maxIdle = 280;
+const clamp = (value: number, minimum: number, maximum: number) => Math.max(minimum, Math.min(maximum, value));
 
 function overlaps(a: LabelArea, b: LabelArea) {
   return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
@@ -11,9 +16,8 @@ function overlaps(a: LabelArea, b: LabelArea) {
 
 export function placeDriverLabels(
   scene: Bounds, drivers: PositionedCar[], size: number, priority: number[], reserved: LabelArea[],
-  height: number, measure: (name: string, maxWidth: number) => NameTag,
+  height: number, measure: (name: string, maxWidth: number) => NameTag, motion?: LabelMotion,
 ): Placement[] {
-  const padding = 3;
   const gap = 2;
   const width = Math.max(1, scene.width - padding * 2);
   const rows = Math.max(1, Math.floor((scene.height - padding * 2 + gap) / (height + gap)));
@@ -36,18 +40,25 @@ export function placeDriverLabels(
 
   const featured = new Set(priority);
   const byIndex = new Map(drivers.map(driver => [driver.car.index, driver]));
-  const order = [...Array.from(featured, index => byIndex.get(index)).filter(driver => driver !== undefined),
-    ...drivers.filter(driver => !featured.has(driver.car.index))];
+  const order = motion ? drivers
+    : [...Array.from(featured, index => byIndex.get(index)).filter(driver => driver !== undefined),
+      ...drivers.filter(driver => !featured.has(driver.car.index))];
   const free = slots.slice();
+  const tagWidth = Math.max(1, Math.floor(slots[0]?.width ?? width));
   return order.map(driver => {
     const { car, point } = driver;
     const idealY = point.y - (driver.size ?? size) * .51 - height - gap;
+    const previous = motion?.offsets.get(car.index);
+    const recent = motion && previous && motion.now - previous.seenAt < maxIdle ? previous : undefined;
+    const tag = measure(car.name, tagWidth);
     const choices = free.length ? free : slots;
     let best = -1;
     let score = Infinity;
     for (let i = 0; i < choices.length; i++) {
       const slot = choices[i];
-      const distance = Math.abs(slot.x + slot.width / 2 - point.x) + Math.abs(slot.y - idealY) * 1.45;
+      const center = clamp(point.x, slot.x + tag.width / 2, slot.x + slot.width - tag.width / 2);
+      const shift = recent ? Math.min(56, Math.abs(center - point.x - recent.x) + Math.abs(slot.y - point.y - recent.y)) * .65 : 0;
+      const distance = Math.abs(center - point.x) + Math.abs(slot.y - idealY) * 1.45 + shift;
       if (distance < score) {
         best = i;
         score = distance;
@@ -58,15 +69,37 @@ export function placeDriverLabels(
       free[best] = free[free.length - 1];
       free.pop();
     }
-    const tag = measure(car.name, Math.max(1, Math.floor(slot.width)));
-    const x = Math.max(slot.x, Math.min(slot.x + slot.width - tag.width, point.x - tag.width / 2));
+    const x = clamp(point.x - tag.width / 2, slot.x, slot.x + slot.width - tag.width);
     return { driver, tag, area: { x, y: slot.y, width: tag.width, height } };
   });
 }
 
+export function followDriverLabel(scene: Bounds, placement: Placement, motion: LabelMotion, reserved: LabelArea[]): LabelArea {
+  const { driver: { car, point }, area } = placement;
+  const previous = motion.offsets.get(car.index);
+  const targetX = area.x + area.width / 2 - point.x;
+  const targetY = area.y - point.y;
+  // Smooth the offset from the car so the tag moves with the car while it changes slots.
+  const amount = previous && motion.now - previous.seenAt < maxIdle
+    ? Math.min(1 - Math.exp(-motion.frameMs / 105),
+      motion.frameMs * .48 / Math.max(1, Math.hypot(targetX - previous.x, targetY - previous.y)))
+    : 1;
+  const x = previous ? previous.x + (targetX - previous.x) * amount : targetX;
+  const y = previous ? previous.y + (targetY - previous.y) * amount : targetY;
+  const eased = {
+    ...area,
+    x: clamp(point.x + x - area.width / 2, padding, scene.width - area.width - padding),
+    y: clamp(point.y + y, padding, scene.height - area.height - padding),
+  };
+  const displayed = reserved.some(overlay => overlaps(eased, overlay)) ? area : eased;
+  motion.offsets.set(car.index, { x: displayed.x + displayed.width / 2 - point.x,
+    y: displayed.y - point.y, seenAt: motion.now });
+  return displayed;
+}
+
 export function paintDriverLabels(
   ctx: CanvasRenderingContext2D, scene: Bounds, drivers: PositionedCar[], size: number,
-  priority: number[], cache: Map<string, NameTag>, colors: string[], reserved: LabelArea[] = [],
+  priority: number[], cache: Map<string, NameTag>, colors: string[], reserved: LabelArea[] = [], motion?: LabelMotion,
 ) {
   if (!drivers.length) return;
   const compact = scene.width < 460;
@@ -92,7 +125,10 @@ export function paintDriverLabels(
   };
 
   const featured = new Set(priority);
-  const labels = placeDriverLabels(scene, drivers, size, priority, reserved, height, measure).reverse();
+  const labels = placeDriverLabels(scene, drivers, size, priority, reserved, height, measure, motion).reverse();
+  if (motion) {
+    for (const label of labels) label.area = followDriverLabel(scene, label, motion, reserved);
+  }
   ctx.lineWidth = compact ? .75 : 1;
   for (const { driver: { car, point, size: driverSize = size }, area } of labels) {
     const x = Math.max(area.x + 3, Math.min(area.x + area.width - 3, point.x));

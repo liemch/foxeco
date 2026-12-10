@@ -5,8 +5,8 @@ import { Flag, Map as MapIcon, Maximize, Minimize, Play, RotateCcw, Timer, Video
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { luckyDrawAction } from "@/app/actions";
 import type { LuckyDraw } from "@/lib/lucky-draw";
-import { luckyRacerImage, luckyRaceTiming, raceDuration, raceLaunch, type RaceImpactKind } from "@/lib/lucky-race";
-import { enableRaceAudio, soundRaceFinish, soundRaceImpact, soundRaceStart, type RaceAudio } from "./lucky-race-audio";
+import { luckyRacerImage, luckyRaceTiming, raceDuration, raceLaunch } from "@/lib/lucky-race";
+import { enableRaceAudio, soundRaceEffect, soundRaceFinish, soundRaceStart, type RaceAudio, type RaceSound } from "./lucky-race-audio";
 import type { RaceCameraMode } from "./lucky-race-camera";
 import { LuckyRaceTrack } from "./lucky-race-track";
 import styles from "./lucky-draw.module.css";
@@ -29,7 +29,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   const [seconds, setSeconds] = useState(String(luckyRaceTiming.defaultSeconds));
   const stage = useRef<HTMLElement>(null);
   const audio = useRef<RaceAudio | null>(null);
-  const playImpact = useCallback((kind: RaceImpactKind) => soundRaceImpact(audio.current, kind), []);
+  const playEffect = useCallback((kind: RaceSound) => soundRaceEffect(audio.current, kind), []);
 
   const remaining = useMemo(() => {
     const won = new Set(draw?.winners);
@@ -96,6 +96,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
       if (output) output.volume.gain.setTargetAtTime(0, output.context.currentTime, .02);
     } else {
       audio.current = enableRaceAudio(audio.current);
+      if (race) soundRaceStart(audio.current, race);
     }
     setSound(!sound);
   }
@@ -155,8 +156,9 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
         return;
       }
       const startedAt = performance.now() + raceLaunch.readyMs;
-      soundRaceStart(audio.current, durationMs / 1000);
-      setRace({ result, winner, startedAt, durationMs });
+      const next = { result, winner, startedAt, durationMs };
+      soundRaceStart(audio.current, next);
+      setRace(next);
     } catch {
       setError("Kết nối bị gián đoạn. Bấm quay lại để lấy kết quả của lượt này.");
     } finally {
@@ -216,7 +218,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
         </div>
         {durationMs === null && <p id="lucky-duration-error" className={styles.error}>Nhập từ {luckyRaceTiming.minSeconds} đến {luckyRaceTiming.maxSeconds} giây để bắt đầu.</p>}
 
-        <LuckyRaceTrack racers={remaining} race={race} preparing={pending && !editing} onImpact={playImpact} cameraMode={camera}
+        <LuckyRaceTrack racers={remaining} race={race} preparing={pending && !editing} onSound={playEffect} cameraMode={camera}
           winner={winnerName ? { name: winnerName, turn } : null} />
 
         <div className={styles.stageFooter}>
