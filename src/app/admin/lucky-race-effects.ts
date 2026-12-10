@@ -1,7 +1,7 @@
 import { isRaceProjectile, trickContact, type RaceCar, type RaceTrickKind } from "@/lib/lucky-race";
 
 export type RacePoint = { x: number; y: number; vx: number; vy: number };
-export type PositionedCar = { car: RaceCar; point: RacePoint };
+export type PositionedCar = { car: RaceCar; point: RacePoint; size?: number };
 type Bounds = { width: number; height: number };
 type Label = { text: string; width: number };
 
@@ -209,24 +209,25 @@ function overlaps(a: Rect, b: Rect) {
 
 export function paintDriverLabels(
   ctx: CanvasRenderingContext2D, scene: Bounds, drivers: PositionedCar[], size: number,
-  priority: number[], elapsed: number, cache: Map<string, Label>, colors: string[],
+  priority: number[], elapsed: number, cache: Map<string, Label>, colors: string[], reserved: Rect[] = [], maxLabels?: number,
 ) {
   if (!drivers.length) return;
   const font = scene.width < 460 ? 10 : 12;
   ctx.font = "700 " + font + "px system-ui";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  const limit = Math.min(drivers.length, Math.max(16, Math.floor(scene.width / 9)));
+  const limit = Math.min(drivers.length, maxLabels ?? Math.max(16, Math.floor(scene.width / 9)));
   const step = drivers.length > limit ? limit : Math.max(1, Math.floor(limit / 3));
   const first = Math.floor(elapsed / 2200) * step % drivers.length;
-  const occupied: Rect[] = [];
+  const occupied = [...reserved];
   const featured = new Set(priority);
   const candidates = [
     ...Array.from(featured, index => drivers.find(driver => driver.car.index === index)).filter(driver => driver !== undefined),
     ...Array.from({ length: limit }, (_, offset) => drivers[(first + offset) % drivers.length])
       .filter(driver => !featured.has(driver.car.index)),
   ];
-  for (const { car, point } of candidates) {
+  let labels = 0;
+  for (const { car, point, size: driverSize = size } of candidates) {
     let label = cache.get(car.name);
     if (!label) {
       const max = Math.max(46, Math.min(136, scene.width * .21));
@@ -241,19 +242,21 @@ export function paintDriverLabels(
       cache.set(car.name, label);
     }
     const left = (x: number) => Math.max(3, Math.min(scene.width - label.width - 3, x - label.width / 2));
-    const centerY = point.y - size * .51 - labelHeight - 2;
-    const slots = [[point.x, centerY], [point.x, centerY - 20],
-      [point.x - label.width * .6, centerY], [point.x + label.width * .6, centerY]];
+    const centerY = point.y - driverSize * .51 - labelHeight - 2;
+    const slots = [[point.x, centerY], [point.x, centerY - 20], [point.x - label.width * .6, centerY],
+      [point.x + label.width * .6, centerY], [point.x, point.y + driverSize * .25 + 4]];
     const box = slots.map(([x, y]) => ({ x: left(x), y, width: label.width, height: labelHeight }))
-      .find(rect => rect.y >= 2 && !occupied.some(existing => overlaps(rect, existing)));
+      .find(rect => rect.y >= 2 && rect.y + rect.height <= scene.height - 2 && !occupied.some(existing => overlaps(rect, existing)));
     if (!box) continue;
     occupied.push(box);
     ctx.fillStyle = featured.has(car.index) ? "#263322" : "#192b25e8";
     const base = Math.max(box.x + 6, Math.min(box.x + box.width - 6, point.x));
+    const below = box.y > point.y;
+    const edge = below ? box.y + 1 : box.y + box.height - 1;
     ctx.beginPath();
-    ctx.moveTo(base - 4, box.y + box.height - 1);
-    ctx.lineTo(base + 4, box.y + box.height - 1);
-    ctx.lineTo(base, box.y + box.height + 3);
+    ctx.moveTo(base - 4, edge);
+    ctx.lineTo(base + 4, edge);
+    ctx.lineTo(base, edge + (below ? -4 : 4));
     ctx.fill();
     ctx.beginPath();
     ctx.roundRect(box.x, box.y, box.width, box.height, 5);
@@ -264,5 +267,6 @@ export function paintDriverLabels(
     ctx.fill();
     ctx.fillStyle = "#fff4d5";
     ctx.fillText(label.text, box.x + 10, box.y + box.height / 2 + .4);
+    if (++labels === limit) break;
   }
 }

@@ -5,11 +5,11 @@
 
 .masthead {
   display: flex;
-  min-height: 144px;
+  min-height: 104px;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 18px clamp(18px, 4vw, 46px);
+  padding: 12px clamp(14px, 3vw, 32px);
   border: 1px solid #e0c8a2;
   border-radius: 18px;
   background: radial-gradient(ellipse at 82% 85%, #ffa854, transparent 54%), linear-gradient(120deg, #ffedc8, #ffdda9);
@@ -25,7 +25,7 @@
 }
 
 .masthead h2 {
-  font-size: clamp(35px, 6vw, 62px);
+  font-size: clamp(29px, 4vw, 48px);
   line-height: 1.04;
   margin: 6px 0 8px;
 }
@@ -35,23 +35,27 @@
   flex: none;
   width: clamp(105px, 23vw, 240px);
   height: auto;
-  max-height: 132px;
+  max-height: 100px;
   filter: drop-shadow(1px 9px 6px #7946192c);
 }
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(230px, 280px);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+}
+
+.withEditor {
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 280px);
 }
 
 .stage {
   display: grid;
   gap: 14px;
   min-width: 0;
-  padding: clamp(12px, 2.4vw, 24px);
-  border: 1px solid #37583b;
+  padding: clamp(8px, 1.3vw, 18px);
+  border: 1px solid #43614d;
   border-radius: 18px;
   color: #fff9e7;
   background: radial-gradient(ellipse at top right, #345c3e, transparent 50%), #142d25;
@@ -204,6 +208,39 @@
   opacity: .62;
 }
 
+.cameraControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-inline-start: auto;
+  padding: 3px;
+  border: 1px solid #65836f;
+  border-radius: 9px;
+  background: #142d26;
+}
+
+.cameraControls button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  color: #eaf0d8;
+  font-size: 13px;
+  font-weight: 720;
+  white-space: nowrap;
+}
+
+.cameraControls button:hover {
+  background: #395344;
+}
+
+.cameraControls button[aria-pressed="true"] {
+  background: #f8cf84;
+  color: #2f2318;
+}
+
 .raceway {
   overflow: hidden;
   border: 1px solid #8a9c57;
@@ -217,6 +254,17 @@
   aspect-ratio: 16 / 9;
   background: #345d37;
   container-type: inline-size;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.trackScene::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  box-shadow: inset 0 0 32px #17252170;
+  pointer-events: none;
+  content: "";
 }
 
 :is(.expanded, .stage:fullscreen) .raceway {
@@ -234,6 +282,12 @@
   aspect-ratio: auto;
 }
 
+.cameraBackdrop {
+  position: absolute;
+  inset: 0;
+  transform-origin: top left;
+}
+
 .trackBackdrop {
   object-fit: fill;
 }
@@ -246,8 +300,47 @@
   height: 100%;
 }
 
+.cameraMap {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(6px, 1.5cqw, 18px);
+  left: clamp(6px, 1.5cqw, 18px);
+  width: clamp(104px, 21cqw, 248px);
+  max-width: 34%;
+  overflow: hidden;
+  border: 1px solid #eed4a0;
+  border-radius: 9px;
+  background: #192c27;
+  box-shadow: 0 4px 16px #14261bbe;
+  pointer-events: none;
+}
+
+.cameraMapBody {
+  position: relative;
+  aspect-ratio: 16 / 9;
+}
+
+.cameraMapBody canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cameraMap p {
+  overflow: hidden;
+  padding: 2px 6px;
+  color: #fff1d6;
+  font-size: clamp(9px, 1.05cqw, 13px);
+  font-weight: 680;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .trackWinner {
   position: absolute;
+  z-index: 2;
   display: grid;
   justify-items: center;
   gap: clamp(2px, .55cqw, 6px);
@@ -283,6 +376,7 @@
 
 .finishConfetti {
   position: absolute;
+  z-index: 2;
   pointer-events: none;
 }
 
@@ -305,6 +399,7 @@
 
 .trickCall {
   position: absolute;
+  z-index: 2;
   inset: 2% 0 auto;
   width: max-content;
   max-width: 92%;
@@ -522,6 +617,7 @@
 }
 
 @media (max-width: 780px) {
-  .layout { display: flex; flex-direction: column-reverse; }
+  .withEditor { display: flex; flex-direction: column-reverse; }
   .stage, .sidebar { width: 100%; }
+  .cameraControls { margin-inline-start: 0; }
 }

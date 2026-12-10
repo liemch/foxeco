@@ -9,6 +9,10 @@ import {
   trickContact, trickPose, type RaceCar, type RaceCrossing, type RaceImpactKind, type Racer,
   type RaceSlowdown, type RaceTrick, type RaceTrickKind,
 } from "@/lib/lucky-race";
+import {
+  aimRaceCamera, cameraFrame, cameraLabelLimit, cameraNames, cameraPoint, crowdedRaceSize, followCamera, paintCameraMap, wholeCamera,
+  type CameraAim, type RaceCameraMode,
+} from "./lucky-race-camera";
 import { cityCrosswalks, trackAt, trackHud } from "./lucky-race-course";
 import { paintCrashStars, paintDriverLabels, paintTrick, trickComment, type PositionedCar, type RacePoint } from "./lucky-race-effects";
 import { loadRaceSprites, spriteCell, spritePivot } from "./lucky-race-sprites";
@@ -26,7 +30,7 @@ const finishPieces = [...colors, ...colors].map((color, index, pieces) => {
 });
 type Scene = { width: number; height: number };
 type Race = { startedAt: number; winner: number; durationMs: number };
-type Lead = { car: RaceCar; progress: number };
+type Lead = PositionedCar & { progress: number };
 type ActiveTrick = RaceTrick & { actor: RaceCar; target: RaceCar; missed: boolean };
 
 function crashCar(scene: Scene, car: RaceCar, progress: number, kind: RaceTrickKind | "animal", phase: number, size: number) {
@@ -99,21 +103,34 @@ function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement | nul
   }
 }
 
-export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
+export function LuckyRaceTrack({ racers, race, winner, cameraMode, onImpact }: {
   racers: Racer[]; race: Race | null; winner: { name: string; turn: number } | null;
+  cameraMode: RaceCameraMode;
   onImpact: (kind: RaceImpactKind) => void;
 }) {
   const screen = useRef<HTMLCanvasElement>(null);
+  const cameraBackdrop = useRef<HTMLDivElement>(null);
+  const mapPanel = useRef<HTMLDivElement>(null);
+  const mapScreen = useRef<HTMLCanvasElement>(null);
+  const mapCaption = useRef<HTMLParagraphElement>(null);
+  const cameraPreference = useRef(cameraMode);
   const previousCrossings = useRef<{ start: number; cues: RaceCrossing[] } | null>(null);
   const [view, setView] = useState<{
     start: number; seconds: number; leaders: Pick<RaceCar, "index" | "name" | "vehicle">[];
     comment: string | null;
   } | null>(null);
 
+  useEffect(() => { cameraPreference.current = cameraMode; }, [cameraMode]);
+
   useEffect(() => {
     const canvas = screen.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
+    const background = cameraBackdrop.current;
+    const minimap = mapPanel.current;
+    const caption = mapCaption.current;
+    const mapContext = mapScreen.current?.getContext("2d");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let sprite: HTMLCanvasElement | null = null;
     let active = true;
     const cars = raceGrid(racers, race?.winner);
@@ -141,6 +158,9 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
     let lastFrame = -Infinity;
     let lastUpdate = -Infinity;
     let scene: Scene | undefined;
+    let camera: CameraAim | undefined;
+    let mapArea: { x: number; y: number; width: number; height: number } | undefined;
+    let ratio = 1;
 
     const paint = (now: number) => {
       if (!scene) return;
@@ -149,10 +169,8 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
       const progressOf = (car: RaceCar) => progressAt(car, elapsed);
       const shouldDraw = fraction === 1 || now - lastFrame >= (cars.length > 180 ? 27 : 12);
       if (shouldDraw) {
+        const frameElapsed = Math.min(70, now - lastFrame);
         lastFrame = now;
-        context.clearRect(0, 0, scene.width, scene.height);
-        paintCrosswalks(context, scene);
-        paintGate(context, scene);
         const size = Math.min(84, Math.max(13, scene.height * .14 / Math.max(1, (cars.length / 12) ** .34)));
         const featuredSize = Math.max(29, size);
         const cue = cues.find(({ start, length }) => elapsed >= start && elapsed < start + length);
@@ -176,6 +194,7 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
         const motion = stunt ? moveTrick(scene, stunt, phase, progressOf, featuredSize) : null;
         const animalCrash = crossing && isCrossingCrash(crossing)
           ? crashCar(scene, crossing.target, progressOf(crossing.target), "animal", phase, featuredSize) : null;
+        const crossingPoint = crossing && trackAt(scene, crossing.progress, crossingLane(crossing, phase));
         const leads: Lead[] = [];
         const drivers: PositionedCar[] = [];
         for (const car of cars) {
@@ -185,34 +204,78 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
             : crossing && animalCrash && car.index === crossing.target.index ? animalCrash.point : null;
           const lane = crossing ? crossingSteer(crossing, car, progress, phase) : car.lane;
           const point = featured ?? trackAt(scene, progress, lane);
-          drivers.push({ car, point });
-          if (!featured) paintCar(context, sprite, car, point, size);
+          drivers.push({ car, point, size: featured ? featuredSize : undefined });
           if (leads.length < 3 || progress > leads[leads.length - 1].progress) {
-            leads.push({ car, progress });
+            leads.push({ car, progress, point });
             leads.sort((a, b) => b.progress - a.progress);
             if (leads.length > 3) leads.pop();
           }
         }
+        const streetFocus = crossing && crossingPoint ? [crossingPoint,
+          animalCrash?.point ?? trackAt(scene, progressOf(crossing.target), crossing.target.lane)] : [];
+        const action = motion ? [motion.actor, motion.hit.point] : streetFocus;
+        const isFollowing = race && cameraPreference.current === "action" && !reducedMotion.matches;
+        const aim = isFollowing ? aimRaceCamera(scene, elapsed, race.durationMs,
+          leads.map(leader => leader.point), trackAt(scene, 0, 0), action, cars.length) : wholeCamera(scene);
+        camera = followCamera(scene, camera ?? wholeCamera(scene), aim, frameElapsed);
+        const crop = cameraFrame(scene, camera);
+        const zoomed = crop.zoom > 1.05;
+        const offsetX = -crop.left * crop.zoom;
+        const offsetY = -crop.top * crop.zoom;
+        if (background) background.style.transform = crop.zoom > 1
+          ? "translate3d(" + offsetX + "px, " + offsetY + "px, 0) scale(" + crop.zoom + ")" : "";
+
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.clearRect(0, 0, scene.width, scene.height);
+        context.setTransform(ratio * crop.zoom, 0, 0, ratio * crop.zoom, offsetX * ratio, offsetY * ratio);
+        paintCrosswalks(context, scene);
+        paintGate(context, scene);
         const priority = leads.map(({ car }) => car.index);
+        if (stunt) priority.unshift(stunt.actor.index, stunt.target.index);
+        if (crossing) priority.unshift(crossing.target.index);
+        const highlight = cars.length >= crowdedRaceSize && zoomed;
+        const front: PositionedCar[] = [];
+        context.globalAlpha = highlight ? .72 : 1;
+        const margin = featuredSize * crop.zoom;
+        const labels: PositionedCar[] = [];
+        for (const driver of drivers) {
+          const point = crop.zoom === 1 ? driver.point : cameraPoint(driver.point, crop);
+          if (point.x < -margin || point.x > scene.width + margin || point.y < -margin || point.y > scene.height + margin) continue;
+          if (driver.size === undefined) {
+            if (highlight && priority.includes(driver.car.index)) front.push(driver);
+            else paintCar(context, sprite, driver.car, driver.point, size);
+          }
+          if (point.x >= 0 && point.x <= scene.width && point.y >= 0 && point.y <= scene.height) {
+            labels.push({ ...driver, point, size: (driver.size ?? size) * crop.zoom });
+          }
+        }
+        context.globalAlpha = 1;
+        for (const driver of front) paintCar(context, sprite, driver.car, driver.point, size);
         if (motion && stunt) {
           paintCar(context, sprite, stunt.actor, motion.actor, featuredSize);
           paintCar(context, sprite, stunt.target, motion.hit.point, featuredSize, motion.hit.rotation);
-          priority.unshift(stunt.actor.index, stunt.target.index);
         }
-        if (crossing) {
-          priority.unshift(crossing.target.index);
+        if (crossing && crossingPoint) {
           if (animalCrash) {
             paintCar(context, sprite, crossing.target, animalCrash.point, featuredSize, animalCrash.rotation);
             paintCrashStars(context, animalCrash.point, animalCrash.fall, elapsed);
           }
-          paintCrossing(context, scene, crossing, trackAt(scene, crossing.progress, crossingLane(crossing, phase)), phase);
+          paintCrossing(context, scene, crossing, crossingPoint, phase);
         }
         if (newImpact && sceneCue) {
           impactPlayed = true;
           if (!stunt?.missed) onImpact(crossing && !animalCrash ? "pedestrian" : sceneCue.kind);
         }
-        paintDriverLabels(context, scene, drivers, size, priority, elapsed, labelCache, colors);
         if (motion && stunt) paintTrick(context, stunt.kind, motion.actor, motion.aim, phase, motion.hit.fall, elapsed, stunt.missed);
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        if (minimap && minimap.hidden === zoomed) minimap.hidden = !zoomed;
+        if (zoomed && minimap && !mapArea) {
+          mapArea = { x: minimap.offsetLeft, y: minimap.offsetTop, width: minimap.offsetWidth, height: minimap.offsetHeight };
+        }
+        paintDriverLabels(context, scene, labels, size * crop.zoom, priority, elapsed, labelCache, colors,
+          zoomed && mapArea ? [mapArea] : [], cameraLabelLimit(cars.length, scene.width, zoomed));
+        if (zoomed && mapContext) paintCameraMap(mapContext, scene, drivers, crop, priority, colors);
+        if (caption && caption.textContent !== cameraNames[camera.shot]) caption.textContent = cameraNames[camera.shot];
         if (race && (cueChanged || newImpact || now - lastUpdate >= 230 || fraction === 1)) {
           lastUpdate = now;
           let comment = null;
@@ -235,12 +298,13 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
     const refresh = () => {
       const { width, height } = canvas.getBoundingClientRect();
       if (!width || !height) return;
-      const ratio = Math.min(window.devicePixelRatio || 1, 2, 1900 / width, 1150 / height);
+      if (camera && scene) camera = { ...camera, x: camera.x * width / scene.width, y: camera.y * height / scene.height };
+      ratio = Math.min(window.devicePixelRatio || 1, 2, 2200 / width, 1350 / height);
       scene = { width, height };
+      mapArea = undefined;
       labelCache.clear();
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
-      context.setTransform(ratio, 0, 0, ratio, 0, 0);
       cancelAnimationFrame(frame);
       lastFrame = -Infinity;
       paint(performance.now());
@@ -265,8 +329,17 @@ export function LuckyRaceTrack({ racers, race, winner, onImpact }: {
   const seconds = live?.seconds ?? (race?.durationMs ?? 0) / 1000;
   return <div className={styles.raceway}>
     <div className={styles.trackScene}>
-      <Image src={backdrop} alt="" fill unoptimized priority className={styles.trackBackdrop} />
+      <div ref={cameraBackdrop} className={styles.cameraBackdrop}>
+        <Image src={backdrop} alt="" fill unoptimized priority className={styles.trackBackdrop} />
+      </div>
       <canvas ref={screen} className={styles.trackCanvas} aria-hidden="true" />
+      <div ref={mapPanel} className={styles.cameraMap} hidden aria-hidden="true">
+        <div className={styles.cameraMapBody}>
+          <Image src={backdrop} alt="" fill unoptimized loading="eager" className={styles.trackBackdrop} />
+          <canvas ref={mapScreen} width={320} height={180} />
+        </div>
+        <p ref={mapCaption}>Toàn sân</p>
+      </div>
       {winner && !race && view?.seconds === 0 && <div key={winner.turn} className={styles.finishConfetti} style={hudPosition} aria-hidden="true">
         {finishPieces.map((style, index) => <i key={index} style={style} />)}
       </div>}

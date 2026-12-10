@@ -4,7 +4,7 @@ const vehicleSheet = "/illustrations/minigame/cao-va-cac-xe-dua.webp";
 const sourceCell = 256;
 const sourceColumns = 4;
 const poses = 6;
-export const spriteCell = 128;
+export const spriteCell = 192;
 export const spritePivot = .62;
 
 let loading: Promise<HTMLCanvasElement | null> | undefined;
@@ -22,6 +22,7 @@ export function loadRaceSprites() {
         resolve(null);
         return;
       }
+      ctx.imageSmoothingQuality = "high";
 
       for (let vehicle = 0; vehicle < raceVehicles.length; vehicle++) {
         const x = vehicle % sourceColumns * sourceCell;

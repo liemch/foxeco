@@ -254,7 +254,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const { key, options } = topPeriods(rounds, saved, chosen);
   const rank = tab === "top" && key ? await getWeeklyTop(key, true) : null;
 
-  return <div className="shell page admin">
+  return <div className={tab === "lucky-draw" ? "shell page admin admin-lucky-draw" : "shell page admin"}>
     <PageHeading title="Quản trị FoxEco" description={isDemo() ? "Môi trường dữ liệu mẫu" : "Dành cho ban tổ chức"} action={
       <form action={logout}><button className="button outline" type="submit"><LogOut size={17} /> Đăng xuất</button></form>} />
     <nav className="admin-tabs" aria-label="Điều hướng quản trị">

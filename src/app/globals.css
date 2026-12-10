@@ -392,6 +392,7 @@ textarea { resize: vertical; }
 .admin-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 17px; }
 .admin-tabs a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; background: var(--paper); color: var(--forest); border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 11px; text-decoration: none; font-size: 15px; }
 .admin-tabs a[aria-current][aria-current] { background: var(--forest); color: white; border-color: var(--forest); }
+.admin-lucky-draw { --shell: 1480px; }
 .admin-stack { display: grid; gap: 13px; }
 .release-heading, .release-admin-list li, .release-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .release-heading, .release-admin-list li { justify-content: space-between; }

@@ -854,6 +854,50 @@ test("The Lucky Draw circuit keeps lap distance even through turns and scales al
   assert.ok(Math.max(...steps) / Math.min(...steps) < 1.03);
 });
 
+test("Lucky Draw camera follows the pack, frames events and the finish, and keeps the crop inside the map", async () => {
+  const { aimRaceCamera, cameraFrame, cameraLabelLimit, cameraPoint, followCamera, paintCameraMap, wholeCamera } =
+    await import("../src/app/admin/lucky-race-camera.ts");
+  for (const scene of [{ width: 360, height: 203 }, { width: 1460, height: 821 }, { width: 1900, height: 835 }]) {
+    const lead = { x: scene.width * .84, y: scene.height * .34 };
+    const rival = { x: scene.width * .88, y: scene.height * .43 };
+    const finish = { x: scene.width * .65, y: scene.height * .76 };
+    assert.deepEqual(aimRaceCamera(scene, 200, 30_000, [lead], finish, []), wholeCamera(scene));
+    assert.equal(aimRaceCamera(scene, 9000, 30_000, [lead, rival], finish, []).shot, "leaders");
+    assert.equal(aimRaceCamera(scene, 1000, 30_000, [lead, rival], finish, [], 70).shot, "whole");
+    const focus = aimRaceCamera(scene, 17_500, 30_000, [lead], finish, [lead, rival]);
+    assert.equal(focus.shot, "event");
+    assert.equal(aimRaceCamera(scene, 17_500, 30_000, [lead], finish, []).shot, "whole");
+    assert.equal(aimRaceCamera(scene, 28_000, 30_000, [rival], finish, []).shot, "finish");
+    let camera = wholeCamera(scene);
+    for (let i = 0; i < 60; i++) {
+      camera = followCamera(scene, camera, focus, 17);
+      const frame = cameraFrame(scene, camera);
+      assert.ok(frame.left >= 0 && frame.top >= 0);
+      assert.ok(frame.left + scene.width / frame.zoom <= scene.width + .001);
+      assert.ok(frame.top + scene.height / frame.zoom <= scene.height + .001);
+    }
+    const frame = cameraFrame(scene, camera);
+    assert.ok(frame.zoom > 2);
+    for (const subject of [lead, rival]) {
+      const point = cameraPoint(subject, frame);
+      assert.ok(point.x > 0 && point.x < scene.width);
+      assert.ok(point.y > 0 && point.y < scene.height);
+    }
+    for (let i = 0; i < 70; i++) camera = followCamera(scene, camera, wholeCamera(scene), 17);
+    assert.deepEqual(cameraFrame(scene, camera), { left: 0, top: 0, zoom: 1 });
+  }
+  assert.equal(cameraLabelLimit(12, 1200, true), undefined);
+  assert.equal(cameraLabelLimit(70, 480, true), 5);
+  assert.equal(cameraLabelLimit(70, 1200, true), 7);
+  assert.equal(cameraLabelLimit(70, 1200, false), 11);
+  const markers = [];
+  const map = { canvas: { width: 320, height: 180 }, clearRect() {}, strokeRect() {},
+    fillRect: (x, y, width, height) => markers.push({ x, y, width, height }) };
+  const pack = Array.from({ length: 70 }, (_, index) => ({ car: { index }, point: { x: index * 10, y: 175 } }));
+  paintCameraMap(map, { width: 1200, height: 650 }, pack, { left: 0, top: 0, zoom: 2 }, [0, 1], ["#fff"]);
+  assert.equal(markers.filter(marker => marker.width === 2.8).length, 70);
+});
+
 test("Lucky Draw varies stunt timing, type and racers while leaving time to sprint", async () => {
   const { isRaceProjectile, raceGrid, raceTrickPair, raceTrickSchedule } = await import("../src/lib/lucky-race.ts");
   const racers = Array.from({ length: 24 }, (_, index) => ({ name: `Tay đua ${index + 1}`, index }));

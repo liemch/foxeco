@@ -1,17 +1,19 @@
 "use client";
 
 import Image from "next/image";
-import { Flag, Maximize, Minimize, Play, RotateCcw, Timer, Volume2, VolumeX } from "lucide-react";
+import { Flag, Map as MapIcon, Maximize, Minimize, Play, RotateCcw, Timer, Video, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { luckyDrawAction } from "@/app/actions";
 import type { LuckyDraw } from "@/lib/lucky-draw";
 import { luckyRacerImage, luckyRaceTiming, raceDuration, type RaceImpactKind } from "@/lib/lucky-race";
 import { enableRaceAudio, soundRaceFinish, soundRaceImpact, soundRaceStart, type RaceAudio } from "./lucky-race-audio";
+import type { RaceCameraMode } from "./lucky-race-camera";
 import { LuckyRaceTrack } from "./lucky-race-track";
 import styles from "./lucky-draw.module.css";
 
 type ActiveRace = { result: LuckyDraw; winner: number; startedAt: number; durationMs: number };
 const durationKey = "foxeco-lucky-race-seconds";
+const cameraKey = "foxeco-lucky-race-camera";
 const durationPresets = [15, 30, 60, 120];
 
 export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }) {
@@ -23,6 +25,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [sound, setSound] = useState(true);
+  const [camera, setCamera] = useState<RaceCameraMode>("action");
   const [seconds, setSeconds] = useState(String(luckyRaceTiming.defaultSeconds));
   const stage = useRef<HTMLElement>(null);
   const audio = useRef<RaceAudio | null>(null);
@@ -42,6 +45,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
     try {
       const saved = window.localStorage.getItem(durationKey);
       if (saved && raceDuration(saved) !== null) setSeconds(saved);
+      if (window.localStorage.getItem(cameraKey) === "whole") setCamera("whole");
     } catch { /* The default works when browser storage is disabled. */ }
   }, []);
 
@@ -51,7 +55,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
       soundRaceFinish(audio.current);
       setDraw(race.result);
       setRace(null);
-    }, Math.max(0, race.startedAt + race.durationMs + 350 - performance.now()));
+    }, Math.max(0, race.startedAt + race.durationMs + 620 - performance.now()));
     return () => window.clearTimeout(finish);
   }, [race]);
 
@@ -101,6 +105,13 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
     if (raceDuration(value) === null) return;
     try {
       window.localStorage.setItem(durationKey, value);
+    } catch { /* The current selection still works. */ }
+  }
+
+  function changeCamera(mode: RaceCameraMode) {
+    setCamera(mode);
+    try {
+      window.localStorage.setItem(cameraKey, mode);
     } catch { /* The current selection still works. */ }
   }
 
@@ -162,7 +173,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
       <Image src={luckyRacerImage} alt="" className={styles.mastheadFox} width={310} height={281} priority />
     </header>
 
-    <div className={styles.layout}>
+    <div className={editing ? `${styles.layout} ${styles.withEditor}` : styles.layout}>
       <section ref={stage} className={`${styles.stage} ${expanded ? styles.expanded : ""}`} aria-labelledby="lucky-track-heading">
         <div className={styles.stageHead}>
           <div>
@@ -193,10 +204,18 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
             {durationPresets.map(preset => <button key={preset} type="button" disabled={busy}
               aria-pressed={durationMs === preset * 1000} onClick={() => changeDuration(String(preset))}>{preset} giây</button>)}
           </div>
+          <div className={styles.cameraControls} role="group" aria-label="Góc máy">
+            <button type="button" aria-pressed={camera === "action"} onClick={() => changeCamera("action")}>
+              <Video size={16} aria-hidden="true" /> Theo diễn biến
+            </button>
+            <button type="button" aria-pressed={camera === "whole"} onClick={() => changeCamera("whole")}>
+              <MapIcon size={16} aria-hidden="true" /> Toàn sân
+            </button>
+          </div>
         </div>
         {durationMs === null && <p id="lucky-duration-error" className={styles.error}>Nhập từ {luckyRaceTiming.minSeconds} đến {luckyRaceTiming.maxSeconds} giây để bắt đầu.</p>}
 
-        <LuckyRaceTrack racers={remaining} race={race} onImpact={playImpact}
+        <LuckyRaceTrack racers={remaining} race={race} onImpact={playImpact} cameraMode={camera}
           winner={winnerName ? { name: winnerName, turn } : null} />
 
         <div className={styles.stageFooter}>
