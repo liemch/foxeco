@@ -4,16 +4,13 @@ const trackWidth = .084;
 
 // The finish gate sits at the end of the lower straight.
 const anchors: [number, number][] = [
-  [739, 425], [778, 409], [813, 384], [839, 352], [857, 316],
-  [866, 277], [865, 230], [851, 191], [830, 166], [803, 151], [770, 150], [737, 171], [715, 205],
-  [696, 234], [666, 254], [632, 255], [604, 234], [587, 203], [579, 170], [573, 134], [562, 108],
-  [550, 90], [525, 81], [501, 86], [482, 103], [469, 132], [462, 165], [454, 199], [443, 224],
-  [425, 237], [400, 239], [377, 226], [363, 201], [355, 169], [350, 138], [342, 105], [326, 83],
-  [304, 63], [276, 54], [249, 55], [221, 68], [198, 89], [183, 120], [171, 150], [154, 178],
-  [124, 188], [95, 197], [74, 215], [62, 236], [57, 262], [58, 289], [68, 322], [88, 351],
-  [117, 378], [151, 401], [189, 419], [227, 428], [268, 427], [296, 416], [318, 393], [343, 363],
-  [369, 336], [401, 322], [429, 325], [455, 340], [477, 368], [496, 399], [518, 420], [554, 432],
-  [580, 432], [610, 432], [654, 432], [698, 432],
+  [738, 412], [773, 411], [814, 402], [846, 378], [867, 346], [877, 311], [877, 274], [876, 228],
+  [877, 187], [869, 151], [852, 121], [828, 95], [794, 75], [758, 66], [710, 65], [666, 66],
+  [620, 71], [579, 91], [542, 116], [506, 132], [469, 138], [430, 136], [393, 123], [357, 103],
+  [325, 83], [287, 68], [250, 65], [208, 65], [170, 70], [135, 84], [106, 107], [87, 130],
+  [75, 156], [67, 192], [66, 233], [67, 275], [69, 318], [79, 349], [97, 375], [126, 398],
+  [160, 410], [195, 412], [239, 412], [286, 412], [333, 412], [380, 412], [427, 412], [474, 412],
+  [521, 412], [568, 412], [615, 412], [662, 412], [709, 412],
 ];
 
 type Scene = { width: number; height: number };
@@ -37,7 +34,7 @@ function centerAt(parameter: number) {
   return { x, y, dx, dy };
 }
 
-// Give equal steps in lap progress equal distance on the artwork, including through chicanes.
+// Give equal steps in lap progress equal distance on the artwork, including through turns.
 const subdivisions = 16;
 const samples = anchors.length * subdivisions;
 const distanceAt = [0];
@@ -56,7 +53,9 @@ for (let i = 1, segment = 1; i < samples; i++) {
 }
 evenParameters.push(anchors.length);
 
-export const cityCrosswalks = [5, 10, 16, 26, 35, 44, 51, 57, 62].map(index => distanceAt[index * subdivisions] / distance);
+const progressAtAnchor = (index: number) => distanceAt[index * subdivisions] / distance;
+export const cityCrosswalks = [4, 11, 16, 21, 32, 36, 41, 44].map(progressAtAnchor);
+export const trackRamps = [7, 26, 46].map(progressAtAnchor);
 
 export function trackAt({ width, height }: Scene, progress: number, lane: number) {
   const index = (((progress % 1) + 1) % 1) * samples;

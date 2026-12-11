@@ -884,6 +884,28 @@ test("The Lucky Draw circuit keeps lap distance even through turns and scales al
   assert.ok(distanceToGate >= sprintDistance * .98, "The last stretch of the lap stays nearly straight");
 });
 
+test("Lucky Draw cars rise and land at all three ramps before the finish", async () => {
+  const { cityCrosswalks, trackRamps } = await import("../src/app/admin/lucky-race-course.ts");
+  const { rampMotion } = await import("../src/app/admin/lucky-race-ramps.ts");
+  assert.equal(trackRamps.length, 3);
+  assert.equal(rampMotion(0), null);
+  assert.equal(rampMotion(1), null);
+  assert.ok(cityCrosswalks.every(crossing => !rampMotion(crossing)));
+
+  for (const ramp of trackRamps) {
+    assert.equal(rampMotion(ramp - .024), null);
+    const climb = rampMotion(ramp - .008);
+    const takeoff = rampMotion(ramp);
+    const peak = rampMotion(ramp + .016);
+    const landing = rampMotion(ramp + .036);
+    assert.ok(climb.lift > 0 && !climb.airborne);
+    assert.ok(takeoff.airborne && takeoff.pitch < 0);
+    assert.ok(peak.airborne && peak.lift > takeoff.lift);
+    assert.ok(!landing.airborne && landing.lift === 0 && landing.dust > 0);
+    assert.equal(rampMotion(ramp + .05), null);
+  }
+});
+
 test("Lucky Draw camera stays with the front pack and keeps the crop inside the map", async () => {
   const { aimRaceCamera, cameraFrame, cameraPoint, followCamera, paintCameraMap, wholeCamera } =
     await import("../src/app/admin/lucky-race-camera.ts");
