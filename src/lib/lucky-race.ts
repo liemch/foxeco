@@ -24,6 +24,7 @@ export function raceClock(seconds: number) {
 export type Racer = { name: string; index: number };
 type Sprint = { start: number; strength: number; early: boolean; finishGain: number };
 export type RaceCar = Racer & { lane: number; pace: number[]; vehicle: number; sprint?: Sprint };
+const earlySprintSpan = .66;
 
 export function raceGrid(racers: Racer[], winner?: number, random = Math.random): RaceCar[] {
   if (!racers.length) return [];
@@ -58,18 +59,18 @@ export function raceGrid(racers: Racer[], winner?: number, random = Math.random)
   const champion = grid.find(car => car.index === winner);
   if (!champion) return grid;
   const contenders = grid.filter(car => car !== champion)
-    .sort((a, b) => b.pace[4] - a.pace[4]).slice(0, 8)
+    .sort((a, b) => b.pace[5] - a.pace[5] || b.pace[4] - a.pace[4]).slice(0, 8)
     .map(car => ({ car, roll: random() })).sort((a, b) => a.roll - b.roll).slice(0, 3);
   for (const [index, { car }] of contenders.entries()) {
     const finish = car.pace[car.pace.length - 1];
     const early = index === 0 || random() < .5;
     const timing = random();
     const strength = random();
-    car.sprint = { start: early ? .854 + timing * .037 : .901 + timing * .034,
-      strength: early ? .58 + strength * .22 : .93 + strength * .34,
-      early, finishGain: Math.max(0, .993 + random() * .004 - finish) };
+    car.sprint = { start: early ? .854 + timing * .026 : .874 + timing * .028,
+      strength: .65 + strength * .30, early,
+      finishGain: Math.max(0, Math.min(.024, .993 + random() * .004 - finish)) };
   }
-  champion.sprint = { start: .915 + random() * .035, strength: .93 + random() * .40,
+  champion.sprint = { start: .870 + random() * .026, strength: .86 + random() * .27,
     early: random() < .26, finishGain: 0 };
   return grid;
 }
@@ -82,9 +83,9 @@ function baseLapProgress(car: RaceCar, fraction: number) {
   const distance = end - start;
   const previous = index ? start - car.pace[index - 1] : distance;
   const enterSpeed = 2 * previous * distance / (previous + distance);
-  // Match the speed at each checkpoint and accelerate from the last one to the finish.
+  // Match speed at each checkpoint and ease into the pace at the finish.
   const next = car.pace[index + 2];
-  const exitSpeed = next === undefined ? 2 * distance - enterSpeed
+  const exitSpeed = next === undefined ? distance + .55 * (distance - enterSpeed)
     : 2 * distance * (next - end) / (next - start);
   const t = step - index;
   const blend = t * t * (3 - 2 * t);
@@ -99,9 +100,11 @@ export function lapProgress(car: RaceCar, fraction: number) {
   const sprint = car.sprint;
   if (!sprint || fraction <= sprint.start) return baseLapProgress(car, fraction);
   const t = sprintPhase(sprint, fraction);
-  const balance = sprint.early ? (1 - t) : -1;
-  // Redistribute the final stretch in time while keeping each finish position fixed.
-  const paced = t + sprint.strength * t * t * (1 - t) * balance;
+  const span = sprint.early ? earlySprintSpan : 1;
+  const phase = Math.min(1, t / span);
+  const bend = phase * (1 - phase);
+  // The speed adjustment fades in and out, including as the car reaches the gate.
+  const paced = t + (sprint.early ? 1 : -1) * sprint.strength * span * bend * bend;
   return baseLapProgress(car, sprint.start + (1 - sprint.start) * paced) + sprint.finishGain * ease(t);
 }
 
@@ -109,8 +112,9 @@ export function sprintEffort(car: RaceCar, fraction: number) {
   const sprint = car.sprint;
   if (!sprint || fraction <= sprint.start || fraction >= 1) return 0;
   const t = sprintPhase(sprint, fraction);
-  const burst = sprint.early ? 2 * t * (1 - t) * (1 - 2 * t) : t * (3 * t - 2);
-  return Math.max(0, Math.min(1, burst * sprint.strength * (sprint.early ? 5 : 2)));
+  const phase = sprint.early ? Math.min(1, t / earlySprintSpan) : t;
+  const burst = 2 * phase * (1 - phase) * (sprint.early ? 1 - 2 * phase : 2 * phase - 1);
+  return ease(burst * sprint.strength * 4);
 }
 
 const trickKinds = ["bump", "kick", "gift", "helmet", "sandal", "pinecone", "water"] as const;
@@ -159,10 +163,14 @@ export function raceProgress(car: RaceCar, elapsed: number, duration: number, sl
     const delay = hit.strength * (braking + restarting * (1 - restarting / (2 * hit.resume)));
     const upright = hit.start + hit.hold + hit.resume;
     const resting = upright + Math.min(850, duration * .09);
-    // Keep the ground lost after a hit. A winner can regain it during the final sprint.
-    const recoverAt = winner ? Math.min(resting, Math.max(upright, duration - 1300)) : resting;
-    const recoverBy = winner ? Math.min(duration, recoverAt + 5600) : recoverAt + 5600;
-    raceTime -= delay * (1 - ease((raceTime - recoverAt) / Math.max(1, recoverBy - recoverAt)));
+    // A winner gradually regains lost ground after the vehicle is upright.
+    const recoverAt = winner ? upright : resting;
+    const recoverBy = winner ? Math.min(duration, upright + 6400) : resting + 5600;
+    const recoveryWindow = Math.max(0, recoverBy - recoverAt);
+    const fullDelay = hit.strength * (hit.hold + hit.resume / 2);
+    // Keep late recoveries small enough to catch up without an abrupt surge.
+    const recoveryScale = winner && fullDelay > 0 ? Math.min(1, recoveryWindow * .22 / fullDelay) : 1;
+    raceTime -= delay * recoveryScale * (1 - ease((raceTime - recoverAt) / Math.max(1, recoveryWindow)));
   }
   return lapProgress(car, raceTime / duration);
 }

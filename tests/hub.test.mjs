@@ -879,7 +879,10 @@ test("Lucky Draw varies the final sprint and keeps the selected winner at the fi
       const frames = Array.from({ length: 81 }, (_, step) => .88 + step * .12 / 80);
       const progress = frames.map(at => lapProgress(car, at));
       assert.ok(progress.every((at, step) => step === 0 || at > progress[step - 1]));
+      assert.ok(progress.every((at, step) => step === 0 || at - progress[step - 1] < 1.9 * (frames[step] - frames[step - 1])),
+        "The sprint stays below the abrupt speed spike near the gate");
       assert.ok(frames.some(at => sprintEffort(car, at) > .25));
+      assert.ok(sprintEffort(car, .9999) < .01);
     }
     const contenders = cars.filter(car => car.index !== winner);
     assert.ok(Math.max(...contenders.map(car => lapProgress(car, 1))) >= .993);
@@ -1175,8 +1178,10 @@ test("A hit costs track position through the tumble and recovery without changin
 
   const late = raceSlowdown("animal", 3200, 1150);
   for (let at = 3250; at < 5000; at += 25) {
-    assert.ok(raceProgress(winner, at + 25, 5000, [late], true) >= raceProgress(winner, at, 5000, [late], true));
-    assert.ok(raceProgress(winner, at, 5000, [late], true) < 1);
+    const position = raceProgress(winner, at, 5000, [late], true);
+    const next = raceProgress(winner, at + 25, 5000, [late], true);
+    assert.ok(next >= position && next - position < .008);
+    assert.ok(position < 1);
   }
   assert.equal(raceProgress(winner, 5000, 5000, [late], true), 1);
   assert.ok(raceProgress(chasing, 5000, 5000, [late]) < 1);

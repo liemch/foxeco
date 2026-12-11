@@ -22,16 +22,16 @@ export function paintSprintTrail(ctx: CanvasRenderingContext2D, point: RacePoint
   ctx.translate(point.x, point.y);
   ctx.rotate(Math.atan2(point.vy, point.vx));
   ctx.lineCap = "round";
-  ctx.lineWidth = Math.max(1, size * .026);
-  ctx.globalAlpha *= .32 + effort * .57;
+  ctx.lineWidth = Math.max(.8, size * .020);
+  ctx.globalAlpha *= effort * .78;
   for (const lane of [-1, 0, 1]) {
-    const drift = .5 + .5 * Math.sin(elapsed / 50 + lane * 2);
-    const rear = -size * (.32 + drift * .13);
+    const drift = .5 + .5 * Math.sin(elapsed / 140 + lane * 2);
+    const rear = -size * (.31 + drift * .07);
     const y = size * (.05 + lane * .12);
     ctx.strokeStyle = lane === 0 ? "#ffce64" : "#f8f4cc";
     ctx.beginPath();
     ctx.moveTo(rear, y);
-    ctx.lineTo(rear - size * (.30 + effort * .6 + drift * .2), y);
+    ctx.lineTo(rear - size * (.18 + effort * .32 + drift * .10), y);
     ctx.stroke();
   }
   ctx.restore();

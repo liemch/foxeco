@@ -117,7 +117,7 @@ function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement | nul
 function paintDriver(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement | null, driver: Driver, baseSize: number, elapsed: number) {
   const { car, point, ground, jump, rampFall, rotation, effort, size = baseSize } = driver;
   if (jump) paintRampMotion(ctx, ground, jump, size);
-  if (effort > .1) paintSprintTrail(ctx, point, size, effort, elapsed);
+  if (effort > .025) paintSprintTrail(ctx, point, size, effort, elapsed);
   const pitch = (jump?.pitch ?? 0) * (point.vx < 0 ? -1 : 1);
   paintCar(ctx, sprite, car, point, size, rotation + pitch);
   if (rampFall) paintCrashStars(ctx, point, rampFall, elapsed);
