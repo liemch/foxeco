@@ -836,6 +836,7 @@ test("Lucky Draw shuffles starting positions and keeps early standings independe
   const newRound = raceGrid(entrants, 2, () => .95);
   const seats = cars => cars.map(car => [car.lane, lapProgress(car, 0)]);
   assert.equal(new Set(seats(first).map(String)).size, entrants.length);
+  assert.equal(new Set(seats(first).map(([, row]) => row)).size, 6);
   assert.notDeepEqual(seats(first), seats(newRound));
   assert.deepEqual(seats(first), seats(second));
   for (const fraction of [0, .2, .4, .5, .6]) {
@@ -843,6 +844,10 @@ test("Lucky Draw shuffles starting positions and keeps early standings independe
   }
   assert.deepEqual(first.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [2]);
   assert.deepEqual(second.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [29]);
+  const back = first.reduce((last, car) => car.pace[0] < last.pace[0] ? car : last);
+  const backWins = raceGrid(entrants, back.index, () => .05);
+  assert.deepEqual(seats(backWins), seats(first));
+  assert.deepEqual(backWins.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [back.index]);
 });
 
 test("Lucky Draw accepts a custom whole-second duration and formats the race clock", async () => {
@@ -868,6 +873,7 @@ test("Lucky Draw varies the final sprint and keeps the selected winner at the fi
     const sprinting = cars.filter(car => car.sprint);
     assert.equal(sprinting.length, 4);
     assert.equal(sprinting.some(car => car.index === winner), true);
+    assert.ok(sprinting.some(car => car.sprint.early && car.sprint.start < .892));
     for (const car of sprinting) {
       assert.equal(lapProgress(car, .85), lapProgress({ ...car, sprint: undefined }, .85));
       const frames = Array.from({ length: 81 }, (_, step) => .88 + step * .12 / 80);
@@ -886,7 +892,7 @@ test("Lucky Draw varies the final sprint and keeps the selected winner at the fi
 });
 
 test("The Lucky Draw circuit keeps lap distance even through turns and scales all lanes with the artwork", async () => {
-  const { trackAt } = await import("../src/app/admin/lucky-race-course.ts");
+  const { trackAt, trackRamps } = await import("../src/app/admin/lucky-race-course.ts");
   const artwork = { width: 950, height: 535 };
   const fullscreen = { width: 1888, height: 854 };
   assert.deepEqual(trackAt(artwork, 1, 0), trackAt(artwork, 0, 0));
@@ -911,6 +917,8 @@ test("The Lucky Draw circuit keeps lap distance even through turns and scales al
   const distanceToGate = Math.hypot(previous.x - finishStart.x, previous.y - finishStart.y);
   const sprintDistance = steps.slice(finishStartStep).reduce((total, step) => total + step, 0);
   assert.ok(distanceToGate >= sprintDistance * .98, "The last stretch of the lap stays nearly straight");
+  const finalRamp = trackAt(artwork, trackRamps.at(-1), 0);
+  assert.ok(previous.x - finalRamp.x > artwork.width * .45, "The last ramp leaves a long run to the finish");
 });
 
 test("Awards articles format both the saved announcement style and editor markup", async () => {

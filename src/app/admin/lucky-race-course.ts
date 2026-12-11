@@ -54,8 +54,9 @@ for (let i = 1, segment = 1; i < samples; i++) {
 evenParameters.push(anchors.length);
 
 const progressAtAnchor = (index: number) => distanceAt[index * subdivisions] / distance;
-export const cityCrosswalks = [4, 11, 16, 21, 32, 36, 41, 44].map(progressAtAnchor);
-export const trackRamps = [7, 26, 46].map(progressAtAnchor);
+export const cityCrosswalks = [4, 11, 16, 21, 32, 36, 38, 41].map(progressAtAnchor);
+export const trackRamps = [7, 26, 43].map(progressAtAnchor);
+export const finishStraightStart = progressAtAnchor(45);
 
 export function trackAt({ width, height }: Scene, progress: number, lane: number) {
   const index = (((progress % 1) + 1) % 1) * samples;

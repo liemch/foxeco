@@ -504,6 +504,13 @@
   pointer-events: none;
 }
 
+.startSignal small {
+  color: #dbe7df;
+  font-size: clamp(10px, 1.15cqw, 15px);
+  font-weight: 650;
+  text-align: center;
+}
+
 .startLights {
   display: flex;
   gap: clamp(7px, 1.1cqw, 15px);
@@ -566,6 +573,7 @@
 .trackCaption > span {
   margin-inline-start: auto;
   color: #cbd8b9;
+  text-align: end;
 }
 
 .leaders {
@@ -581,6 +589,7 @@
 
 .raceClock {
   flex: none;
+  margin-inline-start: auto;
   padding-inline: 7px;
   border: 1px solid #87946b;
   border-radius: 6px;

@@ -27,9 +27,9 @@ export type RaceCar = Racer & { lane: number; pace: number[]; vehicle: number; s
 
 export function raceGrid(racers: Racer[], winner?: number, random = Math.random): RaceCar[] {
   if (!racers.length) return [];
-  const lanes = Math.min(racers.length, Math.max(4, Math.min(14, Math.ceil(Math.sqrt(racers.length)))));
+  const lanes = Math.min(racers.length, Math.max(4, Math.min(14, Math.ceil(Math.sqrt(racers.length * 2)))));
   const rows = Math.ceil(racers.length / lanes);
-  const spacing = Math.min(.024, .7 / Math.max(1, rows - 1));
+  const spacing = Math.min(.019, .62 / Math.max(1, rows - 1));
   const startingGrid = Array.from(racers.keys());
   for (let i = startingGrid.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -42,7 +42,7 @@ export function raceGrid(racers: Racer[], winner?: number, random = Math.random)
     const [vehicle] = vehicles.splice(Math.floor(random() * vehicles.length), 1);
     const lane = lanes === 1 ? 0 : (place % lanes) / (lanes - 1) * 2 - 1;
     const grid = -.009 - Math.floor(place / lanes) * spacing;
-    const middle = grid * .08 + .55 + random() * .13;
+    const middle = grid * .045 + .55 + random() * .13;
     const regularFinish = .953 + random() * .038;
     const finish = racer.index === winner ? 1 : regularFinish;
     return {
@@ -50,7 +50,7 @@ export function raceGrid(racers: Racer[], winner?: number, random = Math.random)
       lane,
       vehicle,
       pace: [
-        grid, grid * .52 + .15 + random() * .09, grid * .24 + .33 + random() * .12,
+        grid, grid * .34 + .15 + random() * .09, grid * .15 + .33 + random() * .12,
         middle, middle + (regularFinish - middle) * .46, finish,
       ],
     };
@@ -62,8 +62,12 @@ export function raceGrid(racers: Racer[], winner?: number, random = Math.random)
     .map(car => ({ car, roll: random() })).sort((a, b) => a.roll - b.roll).slice(0, 3);
   for (const [index, { car }] of contenders.entries()) {
     const finish = car.pace[car.pace.length - 1];
-    car.sprint = { start: .899 + random() * .041, strength: .92 + random() * .34,
-      early: index === 0 || random() < .5, finishGain: Math.max(0, .993 + random() * .004 - finish) };
+    const early = index === 0 || random() < .5;
+    const timing = random();
+    const strength = random();
+    car.sprint = { start: early ? .854 + timing * .037 : .901 + timing * .034,
+      strength: early ? .58 + strength * .22 : .93 + strength * .34,
+      early, finishGain: Math.max(0, .993 + random() * .004 - finish) };
   }
   champion.sprint = { start: .915 + random() * .035, strength: .93 + random() * .40,
     early: random() < .26, finishGain: 0 };

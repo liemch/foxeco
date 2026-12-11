@@ -14,7 +14,7 @@ import {
   aimRaceCamera, cameraFrame, cameraPoint, crowdedRaceSize, followCamera, paintCameraMap, wholeCamera,
   type CameraAim, type RaceCameraMode,
 } from "./lucky-race-camera";
-import { cityCrosswalks, trackAt } from "./lucky-race-course";
+import { cityCrosswalks, finishStraightStart, trackAt } from "./lucky-race-course";
 import { paintCrashStars, paintSprintTrail, paintTrick, trickComment, type PositionedCar, type RacePoint } from "./lucky-race-effects";
 import { paintDriverLabels, type LabelArea, type LabelMotion } from "./lucky-race-labels";
 import { paintRampMotion, paintRamps, planRampFalls, rampMotion, rampRise, type RampMotion } from "./lucky-race-ramps";
@@ -259,7 +259,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
           const ground = featured ?? rampCrash?.point ?? trackAt(scene, progress, lane);
           const jump = race && elapsed > 0 ? rampMotion(progress) : null;
           const point = jump?.lift ? { ...ground, y: ground.y - jump.lift * scene.height * rampRise } : ground;
-          const effort = !jump && !featured && !rampCrash && progress >= .89 ? sprintEffort(car, fraction) : 0;
+          const effort = !jump && !featured && !rampCrash && progress >= finishStraightStart ? sprintEffort(car, fraction) : 0;
           const driver = { car, point, ground, jump, size: featured ? featuredSize : undefined,
             rotation: hit?.rotation ?? rampCrash?.rotation ?? 0, rampFall: rampCrash?.fall ?? 0, effort };
           drivers.push(driver);
@@ -418,6 +418,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
   const live = view?.start === race?.startedAt ? view : null;
   const seconds = live?.seconds ?? (race?.durationMs ?? 0) / 1000;
   const light = live ? live.light : race || preparing ? "red" : null;
+  const waiting = light === "red" || light === "yellow";
   const completedStart = race?.startedAt ?? winner?.startedAt;
   const celebrating = completedStart !== undefined && view?.start === completedStart && view.seconds === 0;
   return <div className={styles.raceway}>
@@ -451,19 +452,20 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
           <i className={styles.startRed} /><i className={styles.startYellow} /><i className={styles.startGreen} />
         </div>
         <span>{startCalls[light]}</span>
+        {waiting && <small>Xếp chỗ ngẫu nhiên · Cơ hội trúng như nhau</small>}
       </div>}
       {race && !light && live?.comment && <div ref={notice} className={styles.trickCall}>{live.comment}</div>}
     </div>
     {race ? <div className={styles.raceStrip}>
-      <ol className={styles.leaders} aria-label="Các tay đua đang dẫn đầu">
+      {!waiting && <ol className={styles.leaders} aria-label="Các tay đua đang dẫn đầu">
         {live?.leaders.map(({ index, name, vehicle }) => <li key={index}>
           <span aria-hidden="true">{index + 1}</span>
           <strong title={name + " · " + raceVehicles[vehicle]}>{name}</strong>
         </li>)}
-      </ol>
+      </ol>}
       <time className={styles.raceClock} dateTime={"PT" + seconds + "S"} aria-label={seconds + " giây còn lại"}>
         {raceClock(seconds)}
       </time>
-    </div> : <p className={styles.trackCaption}><Flag size={15} aria-hidden="true" /> Đua phố <span>Vạch đích ca rô</span></p>}
+    </div> : <p className={styles.trackCaption}><Flag size={15} aria-hidden="true" /> Đua phố <span>Vị trí xuất phát được xáo ngẫu nhiên</span></p>}
   </div>;
 }
