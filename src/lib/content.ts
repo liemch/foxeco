@@ -83,6 +83,18 @@ export async function getResults(admin = false) {
     order by r.starts_at desc, rr.published_at desc nulls first, rr.id`, [campaignId]);
 }
 
+export async function getPublishedAwardsArticle(campaign: Campaign | undefined, rounds: Round[]) {
+  const publishedAt = campaign?.awards_article_published_at;
+  const now = new Date();
+  if (!campaign || campaign.status === "draft" || !publishedAt || new Date(publishedAt) > now || !firstRoundHasEnded(rounds, now)) {
+    return null;
+  }
+  const results = await getResults();
+  const body = campaign.awards_article_body;
+  if (!body && !results.length) return null;
+  return { title: campaign.awards_article_title, body, publishedAt: new Date(publishedAt), results };
+}
+
 export async function legacyPostRound(id: string) {
   const [row] = await database().query<{ round_id: string }>(`
     select p.round_id from foxeco.posts p

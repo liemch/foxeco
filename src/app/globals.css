@@ -103,6 +103,49 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .hero-art { position: relative; aspect-ratio: 1; min-width: 0; background: #ff730a; }
 .hero-art img { object-fit: cover; }
 
+.home-banner-slides { display: grid; }
+.home-banner-slide {
+  grid-area: 1 / 1;
+  min-width: 0;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .42s ease, visibility 0s linear .42s;
+}
+.home-banner-slide[data-active="true"] { z-index: 1; visibility: visible; opacity: 1; transition-delay: 0s; }
+.home-banner-slide > .hero { height: 100%; }
+.hero-awards {
+  border-color: #395646;
+  background: radial-gradient(ellipse at 8% 12%, #3a5c46, var(--forest) 60%);
+  color: #fff8e8;
+  text-decoration: none;
+}
+.hero-awards .hero-context { border-color: #ffce85; color: #ffd9a3; }
+.hero-awards h2 {
+  margin-bottom: clamp(18px, 3vw, 36px);
+  font-family: var(--display);
+  font-size: clamp(34px, 4.7vw, 64px);
+  line-height: 1.05;
+  color: #fff8e8;
+}
+.hero-awards .primary { background: #ffda9a; color: #402819; }
+.hero-awards:is(:hover, :focus-visible) .primary { background: #ffe9bf; }
+.hero-awards:focus-visible { outline-color: #ffca76; outline-offset: -4px; }
+.hero-awards .hero-art { background: #ead4a6; }
+.home-banner-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.home-banner-controls button {
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--forest);
+  font-size: 14px;
+  font-weight: 700;
+}
+.home-banner-controls button:hover { background: #f1e9de; }
+.home-banner-controls button[aria-pressed="true"] { border-color: var(--forest); background: var(--forest); color: #fff8e8; }
+.home-banner-controls .home-banner-rotation { display: grid; place-items: center; width: 44px; padding: 0; }
+
 .feature-icon { flex-shrink: 0; width: 44px; height: 44px; display: inline-grid; place-items: center; background: #f4e8d8; color: var(--orange); border-radius: var(--radius); }
 .minigame-status {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;

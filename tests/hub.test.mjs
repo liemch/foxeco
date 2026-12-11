@@ -24,7 +24,8 @@ const { asLocalInput, campaignId, currentWeek, dateAfter, demoAdminId, isDemo, v
 const { groupCampaignRules, roundRules } = await import("../src/lib/campaign-copy.ts");
 const { defaultCampaignPrizeFund, defaultRoundPrizePlan, momentPrizeBudget, momentPrizes, resolveRoundPrizePlan, roundPrizeBudget, roundPrizeItems, roundPrizeTotal } = await import("../src/lib/campaign-awards.ts");
 const { database } = await import("../src/lib/db.ts");
-const { getCampaign, getResults, getRounds, getAnalytics, legacyPostRound, minigamePhase, recordEvent } = await import("../src/lib/content.ts");
+const { getCampaign, getPublishedAwardsArticle, getResults, getRounds, getAnalytics, legacyPostRound, minigamePhase, recordEvent } =
+  await import("../src/lib/content.ts");
 const { deleteRound, saveAwardsArticle, saveCampaign, saveResult, saveRound } = await import("../src/lib/admin.ts");
 const { forumUrl, sampleForumHost } = await import("../src/lib/forum.ts");
 const { roundTopKey, topPeriods } = await import("../src/lib/top-periods.ts");
@@ -524,6 +525,7 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
         ends_at = statement_timestamp() - interval '1 second'
     where id = $1`, [seededRound]);
   const [publicFirst, publicSecond] = await getRounds();
+  assert.equal(await getPublishedAwardsArticle(await getCampaign(), [publicFirst]), null);
   assert.ok(new Date(publicSecond.ends_at) > new Date());
   assert.equal(minigamePhase([publicFirst, publicSecond], false).round.id, publicSecond.id);
   assert.equal(publicFirst.survey_results, "Người nhận mẫu · 100 Gold");
@@ -539,9 +541,12 @@ test("BTC manages the calendar, Forms metrics, and a verified award within the b
   assert.ok(campaign.awards_article_published_at);
   assert.equal(campaign.awards_article_title, "Kết quả Khoảnh khắc");
   assert.equal(campaign.awards_article_body, "Chúc mừng các đồng nghiệp đạt giải!");
+  assert.equal((await getPublishedAwardsArticle(campaign, [publicFirst]))?.title, campaign.awards_article_title);
+  assert.equal(await getPublishedAwardsArticle(campaign, [publicSecond]), null);
   article.delete("published");
   await saveAwardsArticle(article, demoAdminId);
   assert.equal((await getCampaign()).awards_article_published_at, null);
+  assert.equal(await getPublishedAwardsArticle(await getCampaign(), [publicFirst]), null);
   assert.equal((await getResults())[0].gold_amount, 100);
   for (const index of [0, 1]) {
     await saveResult(form({

@@ -169,7 +169,7 @@ function AwardsArticleForm({ campaign }: { campaign: Campaign }) {
     <input type="hidden" name="intent" value="awardsArticle" />
     <label>Tiêu đề<input name="title" required maxLength={150} defaultValue={campaign.awards_article_title} /></label>
     <label>Nội dung bài viết<textarea name="body" rows={6} maxLength={8000} defaultValue={campaign.awards_article_body} /></label>
-    <label className="check-label"><input type="checkbox" name="published" defaultChecked={!!campaign.awards_article_published_at} /> Công bố bài viết trên trang Khoảnh khắc</label>
+    <label className="check-label"><input type="checkbox" name="published" defaultChecked={!!campaign.awards_article_published_at} /> Công bố bài viết trên trang Khoảnh khắc và banner trang chủ</label>
     <Submit>Lưu bài viết</Submit>
   </ActionForm>;
 }
