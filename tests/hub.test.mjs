@@ -884,13 +884,31 @@ test("The Lucky Draw circuit keeps lap distance even through turns and scales al
   assert.ok(distanceToGate >= sprintDistance * .98, "The last stretch of the lap stays nearly straight");
 });
 
+test("Awards articles format both the saved announcement style and editor markup", async () => {
+  const { formatAwardsArticle } = await import("../src/lib/awards-article-format.ts");
+  const blocks = formatAwardsArticle([
+    "Mở đầu.\r\nDòng tiếp theo.", "🏆 VINH DANH TOP 5", "🥇 Nguyễn Văn An – 6 lượt", "🥈 TRẦN VĂN BÌNH – 5 lượt",
+    "## Cập nhật Lucky Draw", "🍀 1. Người nhận mẫu – 100 Gold", "- Cảm ơn đã tham gia.",
+  ].join("\r\n\r\n"));
+  assert.deepEqual(blocks.map(block => block.kind), ["paragraph", "heading", "ranked", "heading", "ranked", "bullets"]);
+  assert.equal(blocks[0].text, "Mở đầu.\nDòng tiếp theo.");
+  assert.equal(blocks[2].items[0].marker, "🥇");
+  assert.equal(blocks[2].items[1].amount, "5 lượt");
+  assert.equal(blocks[3].text, "Cập nhật Lucky Draw");
+  assert.deepEqual(blocks[4].items[0], { text: "Người nhận mẫu", marker: "🍀", rank: 1, amount: "100 Gold" });
+});
+
 test("Lucky Draw cars rise and land at all three ramps before the finish", async () => {
   const { cityCrosswalks, trackRamps } = await import("../src/app/admin/lucky-race-course.ts");
-  const { rampMotion } = await import("../src/app/admin/lucky-race-ramps.ts");
+  const { planRampFalls, rampMotion } = await import("../src/app/admin/lucky-race-ramps.ts");
   assert.equal(trackRamps.length, 3);
   assert.equal(rampMotion(0), null);
   assert.equal(rampMotion(1), null);
   assert.ok(cityCrosswalks.every(crossing => !rampMotion(crossing)));
+  const racers = Array.from({ length: 70 }, (_, index) => ({ index }));
+  let roll = 47;
+  const falls = planRampFalls(racers, () => (roll = roll * 29 % 89) / 89);
+  assert.equal(planRampFalls(racers.slice(0, 1)).size, 0);
 
   for (const ramp of trackRamps) {
     assert.equal(rampMotion(ramp - .024), null);
@@ -903,6 +921,9 @@ test("Lucky Draw cars rise and land at all three ramps before the finish", async
     assert.ok(peak.airborne && peak.lift > takeoff.lift);
     assert.ok(!landing.airborne && landing.lift === 0 && landing.dust > 0);
     assert.equal(rampMotion(ramp + .05), null);
+    const scheduled = [...falls.values()].flat().filter(at => rampMotion(at + .0001)?.ramp === ramp);
+    assert.equal(scheduled.length, 6);
+    assert.ok(scheduled.every(at => !rampMotion(at + .0001)?.airborne));
   }
 });
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { AwardsArticleBody } from "@/components/awards-article-body";
 import { CampaignCover } from "@/components/campaign-cover";
 import { PendingNavigation } from "@/components/nav";
 import { Gold } from "@/components/ui";
@@ -36,7 +37,7 @@ export default async function Moments() {
     <article className="surface awards-article">
       <CampaignCover topic="khoanh-khac" title={title} />
       <time className="muted" dateTime={publishedAt.toISOString()}>{formatDate(publishedAt)}</time>
-      {body && <p className="multiline">{body}</p>}
+      {body && <AwardsArticleBody body={body} />}
       {results.length > 0 && <ul className="award-results">
         {results.map(result => <li key={result.id} className="result-card">
           <div>

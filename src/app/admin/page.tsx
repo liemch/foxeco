@@ -7,6 +7,7 @@ import { ReleaseNotesAdmin } from "./release-notes";
 import { OrderTopAdmin } from "./order-top";
 import { LuckyDrawGame } from "./lucky-draw";
 import { ActionForm, Submit } from "@/components/action-form";
+import { AwardsArticleEditor } from "@/components/awards-article-editor";
 import { PendingNavigation } from "@/components/nav";
 import { RoundPrizeFields } from "@/components/round-prize-fields";
 import { SurveyEditor } from "@/components/survey-editor";
@@ -168,7 +169,7 @@ function AwardsArticleForm({ campaign }: { campaign: Campaign }) {
   return <ActionForm action={adminAction} className="admin-form">
     <input type="hidden" name="intent" value="awardsArticle" />
     <label>Tiêu đề<input name="title" required maxLength={150} defaultValue={campaign.awards_article_title} /></label>
-    <label>Nội dung bài viết<textarea name="body" rows={6} maxLength={8000} defaultValue={campaign.awards_article_body} /></label>
+    <AwardsArticleEditor initialBody={campaign.awards_article_body} />
     <label className="check-label"><input type="checkbox" name="published" defaultChecked={!!campaign.awards_article_published_at} /> Công bố bài viết trên trang Khoảnh khắc và banner trang chủ</label>
     <Submit>Lưu bài viết</Submit>
   </ActionForm>;
