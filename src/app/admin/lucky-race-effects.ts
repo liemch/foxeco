@@ -17,6 +17,26 @@ export function trickComment(kind: RaceTrickKind, actor: string, target: string)
   return trickCalls[kind](actor, target);
 }
 
+export function paintSprintTrail(ctx: CanvasRenderingContext2D, point: RacePoint, size: number, effort: number, elapsed: number) {
+  ctx.save();
+  ctx.translate(point.x, point.y);
+  ctx.rotate(Math.atan2(point.vy, point.vx));
+  ctx.lineCap = "round";
+  ctx.lineWidth = Math.max(1, size * .026);
+  ctx.globalAlpha *= .32 + effort * .57;
+  for (const lane of [-1, 0, 1]) {
+    const drift = .5 + .5 * Math.sin(elapsed / 50 + lane * 2);
+    const rear = -size * (.32 + drift * .13);
+    const y = size * (.05 + lane * .12);
+    ctx.strokeStyle = lane === 0 ? "#ffce64" : "#f8f4cc";
+    ctx.beginPath();
+    ctx.moveTo(rear, y);
+    ctx.lineTo(rear - size * (.30 + effort * .6 + drift * .2), y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 function spark(ctx: CanvasRenderingContext2D, x: number, y: number, phase: number, color: string) {
   ctx.save();

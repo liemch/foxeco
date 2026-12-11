@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   alignRaceCrossing, crossingLane, crossingSteer, isCrossingCrash, isRaceProjectile,
   raceClock, raceCrossings, raceFrameTime, raceGrid, raceHitMotion, raceProgress, raceSlowdown, raceTrickPair, raceTrickSchedule, raceVehicles,
-  trickContact, trickPose, type RaceCar, type RaceCrossing, type Racer,
+  sprintEffort, trickContact, trickPose, type RaceCar, type RaceCrossing, type Racer,
   type RaceLight, type RaceSlowdown, type RaceTrick, type RaceTrickKind,
 } from "@/lib/lucky-race";
 import type { RaceSound } from "./lucky-race-audio";
@@ -15,14 +15,14 @@ import {
   type CameraAim, type RaceCameraMode,
 } from "./lucky-race-camera";
 import { cityCrosswalks, trackAt } from "./lucky-race-course";
-import { paintCrashStars, paintTrick, trickComment, type PositionedCar, type RacePoint } from "./lucky-race-effects";
+import { paintCrashStars, paintSprintTrail, paintTrick, trickComment, type PositionedCar, type RacePoint } from "./lucky-race-effects";
 import { paintDriverLabels, type LabelArea, type LabelMotion } from "./lucky-race-labels";
 import { paintRampMotion, paintRamps, planRampFalls, rampMotion, rampRise, type RampMotion } from "./lucky-race-ramps";
 import { loadRaceSprites, raceVehiclePortrait, spriteCell, spritePivot } from "./lucky-race-sprites";
 import { crossingComment, paintCrossing, paintCrosswalks, paintRacingMarshal } from "./lucky-race-street";
 import styles from "./lucky-draw.module.css";
 
-const backdrop = "/illustrations/minigame/duong-dua-pho-cao-ba-doc.webp";
+const backdrop = "/illustrations/minigame/duong-dua-do-thi-cong-nghe.webp";
 const colors = ["#ffd087", "#b8e7bb", "#9ccfff", "#ffab97", "#e6bcff", "#fae46f", "#a8e9df"];
 const startCalls: Record<RaceLight, string> = { red: "Chuẩn bị", yellow: "Sẵn sàng", green: "Xuất phát!" };
 const rampFallContact = trickContact("animal");
@@ -40,7 +40,7 @@ const fireworkBursts = [
 }));
 type Scene = { width: number; height: number };
 export type TrackRace = { startedAt: number; winner: number; durationMs: number; cars: RaceCar[] };
-type Driver = PositionedCar & { ground: RacePoint; jump: RampMotion | null; rotation: number; rampFall: number };
+type Driver = PositionedCar & { ground: RacePoint; jump: RampMotion | null; rotation: number; rampFall: number; effort: number };
 type Lead = Driver & { progress: number };
 type ActiveTrick = RaceTrick & { actor: RaceCar; target: RaceCar; missed: boolean };
 
@@ -115,8 +115,9 @@ function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement | nul
 }
 
 function paintDriver(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement | null, driver: Driver, baseSize: number, elapsed: number) {
-  const { car, point, ground, jump, rampFall, rotation, size = baseSize } = driver;
+  const { car, point, ground, jump, rampFall, rotation, effort, size = baseSize } = driver;
   if (jump) paintRampMotion(ctx, ground, jump, size);
+  if (effort > .1) paintSprintTrail(ctx, point, size, effort, elapsed);
   const pitch = (jump?.pitch ?? 0) * (point.vx < 0 ? -1 : 1);
   paintCar(ctx, sprite, car, point, size, rotation + pitch);
   if (rampFall) paintCrashStars(ctx, point, rampFall, elapsed);
@@ -182,6 +183,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
     let impactPlayed = false;
     let throwPlayed = false;
     let missed = false;
+    let sprintPlayed = false;
     let frame = 0;
     let lastFrame = -Infinity;
     let lastUpdate = -Infinity;
@@ -257,14 +259,20 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
           const ground = featured ?? rampCrash?.point ?? trackAt(scene, progress, lane);
           const jump = race && elapsed > 0 ? rampMotion(progress) : null;
           const point = jump?.lift ? { ...ground, y: ground.y - jump.lift * scene.height * rampRise } : ground;
+          const effort = !jump && !featured && !rampCrash && progress >= .89 ? sprintEffort(car, fraction) : 0;
           const driver = { car, point, ground, jump, size: featured ? featuredSize : undefined,
-            rotation: hit?.rotation ?? rampCrash?.rotation ?? 0, rampFall: rampCrash?.fall ?? 0 };
+            rotation: hit?.rotation ?? rampCrash?.rotation ?? 0, rampFall: rampCrash?.fall ?? 0, effort };
           drivers.push(driver);
           if (leads.length < 3 || progress > leads[leads.length - 1].progress) {
             leads.push({ ...driver, progress });
             leads.sort((a, b) => b.progress - a.progress);
             if (leads.length > 3) leads.pop();
           }
+        }
+        const sprinting = leads.some(lead => lead.effort > .17);
+        if (sprinting && !sprintPlayed) {
+          sprintPlayed = true;
+          onSound("sprint");
         }
         const isFollowing = race && cameraPreference.current === "leaders" && !reducedMotion.matches;
         const aim = isFollowing ? aimRaceCamera(scene, leads.map(leader => leader.point)) : wholeCamera(scene);
@@ -356,6 +364,8 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
           } else if (stunt && contact) {
             comment = stunt.missed ? stunt.target.name + " đánh lái, né món đồ của " + stunt.actor.name + " trong gang tấc!"
               : trickComment(stunt.kind, stunt.actor.name, stunt.target.name);
+          } else if (sprinting) {
+            comment = "Nước rút về đích!";
           }
           setView({
             start: race.startedAt, seconds: Math.max(0, Math.ceil((race.durationMs - elapsed) / 1000)),

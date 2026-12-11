@@ -856,6 +856,35 @@ test("Lucky Draw accepts a custom whole-second duration and formats the race clo
   assert.equal(raceClock(300), "05:00");
 });
 
+test("Lucky Draw varies the final sprint and keeps the selected winner at the finish", async () => {
+  const { lapProgress, raceGrid, sprintEffort } = await import("../src/lib/lucky-race.ts");
+  const racers = Array.from({ length: 70 }, (_, index) => ({ name: "Tay đua " + index, index }));
+  const lateLeaders = [];
+  for (let run = 1; run <= 16; run++) {
+    let seed = run;
+    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+    const winner = run * 3;
+    const cars = raceGrid(racers, winner, random);
+    const sprinting = cars.filter(car => car.sprint);
+    assert.equal(sprinting.length, 4);
+    assert.equal(sprinting.some(car => car.index === winner), true);
+    for (const car of sprinting) {
+      assert.equal(lapProgress(car, .85), lapProgress({ ...car, sprint: undefined }, .85));
+      const frames = Array.from({ length: 81 }, (_, step) => .88 + step * .12 / 80);
+      const progress = frames.map(at => lapProgress(car, at));
+      assert.ok(progress.every((at, step) => step === 0 || at > progress[step - 1]));
+      assert.ok(frames.some(at => sprintEffort(car, at) > .25));
+    }
+    const contenders = cars.filter(car => car.index !== winner);
+    assert.ok(Math.max(...contenders.map(car => lapProgress(car, 1))) >= .993);
+    assert.deepEqual(cars.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [winner]);
+    const front = cars.reduce((best, car) => lapProgress(car, .97) > lapProgress(best, .97) ? car : best);
+    lateLeaders.push(front.index === winner);
+  }
+  assert.ok(lateLeaders.some(leading => !leading), "Some winners overtake at the very end");
+  assert.ok(lateLeaders.some(Boolean), "The lead changes between different races");
+});
+
 test("The Lucky Draw circuit keeps lap distance even through turns and scales all lanes with the artwork", async () => {
   const { trackAt } = await import("../src/app/admin/lucky-race-course.ts");
   const artwork = { width: 950, height: 535 };

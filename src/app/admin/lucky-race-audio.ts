@@ -1,6 +1,6 @@
 import { raceLaunch, type RaceImpactKind } from "@/lib/lucky-race";
 
-export type RaceSound = RaceImpactKind | "throw" | "dodge" | "jump";
+export type RaceSound = RaceImpactKind | "throw" | "dodge" | "jump" | "sprint";
 type RaceTiming = { startedAt: number; durationMs: number };
 type RacePlayback = RaceTiming & { music?: AudioBufferSourceNode; engine?: OscillatorNode };
 export type RaceAudio = {
@@ -172,6 +172,7 @@ const effects: Record<RaceSound, { notes: Note[]; noise?: Noise }> = {
   throw: { notes: [[0, 360, .17, 960, "sine", .10]], noise: [.15, 1700, .13] },
   dodge: { notes: [[0, 392, .11, 820, "sine"], [.08, 1047, .15, undefined, "sine", .12]] },
   jump: { notes: [[0, 280, .20, 920, "sine", .17], [.12, 660, .16, 1150, "triangle", .09]] },
+  sprint: { notes: [[0, 150, .24, 500, "triangle", .13], [.14, 398, .24, 970, "sine", .12]], noise: [.20, 1650, .08] },
 };
 
 export function soundRaceEffect(audio: RaceAudio | null, kind: RaceSound) {

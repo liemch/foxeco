@@ -22,7 +22,8 @@ export function raceClock(seconds: number) {
 }
 
 export type Racer = { name: string; index: number };
-export type RaceCar = Racer & { lane: number; pace: number[]; vehicle: number };
+type Sprint = { start: number; strength: number; early: boolean; finishGain: number };
+export type RaceCar = Racer & { lane: number; pace: number[]; vehicle: number; sprint?: Sprint };
 
 export function raceGrid(racers: Racer[], winner?: number, random = Math.random): RaceCar[] {
   if (!racers.length) return [];
@@ -35,7 +36,7 @@ export function raceGrid(racers: Racer[], winner?: number, random = Math.random)
     [startingGrid[i], startingGrid[j]] = [startingGrid[j], startingGrid[i]];
   }
   let vehicles: number[] = [];
-  return racers.map((racer, index) => {
+  const grid: RaceCar[] = racers.map((racer, index) => {
     const place = startingGrid[index];
     if (!vehicles.length) vehicles = Array.from(raceVehicles.keys());
     const [vehicle] = vehicles.splice(Math.floor(random() * vehicles.length), 1);
@@ -54,9 +55,22 @@ export function raceGrid(racers: Racer[], winner?: number, random = Math.random)
       ],
     };
   });
+  const champion = grid.find(car => car.index === winner);
+  if (!champion) return grid;
+  const contenders = grid.filter(car => car !== champion)
+    .sort((a, b) => b.pace[4] - a.pace[4]).slice(0, 8)
+    .map(car => ({ car, roll: random() })).sort((a, b) => a.roll - b.roll).slice(0, 3);
+  for (const [index, { car }] of contenders.entries()) {
+    const finish = car.pace[car.pace.length - 1];
+    car.sprint = { start: .899 + random() * .041, strength: .92 + random() * .34,
+      early: index === 0 || random() < .5, finishGain: Math.max(0, .993 + random() * .004 - finish) };
+  }
+  champion.sprint = { start: .915 + random() * .035, strength: .93 + random() * .40,
+    early: random() < .26, finishGain: 0 };
+  return grid;
 }
 
-export function lapProgress(car: RaceCar, fraction: number) {
+function baseLapProgress(car: RaceCar, fraction: number) {
   const step = Math.max(0, Math.min(1, fraction)) * (car.pace.length - 1);
   const index = Math.min(car.pace.length - 2, Math.floor(step));
   const start = car.pace[index];
@@ -71,6 +85,28 @@ export function lapProgress(car: RaceCar, fraction: number) {
   const t = step - index;
   const blend = t * t * (3 - 2 * t);
   return start * (1 - blend) + end * blend + t * (1 - t) * ((1 - t) * enterSpeed - t * exitSpeed);
+}
+
+function sprintPhase(sprint: Sprint, fraction: number) {
+  return Math.max(0, Math.min(1, (fraction - sprint.start) / (1 - sprint.start)));
+}
+
+export function lapProgress(car: RaceCar, fraction: number) {
+  const sprint = car.sprint;
+  if (!sprint || fraction <= sprint.start) return baseLapProgress(car, fraction);
+  const t = sprintPhase(sprint, fraction);
+  const balance = sprint.early ? (1 - t) : -1;
+  // Redistribute the final stretch in time while keeping each finish position fixed.
+  const paced = t + sprint.strength * t * t * (1 - t) * balance;
+  return baseLapProgress(car, sprint.start + (1 - sprint.start) * paced) + sprint.finishGain * ease(t);
+}
+
+export function sprintEffort(car: RaceCar, fraction: number) {
+  const sprint = car.sprint;
+  if (!sprint || fraction <= sprint.start || fraction >= 1) return 0;
+  const t = sprintPhase(sprint, fraction);
+  const burst = sprint.early ? 2 * t * (1 - t) * (1 - 2 * t) : t * (3 * t - 2);
+  return Math.max(0, Math.min(1, burst * sprint.strength * (sprint.early ? 5 : 2)));
 }
 
 const trickKinds = ["bump", "kick", "gift", "helmet", "sandal", "pinecone", "water"] as const;
