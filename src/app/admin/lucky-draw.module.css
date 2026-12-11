@@ -558,6 +558,20 @@
   pointer-events: none;
 }
 
+.trickCall[data-finish="true"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-color: #ffd16f;
+  background: #302418f5;
+  color: #ffe6a3;
+  font-size: clamp(13px, 2cqw, 22px);
+}
+
+.trickCall[data-finish="true"] svg { flex: none; }
+
 .trackCaption, .raceStrip {
   display: flex;
   align-items: center;

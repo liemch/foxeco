@@ -5,7 +5,7 @@ import { Flag, Map as MapIcon, Maximize, Play, RotateCcw, Timer, Video, Volume2,
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { luckyDrawAction } from "@/app/actions";
 import type { LuckyDraw } from "@/lib/lucky-draw";
-import { luckyRacerImage, luckyRaceTiming, raceDuration, raceGrid, raceLaunch } from "@/lib/lucky-race";
+import { luckyRacerImage, luckyRaceTiming, raceDuration, raceFinish, raceGrid, raceLaunch } from "@/lib/lucky-race";
 import { enableRaceAudio, soundRaceEffect, soundRaceFinish, soundRaceStart, type RaceAudio, type RaceSound } from "./lucky-race-audio";
 import type { RaceCameraMode } from "./lucky-race-camera";
 import { LuckyRaceTrack, type TrackRace } from "./lucky-race-track";
@@ -61,7 +61,7 @@ export function LuckyDrawGame({ initialDraw }: { initialDraw: LuckyDraw | null }
       soundRaceFinish(audio.current);
       setDraw(race.result);
       setRace(null);
-    }, Math.max(0, race.startedAt + race.durationMs + 620 - performance.now()));
+    }, Math.max(0, race.startedAt + race.durationMs + raceFinish.holdMs + raceFinish.fireworksMs - performance.now()));
     return () => window.clearTimeout(finish);
   }, [race]);
 

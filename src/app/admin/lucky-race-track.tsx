@@ -5,7 +5,7 @@ import { Flag, Trophy } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   alignRaceCrossing, crossingLane, crossingSteer, isCrossingCrash, isRaceProjectile,
-  raceClock, raceCrossings, raceFrameTime, raceGrid, raceHitMotion, raceProgress, raceSlowdown, raceTrickPair, raceTrickSchedule, raceVehicles,
+  raceClock, raceCrossings, raceFinish, raceFrameTime, raceGrid, raceHitMotion, raceProgress, raceSlowdown, raceTrickPair, raceTrickSchedule, raceVehicles,
   sprintEffort, trickContact, trickPose, type RaceCar, type RaceCrossing, type Racer,
   type RaceLight, type RaceSlowdown, type RaceTrick, type RaceTrickKind,
 } from "@/lib/lucky-race";
@@ -40,9 +40,12 @@ const fireworkBursts = [
 }));
 type Scene = { width: number; height: number };
 export type TrackRace = { startedAt: number; winner: number; durationMs: number; cars: RaceCar[] };
-type Driver = PositionedCar & { ground: RacePoint; jump: RampMotion | null; rotation: number; rampFall: number; effort: number };
+type Driver = PositionedCar & {
+  ground: RacePoint; jump: RampMotion | null; rotation: number; rampFall: number; effort: number; finishedFirst: boolean;
+};
 type Lead = Driver & { progress: number };
 type ActiveTrick = RaceTrick & { actor: RaceCar; target: RaceCar; missed: boolean };
+type FinishPhase = "hold" | "fireworks";
 
 function crashCar(scene: Scene, car: RaceCar, progress: number, kind: RaceTrickKind | "animal", phase: number, size: number) {
   const response = raceHitMotion(kind, phase);
@@ -115,7 +118,18 @@ function paintCar(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement | nul
 }
 
 function paintDriver(ctx: CanvasRenderingContext2D, sprite: HTMLCanvasElement | null, driver: Driver, baseSize: number, elapsed: number) {
-  const { car, point, ground, jump, rampFall, rotation, effort, size = baseSize } = driver;
+  const { car, point, ground, jump, rampFall, rotation, effort, finishedFirst, size = baseSize } = driver;
+  if (finishedFirst) {
+    ctx.save();
+    ctx.fillStyle = "#ffd76d50";
+    ctx.strokeStyle = "#ffe495";
+    ctx.lineWidth = Math.max(1.4, size * .05);
+    ctx.beginPath();
+    ctx.ellipse(ground.x, ground.y, size * .58, size * .18, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
   if (jump) paintRampMotion(ctx, ground, jump, size);
   if (effort > .025) paintSprintTrail(ctx, point, size, effort, elapsed);
   const pitch = (jump?.pitch ?? 0) * (point.vx < 0 ? -1 : 1);
@@ -139,7 +153,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
   const previousCrossings = useRef<{ start: number; cues: RaceCrossing[] } | null>(null);
   const [view, setView] = useState<{
     start: number; seconds: number; leaders: Pick<RaceCar, "index" | "name" | "vehicle">[];
-    comment: string | null; light: RaceLight | null;
+    comment: string | null; light: RaceLight | null; finish: FinishPhase | null;
   } | null>(null);
 
   useEffect(() => { cameraPreference.current = cameraMode; }, [cameraMode]);
@@ -188,6 +202,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
     let lastFrame = -Infinity;
     let lastUpdate = -Infinity;
     let lastLight: RaceLight | null = null;
+    let lastFinish: FinishPhase | null = null;
     let scene: Scene | undefined;
     let camera: CameraAim | undefined;
     let mapArea: LabelArea | undefined;
@@ -198,8 +213,12 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
       const sinceStart = race ? now - race.startedAt : 0;
       const { elapsed, light } = race ? raceFrameTime(sinceStart) : { elapsed: 0, light: null };
       const fraction = race ? Math.min(1, elapsed / race.durationMs) : 0;
-      const progressOf = (car: RaceCar) => progressAt(car, elapsed);
-      const shouldDraw = fraction === 1 || now - lastFrame >= (cars.length > 180 ? 27 : 12);
+      const sinceFinish = race ? elapsed - race.durationMs : -1;
+      const finish: FinishPhase | null = sinceFinish < 0 ? null : sinceFinish < raceFinish.holdMs ? "hold" : "fireworks";
+      const coastTime = Math.max(0, Math.min(1, sinceFinish / raceFinish.coastMs));
+      const coast = coastTime * (2 - coastTime);
+      const progressOf = (car: RaceCar) => progressAt(car, Math.min(elapsed, race?.durationMs ?? elapsed));
+      const shouldDraw = lastFinish !== finish || now - lastFrame >= (cars.length > 180 ? 27 : 12);
       if (shouldDraw) {
         const frameElapsed = Math.min(70, now - lastFrame);
         lastFrame = now;
@@ -256,12 +275,14 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
           if (fall && fallPhase >= 1) activeFalls.delete(car.index);
           const impact = rampFallContact + (1 - rampFallContact) * fallPhase;
           const rampCrash = !featured && fallPhase < 1 ? crashCar(scene, car, progress, "animal", impact, size) : null;
-          const ground = featured ?? rampCrash?.point ?? trackAt(scene, progress, lane);
+          const finishedFirst = finish !== null && car.index === race?.winner;
+          const coastDistance = coast * (finishedFirst ? .008 : .004);
+          const ground = featured ?? rampCrash?.point ?? trackAt(scene, progress + coastDistance, lane);
           const jump = race && elapsed > 0 ? rampMotion(progress) : null;
           const point = jump?.lift ? { ...ground, y: ground.y - jump.lift * scene.height * rampRise } : ground;
           const effort = !jump && !featured && !rampCrash && progress >= finishStraightStart ? sprintEffort(car, fraction) : 0;
           const driver = { car, point, ground, jump, size: featured ? featuredSize : undefined,
-            rotation: hit?.rotation ?? rampCrash?.rotation ?? 0, rampFall: rampCrash?.fall ?? 0, effort };
+            rotation: hit?.rotation ?? rampCrash?.rotation ?? 0, rampFall: rampCrash?.fall ?? 0, effort, finishedFirst };
           drivers.push(driver);
           if (leads.length < 3 || progress > leads[leads.length - 1].progress) {
             leads.push({ ...driver, progress });
@@ -355,11 +376,14 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
           { now, frameMs: frameElapsed, offsets: labelOffsets });
         if (zoomed && mapContext) paintCameraMap(mapContext, scene,
           drivers.map(({ car, ground }) => ({ car, point: ground })), crop, priority, colors);
-        if (race && (lastLight !== light || cueChanged || newImpact || now - lastUpdate >= 230 || fraction === 1)) {
+        if (race && (lastFinish !== finish || lastLight !== light || cueChanged || newImpact || now - lastUpdate >= 230)) {
           lastUpdate = now;
           lastLight = light;
+          lastFinish = finish;
           let comment = null;
-          if (crossing) {
+          if (finish === "hold" && leads[0]) {
+            comment = leads[0].car.name + " cán đích đầu tiên!";
+          } else if (crossing) {
             comment = crossingComment(crossing, contact);
           } else if (stunt && contact) {
             comment = stunt.missed ? stunt.target.name + " đánh lái, né món đồ của " + stunt.actor.name + " trong gang tấc!"
@@ -372,10 +396,11 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
             leaders: leads.map(({ car }) => car),
             comment,
             light,
+            finish,
           });
         }
       }
-      if (race && fraction < 1) frame = requestAnimationFrame(paint);
+      if (race && sinceFinish < raceFinish.holdMs + raceFinish.fireworksMs) frame = requestAnimationFrame(paint);
     };
 
     const refresh = () => {
@@ -420,7 +445,7 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
   const light = live ? live.light : race || preparing ? "red" : null;
   const waiting = light === "red" || light === "yellow";
   const completedStart = race?.startedAt ?? winner?.startedAt;
-  const celebrating = completedStart !== undefined && view?.start === completedStart && view.seconds === 0;
+  const celebrating = completedStart !== undefined && view?.start === completedStart && view.finish === "fireworks";
   return <div className={styles.raceway}>
     <div className={styles.trackScene} data-crowded={racers.length >= crowdedRaceSize}>
       <div ref={cameraBackdrop} className={styles.cameraBackdrop}>
@@ -454,7 +479,11 @@ export function LuckyRaceTrack({ racers, race, preparing, winner, cameraMode, on
         <span>{startCalls[light]}</span>
         {waiting && <small>Xếp chỗ ngẫu nhiên · Cơ hội trúng như nhau</small>}
       </div>}
-      {race && !light && live?.comment && <div ref={notice} className={styles.trickCall}>{live.comment}</div>}
+      {race && !light && live?.comment && <div ref={notice} className={styles.trickCall}
+        data-finish={live.finish === "hold"} role={live.finish === "hold" ? "status" : undefined}>
+        {live.finish === "hold" && <Flag size={17} aria-hidden="true" />}
+        {live.comment}
+      </div>}
     </div>
     {race ? <div className={styles.raceStrip}>
       {!waiting && <ol className={styles.leaders} aria-label="Các tay đua đang dẫn đầu">

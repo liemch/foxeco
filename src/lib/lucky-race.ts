@@ -1,6 +1,7 @@
 export const luckyRacerImage = "/illustrations/minigame/cao-dua-xe.webp";
 export const luckyRaceTiming = { defaultSeconds: 30, minSeconds: 5, maxSeconds: 300 } as const;
 export const raceLaunch = { readyMs: 3000, yellowMs: 1300, greenMs: 950 } as const;
+export const raceFinish = { coastMs: 550, holdMs: 1800, fireworksMs: 620 } as const;
 export const raceVehicles = ["Xe đạp", "Xích lô", "Ba gác", "SH", "Wave", "Mô tô", "Vespa"] as const;
 
 export type RaceLight = "red" | "yellow" | "green";
@@ -25,6 +26,7 @@ export type Racer = { name: string; index: number };
 type Sprint = { start: number; strength: number; early: boolean; finishGain: number };
 export type RaceCar = Racer & { lane: number; pace: number[]; vehicle: number; sprint?: Sprint };
 const earlySprintSpan = .66;
+const closestRivalFinish = .975;
 
 export function raceGrid(racers: Racer[], winner?: number, random = Math.random): RaceCar[] {
   if (!racers.length) return [];
@@ -44,7 +46,7 @@ export function raceGrid(racers: Racer[], winner?: number, random = Math.random)
     const lane = lanes === 1 ? 0 : (place % lanes) / (lanes - 1) * 2 - 1;
     const grid = -.009 - Math.floor(place / lanes) * spacing;
     const middle = grid * .045 + .55 + random() * .13;
-    const regularFinish = .953 + random() * .038;
+    const regularFinish = .938 + random() * .036;
     const finish = racer.index === winner ? 1 : regularFinish;
     return {
       ...racer,
@@ -68,7 +70,7 @@ export function raceGrid(racers: Racer[], winner?: number, random = Math.random)
     const strength = random();
     car.sprint = { start: early ? .854 + timing * .026 : .874 + timing * .028,
       strength: .65 + strength * .30, early,
-      finishGain: Math.max(0, Math.min(.024, .993 + random() * .004 - finish)) };
+      finishGain: Math.max(0, closestRivalFinish - random() * .009 - finish) };
   }
   champion.sprint = { start: .870 + random() * .026, strength: .86 + random() * .27,
     early: random() < .26, finishGain: 0 };

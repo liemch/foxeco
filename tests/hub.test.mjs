@@ -885,12 +885,13 @@ test("Lucky Draw varies the final sprint and keeps the selected winner at the fi
       assert.ok(sprintEffort(car, .9999) < .01);
     }
     const contenders = cars.filter(car => car.index !== winner);
-    assert.ok(Math.max(...contenders.map(car => lapProgress(car, 1))) >= .993);
+    const runnerUp = Math.max(...contenders.map(car => lapProgress(car, 1)));
+    assert.ok(runnerUp >= .966 && runnerUp <= .975, "The winner has a visible lead at the gate");
     assert.deepEqual(cars.filter(car => lapProgress(car, 1) === 1).map(car => car.index), [winner]);
-    const front = cars.reduce((best, car) => lapProgress(car, .97) > lapProgress(best, .97) ? car : best);
+    const front = cars.reduce((best, car) => lapProgress(car, .95) > lapProgress(best, .95) ? car : best);
     lateLeaders.push(front.index === winner);
   }
-  assert.ok(lateLeaders.some(leading => !leading), "Some winners overtake at the very end");
+  assert.ok(lateLeaders.some(leading => !leading), "Some winners overtake on the final straight");
   assert.ok(lateLeaders.some(Boolean), "The lead changes between different races");
 });
 
